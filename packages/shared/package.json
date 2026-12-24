@@ -540,6 +540,10 @@
 			"types": "./src/host-routing.ts",
 			"default": "./src/host-routing.ts"
 		},
+		"./fleet-agent-lineage": {
+			"types": "./src/fleet-agent-lineage.ts",
+			"default": "./src/fleet-agent-lineage.ts"
+		},
 		"./channels": {
 			"types": "./src/channels.ts",
 			"default": "./src/channels.ts"

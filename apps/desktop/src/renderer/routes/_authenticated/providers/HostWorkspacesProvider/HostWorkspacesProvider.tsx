@@ -1,8 +1,14 @@
 import { createContext, type ReactNode, useContext } from "react";
+import { HostProjectsProvider } from "renderer/hooks/host-projects/useHostProjects";
 import {
 	type UseHostWorkspacesResult,
 	useHostWorkspacesSource,
 } from "renderer/hooks/host-workspaces/useHostWorkspaces";
+import {
+	HostWorkspacesStoreProvider,
+	useHostWorkspacesReader as useFleetReader,
+	useHostWorkspacesSelector as useFleetSelector,
+} from "renderer/routes/_authenticated/_dashboard/fleet/hooks/hostWorkspacesStore";
 
 export const HostWorkspacesContext =
 	createContext<UseHostWorkspacesResult | null>(null);
@@ -17,7 +23,10 @@ export function HostWorkspacesProvider({ children }: { children: ReactNode }) {
 	const value = useHostWorkspacesSource();
 	return (
 		<HostWorkspacesContext.Provider value={value}>
-			{children}
+			{/* Fleet: one shared project fan-out, and the list as a store rows can select from. */}
+			<HostWorkspacesStoreProvider value={value}>
+				<HostProjectsProvider>{children}</HostProjectsProvider>
+			</HostWorkspacesStoreProvider>
 		</HostWorkspacesContext.Provider>
 	);
 }
@@ -36,3 +45,12 @@ export function useHostWorkspaces(): UseHostWorkspacesResult {
 	}
 	return value;
 }
+
+/** Fleet: the latest list for event handlers, without re-rendering on each change. */
+export const useHostWorkspacesReader = () =>
+	useFleetReader(HostWorkspacesContext);
+
+/** Fleet: one value from the list; re-renders only when it changes. */
+export const useHostWorkspacesSelector = <T,>(
+	select: (value: UseHostWorkspacesResult) => T,
+) => useFleetSelector(HostWorkspacesContext, select);

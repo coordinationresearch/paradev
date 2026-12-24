@@ -3243,6 +3243,94 @@
 				}
 			]
 		},
+		"runs": {
+			"runnable": false,
+			"options": [],
+			"args": []
+		},
+		"runs end": {
+			"runnable": true,
+			"options": [
+				{
+					"name": "failed",
+					"aliases": [],
+					"type": "boolean",
+					"required": false
+				}
+			],
+			"args": [
+				{
+					"name": "id",
+					"required": true
+				}
+			]
+		},
+		"runs start": {
+			"runnable": true,
+			"options": [
+				{
+					"name": "engine",
+					"aliases": [],
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "link",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "status",
+					"aliases": [],
+					"type": "string",
+					"required": false,
+					"enum": ["working", "waiting"]
+				},
+				{
+					"name": "workspace",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				}
+			],
+			"args": [
+				{
+					"name": "title",
+					"required": true
+				}
+			]
+		},
+		"runs update": {
+			"runnable": true,
+			"options": [
+				{
+					"name": "link",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "status",
+					"aliases": [],
+					"type": "string",
+					"required": false,
+					"enum": ["working", "waiting"]
+				},
+				{
+					"name": "title",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				}
+			],
+			"args": [
+				{
+					"name": "id",
+					"required": true
+				}
+			]
+		},
 		"schema": {
 			"runnable": true,
 			"options": [],

@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef } from "react";
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useHotkey } from "renderer/hotkeys";
 import { reportRendererError } from "renderer/lib/report-renderer-error";
+import { pickRowStep } from "renderer/routes/_authenticated/_dashboard/fleet/utils/rowStep";
 import { useDeletingWorkspacesStore } from "renderer/routes/_authenticated/_dashboard/stores/deletingWorkspacesStore";
 import { navigateToWorkspaceAndThen } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
 import { useDashboardSidebarState } from "renderer/routes/_authenticated/hooks/useDashboardSidebarState";
@@ -63,6 +64,11 @@ interface UseDashboardSidebarShortcutsOptions {
 	 * only rewrite the persisted collapse state behind the user's back.
 	 */
 	revealCollapsed?: boolean;
+	/**
+	 * Fleet: the rows on screen. When given, Previous and Next Workspace pass
+	 * over every other row and expand nothing.
+	 */
+	shownIds?: ReadonlySet<string>;
 }
 
 export function useDashboardSidebarShortcuts(
@@ -72,6 +78,7 @@ export function useDashboardSidebarShortcuts(
 	{
 		revealCollapsed = true,
 		pinnedWorkspaces = [],
+		shownIds,
 	}: UseDashboardSidebarShortcutsOptions = {},
 ) {
 	const router = useRouter();
@@ -186,29 +193,21 @@ export function useDashboardSidebarShortcuts(
 	const currentWorkspaceId =
 		currentWorkspaceMatch !== false ? currentWorkspaceMatch.workspaceId : null;
 
-	useHotkey("PREV_WORKSPACE", () => {
-		if (!currentWorkspaceId || navigationWorkspaces.length === 0) return;
-		const index = navigationWorkspaces.findIndex(
-			(w) => w.id === currentWorkspaceId,
+	const stepWorkspace = (direction: 1 | -1) => {
+		if (!currentWorkspaceId) return;
+		const targetId = pickRowStep(
+			navigationWorkspaces.map((workspace) => workspace.id),
+			currentWorkspaceId,
+			direction,
+			(id) => !shownIds || shownIds.has(id),
 		);
-		const prevIndex = index <= 0 ? navigationWorkspaces.length - 1 : index - 1;
-		const target = navigationWorkspaces[prevIndex];
-		void navigateToWorkspaceAndThen(target.id, router, () => {
-			if (revealCollapsed) revealWorkspace(target.id);
+		if (!targetId) return;
+		void navigateToWorkspaceAndThen(targetId, router, () => {
+			if (revealCollapsed && !shownIds) revealWorkspace(targetId);
 		}).catch(reportRendererError);
-	});
-
-	useHotkey("NEXT_WORKSPACE", () => {
-		if (!currentWorkspaceId || navigationWorkspaces.length === 0) return;
-		const index = navigationWorkspaces.findIndex(
-			(w) => w.id === currentWorkspaceId,
-		);
-		const nextIndex = index >= navigationWorkspaces.length - 1 ? 0 : index + 1;
-		const target = navigationWorkspaces[nextIndex];
-		void navigateToWorkspaceAndThen(target.id, router, () => {
-			if (revealCollapsed) revealWorkspace(target.id);
-		}).catch(reportRendererError);
-	});
+	};
+	useHotkey("PREV_WORKSPACE", () => stepWorkspace(-1));
+	useHotkey("NEXT_WORKSPACE", () => stepWorkspace(1));
 
 	return workspaceShortcutLabels;
 }

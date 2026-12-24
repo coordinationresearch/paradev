@@ -3,20 +3,20 @@ import {
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { FleetProjectTiers } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetProjectTiers";
+import { FLEET_INACTIVE } from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectTiers";
 import type {
 	SidebarProjectGroup,
 	SidebarProjectHostFilter,
 	SidebarProjectSortMode,
 } from "renderer/routes/_authenticated/providers/CollectionsProvider/dashboardSidebarLocal/schema";
 import type {
-	DashboardSidebarHiddenProject,
 	DashboardSidebarPinnedWorkspace,
 	DashboardSidebarProject,
 	DashboardSidebarProjectChild,
 	DashboardSidebarWorkspace,
 } from "../../types";
 import { DashboardSidebarBulkActions } from "../DashboardSidebarBulkActions";
-import { DashboardSidebarHiddenProjects } from "../DashboardSidebarHiddenProjects";
 import { DashboardSidebarLaneBody } from "../DashboardSidebarLaneBody";
 import { DashboardSidebarLaneList } from "../DashboardSidebarLaneList";
 import { DashboardSidebarProjectGroupHeader } from "../DashboardSidebarProjectGroupHeader";
@@ -30,7 +30,7 @@ interface DashboardSidebarLanesViewProps {
 	orderedGroups: DashboardSidebarProject[];
 	displayedGroups: DashboardSidebarProject[];
 	projectGroups: SidebarProjectGroup[];
-	displayedHiddenProjects: DashboardSidebarHiddenProject[];
+	displayedHiddenProjects: DashboardSidebarProject[];
 	displayedPinnedWorkspaces: DashboardSidebarPinnedWorkspace[];
 	displayedSessionWorkspaces: DashboardSidebarWorkspace[];
 	sessionChildren: DashboardSidebarProjectChild[];
@@ -87,7 +87,10 @@ export function DashboardSidebarLanesView({
 	);
 	// One sortable list per section: rows of one list never shift across the
 	// header of another, and a drop still resolves against every project.
-	const renderProjectList = (projects: DashboardSidebarProject[]) => (
+	const renderProjectList = (
+		projects: DashboardSidebarProject[],
+		onToggleCollapse = onToggleProjectCollapsed,
+	) => (
 		<SortableContext
 			items={projects.map((project) => project.id)}
 			strategy={verticalListSortingStrategy}
@@ -100,7 +103,7 @@ export function DashboardSidebarLanesView({
 					isDragDisabled={isProjectDragDisabled}
 					workspaceShortcutLabels={workspaceShortcutLabels}
 					onWorkspaceHover={onWorkspaceHover}
-					onToggleCollapse={onToggleProjectCollapsed}
+					onToggleCollapse={onToggleCollapse}
 				/>
 			))}
 		</SortableContext>
@@ -137,9 +140,7 @@ export function DashboardSidebarLanesView({
 					projects={orderedGroups}
 					sessionChildren={sessionChildren}
 				>
-					<DashboardSidebarUngroupedDropTarget
-						disabled={projectGroups.length === 0}
-					>
+					<DashboardSidebarUngroupedDropTarget disabled={false}>
 						<DashboardSidebarWorkspacesHeader
 							sortMode={sortMode}
 							onSortModeChange={onSortModeChange}
@@ -157,16 +158,23 @@ export function DashboardSidebarLanesView({
 				{renderProjectList(isCollapsed ? displayedGroups : ungroupedProjects)}
 				{!isCollapsed &&
 					!isFilterActive &&
-					projectGroups.length > 0 &&
+					orderedGroups.length > 0 &&
 					ungroupedProjects.length === 0 &&
 					emptyProjectList}
-				{!isCollapsed && (
-					<DashboardSidebarHiddenProjects
-						projects={displayedHiddenProjects}
-						onShow={onShowHiddenProject}
-					/>
-				)}
 			</DashboardSidebarLaneBody>
+			{!isCollapsed && (
+				<FleetProjectTiers
+					inactive={displayedGroups.filter(
+						(project) => project.groupId === FLEET_INACTIVE,
+					)}
+					hidden={displayedHiddenProjects}
+					isFilterActive={isFilterActive}
+					renderInactive={renderProjectList}
+					renderHidden={(projects) =>
+						renderProjectList(projects, onShowHiddenProject)
+					}
+				/>
+			)}
 			{!isCollapsed && isFilterActive && hasNoMatches && (
 				<div className="select-text cursor-text px-4 py-2 text-xs text-muted-foreground">
 					{trimmedFilterQuery !== ""

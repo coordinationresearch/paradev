@@ -97,6 +97,21 @@ describe("rankCommands", () => {
 		expect(ids(rankCommands(commands, "tmp"))).toEqual(["trpc-compat"]);
 	});
 
+	it("finds a computer by the alias for its number when prefixOnly, and still no skill for a path", () => {
+		const commands = [
+			command("Mac128", { title: "Mac128", searchAliases: ["128"] }),
+			command("Mac64", { title: "Mac64", searchAliases: ["64"] }),
+			command("Studio32", { title: "Studio32", searchAliases: ["64"] }),
+			command("trpc-compat"),
+		];
+		const ranked = (query: string) =>
+			ids(rankCommands(commands, query, { prefixOnly: true }));
+		expect(ranked("128")).toEqual(["Mac128"]);
+		expect(ranked("64")).toEqual(["Mac64", "Studio32"]);
+		expect(ranked("28")).toEqual([]);
+		expect(ranked("tmp")).toEqual([]);
+	});
+
 	it("ranks a $ skill whose name starts with the query first", () => {
 		const commands = [
 			command("$mobile-demo-film", { title: "$mobile-demo-film" }),

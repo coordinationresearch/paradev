@@ -1,4 +1,5 @@
 import type { PromptInputCommand } from "../../types";
+import { typedCommandsFor } from "../typedCommand";
 
 const NAME_EXACT = 100;
 const ALIAS_EXACT = 95;
@@ -74,11 +75,12 @@ function namedScore(command: PromptInputCommand, query: string): number {
  * query, so a mid-sentence path such as `/tmp` does not match `/trpc-compat`.
  */
 export function rankCommands(
-	commands: PromptInputCommand[],
+	all: PromptInputCommand[],
 	query: string,
 	{ prefixOnly = false }: { prefixOnly?: boolean } = {},
 ): PromptInputCommand[] {
-	if (/\s/.test(query)) return [];
+	if (/\s/.test(query)) return typedCommandsFor(all, query);
+	const commands = all.filter((command) => !command.variant);
 	const normalized = query.toLowerCase().replace(/^\//, "");
 	if (normalized.length === 0) return commands;
 	const groupOrder = new Map<string | null, number>();

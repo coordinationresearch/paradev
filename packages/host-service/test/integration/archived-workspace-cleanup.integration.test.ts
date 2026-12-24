@@ -6,15 +6,21 @@ import {
 	workspaceArchiveDefaults,
 	workspaces,
 } from "../../src/db/schema";
+import { EventBus } from "../../src/events";
 import {
 	isArchivedWorkspaceCleanupDue,
 	runArchivedWorkspaceCleanup,
 	selectExpiredArchivedWorkspaces,
 	storedValueToRetentionHours,
 } from "../../src/runtime/archived-workspace-cleanup";
+import { startArchivedWorkspaceStop } from "../../src/runtime/archived-workspace-stop/archived-workspace-stop";
 import { archivedWorkspaceRetentionRouter } from "../../src/trpc/router/settings/archived-workspace-retention";
 import type { HostServiceContext } from "../../src/types";
-import { archiveLocalWorkspace } from "../../src/workspaces/local-workspace-store";
+import {
+	archiveLocalWorkspace,
+	restoreLocalWorkspaceTombstone,
+	tombstoneLocalWorkspace,
+} from "../../src/workspaces/local-workspace-store";
 import { type BasicScenario, createBasicScenario } from "../helpers/scenarios";
 import { seedProject, seedWorkspace } from "../helpers/seed";
 
@@ -277,6 +283,81 @@ describe("runArchivedWorkspaceCleanup", () => {
 				.get()?.reason,
 		).toBe("user");
 		expect(count).toBe(0);
+	});
+
+	test("Fleet: a delete that fails waits an hour, unless the workspace is archived again", async () => {
+		const id = seedArchived("stuck", NOW - 5 * DAY_MS, "user");
+		const ctx = { db: scenario.host.db } as unknown as HostServiceContext;
+		let tries = 0;
+		const cleanup = (now: number) =>
+			runArchivedWorkspaceCleanup(ctx, {
+				now,
+				prepare: async () => true,
+				destroy: async () => {
+					tries++;
+					throw new Error("Operation not permitted");
+				},
+			});
+		await cleanup(NOW);
+		await cleanup(NOW + 1);
+		await cleanup(NOW + HOUR_MS - 1);
+		expect(tries).toBe(1);
+		await cleanup(NOW + HOUR_MS);
+		expect(tries).toBe(2);
+
+		scenario.host.db
+			.update(workspaces)
+			.set({ archivedAt: NOW - 5 * DAY_MS + 1 })
+			.where(eq(workspaces.id, id))
+			.run();
+		await cleanup(NOW + HOUR_MS + 1);
+		expect(tries).toBe(3);
+	});
+
+	test("Fleet: a delete that keeps failing does not loop through the archive stop", async () => {
+		const { host } = scenario;
+		const id = seedArchived("looping", Date.now() - 5 * DAY_MS, "user");
+		const eventBus = new EventBus({
+			db: host.db,
+			filesystem: {} as never,
+			gitWatcher: {} as never,
+		});
+		const ctx = {
+			db: host.db,
+			eventBus,
+			api: host.api,
+		} as HostServiceContext;
+		let tries = 0;
+		const stop = startArchivedWorkspaceStop({
+			db: host.db,
+			eventBus,
+			closeChats: async () => {},
+			listLiveSessions: async () => [],
+			onStopped: () =>
+				void runArchivedWorkspaceCleanup(ctx, {
+					prepare: async () => true,
+					destroy: async () => {
+						tries++;
+						const previous = tombstoneLocalWorkspace(ctx, id, "deleted");
+						await Bun.sleep(1);
+						if (previous) restoreLocalWorkspaceTombstone(ctx, id, previous);
+						throw new Error("Operation not permitted");
+					},
+				}),
+		});
+		try {
+			await Bun.sleep(300);
+		} finally {
+			stop();
+		}
+		expect(tries).toBe(1);
+		expect(
+			host.db
+				.select({ reason: workspaces.archiveReason })
+				.from(workspaces)
+				.where(eq(workspaces.id, id))
+				.get()?.reason,
+		).toBe("user");
 	});
 
 	test("keeps archives for the host's retention setting", async () => {

@@ -5,10 +5,14 @@ import {
 	useWorkspaceHostUrl,
 } from "@superset/workspace-client";
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useKnownHosts } from "renderer/hooks/known-hosts/useKnownHosts";
 import { useDelayElapsed } from "renderer/hooks/useDelayElapsed";
+import { getHostEventBus } from "renderer/lib/host-event-bus";
+import { terminalRuntimeRegistry } from "renderer/lib/terminal/terminal-runtime-registry";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
+import { onHostReconnect } from "../../../../utils/onHostReconnect";
 import { useHostReachability } from "../../../hooks/useHostReachability";
 import { useWorkspace } from "../../../providers/WorkspaceProvider";
 import { LOCAL_HOST_SERVICE_DETAIL } from "../../../providers/WorkspaceProvider/utils/localHostServiceDetail";
@@ -29,9 +33,23 @@ export function HostConnectionPill() {
 		isAccessDenied,
 		isReconnecting,
 		hasConnected,
+		downSince,
 		detail: reachabilityDetail,
-		retry: onRetry,
+		retry,
 	} = useHostReachability(hostUrl);
+	useEffect(
+		() =>
+			onHostReconnect(
+				[{ workspaceId: workspace.id, hostUrl }],
+				getHostEventBus,
+				() => terminalRuntimeRegistry.resumeHost(hostUrl),
+			),
+		[workspace.id, hostUrl],
+	);
+	const onRetry = () => {
+		retry();
+		terminalRuntimeRegistry.resumeHost(hostUrl);
+	};
 	const { failing: checksFailingNow, retry: retryChecks } =
 		useChatSessionChecksFailing(hostUrl);
 	const checksFailing = useDelayElapsed(
@@ -97,7 +115,8 @@ export function HostConnectionPill() {
 		<ConnectionPill
 			label={label}
 			detail={detail}
-			title={hostName}
+			hostName={hostName}
+			downSince={isReconnecting ? downSince : null}
 			dialing={isDialing}
 			denied={isAccessDenied}
 			actions={
@@ -105,7 +124,7 @@ export function HostConnectionPill() {
 					<Link
 						to="/settings/hosts/$hostId"
 						params={{ hostId: workspace.hostId }}
-						className="shrink-0 rounded-full px-2.5 py-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+						className="shrink-0 rounded-full px-2.5 py-0.5 font-medium text-popover-foreground/90 hover:bg-foreground/10 hover:text-foreground"
 					>
 						{t({ message: "Host settings" })}
 					</Link>

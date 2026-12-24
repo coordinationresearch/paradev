@@ -6,6 +6,7 @@ import type { SearchAddon } from "@xterm/addon-search";
 import { SerializeAddon } from "@xterm/addon-serialize";
 import { Terminal as XTerm } from "@xterm/xterm";
 import { DEFAULT_TERMINAL_SCROLLBACK } from "shared/constants";
+import type { SavedTerminalCopy } from "shared/types/saved-copies";
 import {
 	applyTerminalFontFamilyCssVariable,
 	type TerminalAppearance,
@@ -18,13 +19,9 @@ import {
 	runWhenParserIdle,
 	wrapWrite,
 } from "./parser-idle-gate";
+import { fitsInCopy } from "./saved-copies";
+import { savedCopies } from "./saved-copies-files";
 import { loadAddons } from "./terminal-addons";
-import {
-	removeTerminalStatePersistedAt,
-	TERMINAL_BUFFER_KEY_PREFIX,
-	TERMINAL_DIMS_KEY_PREFIX,
-	touchTerminalStatePersistedAt,
-} from "./terminal-buffer-gc";
 import { installTerminalCopyHandler } from "./terminal-copy";
 import {
 	type ImagePasteOverride,
@@ -32,13 +29,11 @@ import {
 } from "./terminal-image-paste-fallback";
 import { installTerminalKeyEventHandler } from "./terminal-key-event-handler";
 import { getTerminalParkingContainer } from "./terminal-parking";
-import { persistSeqAnchor } from "./terminal-seq-anchor";
 import { installTerminalVersionReply } from "./terminal-version-reply";
 import { installInputModeReclaimer } from "./terminalInputModeReclaimer";
 
-const SERIALIZE_SCROLLBACK = 1000;
-const STORAGE_KEY_PREFIX = TERMINAL_BUFFER_KEY_PREFIX;
-const DIMS_KEY_PREFIX = TERMINAL_DIMS_KEY_PREFIX;
+/** Less scrollback when the copy is over the size limit. */
+const SERIALIZE_SCROLLBACKS = [1000, 500, 200, 0];
 const DEFAULT_COLS = 120;
 const DEFAULT_ROWS = 32;
 const RESIZE_DEBOUNCE_MS = 75;
@@ -57,6 +52,8 @@ export interface TerminalRuntime {
 	_disposeResizeObserver: (() => void) | null;
 	lastCols: number;
 	lastRows: number;
+	/** The width the initial contents were laid out for. */
+	initialCols: number;
 	_disposeAddons: (() => void) | null;
 	_setLigaturesEnabled: ((enabled: boolean) => void) | null;
 	ligaturesEnabled: boolean;
@@ -118,98 +115,36 @@ function createTerminal(
 	return { terminal, fitAddon, serializeAddon };
 }
 
-function persistBuffer(
-	terminalId: string,
-	serializeAddon: SerializeAddon,
+/**
+ * Save buffer, size and position as one copy, reporting success. Eviction must
+ * not proceed when the runtime could not be restored faithfully.
+ */
+export function tryPersistRuntimeState(
+	runtime: TerminalRuntime,
+	currentAt: number = Date.now(),
+	anchor: SavedTerminalCopy["anchor"] = null,
+	proven = false,
 ): boolean {
 	try {
-		const data = serializeAddon.serialize({ scrollback: SERIALIZE_SCROLLBACK });
-		localStorage.setItem(`${STORAGE_KEY_PREFIX}${terminalId}`, data);
-		touchTerminalStatePersistedAt(terminalId);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-function restoreBuffer(terminalId: string, terminal: XTerm): boolean {
-	try {
-		const data = localStorage.getItem(`${STORAGE_KEY_PREFIX}${terminalId}`);
-		if (data) {
-			terminal.write(data);
-			// Restored-but-never-detached terminals must stay fresh for boot GC.
-			touchTerminalStatePersistedAt(terminalId);
-			return true;
+		for (const scrollback of SERIALIZE_SCROLLBACKS) {
+			const buffer = runtime.serializeAddon.serialize({ scrollback });
+			if (!fitsInCopy(buffer)) continue;
+			return savedCopies.save(runtime.terminalId, {
+				buffer,
+				currentAt,
+				anchor,
+				proven,
+				cols: runtime.lastCols,
+				rows: runtime.lastRows,
+			});
 		}
 	} catch {}
 	return false;
 }
 
-/**
- * Persist buffer + dims, reporting success. Eviction must not proceed when
- * either write fails or the runtime could not be restored faithfully.
- */
-export function tryPersistRuntimeState(runtime: TerminalRuntime): boolean {
-	if (!persistBuffer(runtime.terminalId, runtime.serializeAddon)) {
-		return false;
-	}
-	return persistDimensions(
-		runtime.terminalId,
-		runtime.lastCols,
-		runtime.lastRows,
-	);
-}
-
-function clearPersistedBuffer(terminalId: string) {
-	try {
-		localStorage.removeItem(`${STORAGE_KEY_PREFIX}${terminalId}`);
-	} catch {}
-}
-
-function persistDimensions(
-	terminalId: string,
-	cols: number,
-	rows: number,
-): boolean {
-	try {
-		localStorage.setItem(
-			`${DIMS_KEY_PREFIX}${terminalId}`,
-			JSON.stringify({ cols, rows }),
-		);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-function loadSavedDimensions(
-	terminalId: string,
-): { cols: number; rows: number } | null {
-	try {
-		const raw = localStorage.getItem(`${DIMS_KEY_PREFIX}${terminalId}`);
-		if (!raw) return null;
-		const parsed = JSON.parse(raw);
-		if (typeof parsed.cols === "number" && typeof parsed.rows === "number") {
-			return parsed;
-		}
-		return null;
-	} catch {
-		return null;
-	}
-}
-
-function clearPersistedDimensions(terminalId: string) {
-	try {
-		localStorage.removeItem(`${DIMS_KEY_PREFIX}${terminalId}`);
-	} catch {}
-}
-
-/** Clear persisted renderer state even when no live runtime entry remains. */
+/** Clear the saved copy even when no live runtime entry remains. */
 export function clearPersistedRuntimeState(terminalId: string): void {
-	clearPersistedBuffer(terminalId);
-	clearPersistedDimensions(terminalId);
-	persistSeqAnchor(terminalId, null);
-	removeTerminalStatePersistedAt(terminalId);
+	savedCopies.remove(terminalId);
 }
 
 function hostIsVisible(container: HTMLDivElement | null): boolean {
@@ -303,11 +238,13 @@ function createResizeScheduler(
 export function createRuntime(
 	terminalId: string,
 	appearance: TerminalAppearance,
-	options: { initialBuffer?: string } = {},
+	options: {
+		initialBuffer?: string;
+		copy?: Pick<SavedTerminalCopy, "buffer" | "cols" | "rows"> | null;
+	} = {},
 ): TerminalRuntime {
-	const savedDims = loadSavedDimensions(terminalId);
-	const cols = savedDims?.cols ?? DEFAULT_COLS;
-	const rows = savedDims?.rows ?? DEFAULT_ROWS;
+	const cols = options.copy?.cols ?? DEFAULT_COLS;
+	const rows = options.copy?.rows ?? DEFAULT_ROWS;
 
 	const { terminal, fitAddon, serializeAddon } = createTerminal(
 		cols,
@@ -337,7 +274,8 @@ export function createRuntime(
 	if (options.initialBuffer !== undefined) {
 		terminal.write(options.initialBuffer);
 		if (options.initialBuffer.length > 0) initialContent = "seeded";
-	} else if (restoreBuffer(terminalId, terminal)) {
+	} else if (options.copy?.buffer) {
+		terminal.write(options.copy.buffer);
 		initialContent = "restored";
 	}
 	if (initialContent !== "none") {
@@ -365,6 +303,7 @@ export function createRuntime(
 		_disposeResizeObserver: null,
 		lastCols: cols,
 		lastRows: rows,
+		initialCols: cols,
 		_disposeAddons: addonsResult.dispose,
 		_setLigaturesEnabled: addonsResult.setLigaturesEnabled,
 		ligaturesEnabled: appearance.ligatures,
@@ -428,9 +367,7 @@ export function attachToContainer(
 
 /** Returns whether the buffer snapshot was persisted, so callers can keep
  * paired state (the seq anchor) coherent with it. */
-export function detachFromContainer(runtime: TerminalRuntime): boolean {
-	const persisted = persistBuffer(runtime.terminalId, runtime.serializeAddon);
-	persistDimensions(runtime.terminalId, runtime.lastCols, runtime.lastRows);
+export function detachFromContainer(runtime: TerminalRuntime): void {
 	runtime._disposeResizeObserver?.();
 	runtime._disposeResizeObserver = null;
 	runtime.resizeObserver?.disconnect();
@@ -440,7 +377,6 @@ export function detachFromContainer(runtime: TerminalRuntime): boolean {
 	// see getTerminalParkingContainer.
 	getTerminalParkingContainer().appendChild(runtime.wrapper);
 	runtime.container = null;
-	return persisted;
 }
 
 export function updateRuntimeAppearance(

@@ -13,6 +13,7 @@ import {
 } from "../../src/app";
 import type { HostDb } from "../../src/db";
 import * as schema from "../../src/db/schema";
+import { createRelayedCallLog } from "../../src/fleet-relayed-calls";
 import type { TokenSource } from "../../src/providers/git/LocalGitCredentialProvider/credential-remedy";
 import type { AppRouter as HostAppRouter } from "../../src/trpc/router";
 import {
@@ -40,6 +41,7 @@ export interface TestHostOptions {
 	 */
 	githubFactory?: () => Promise<unknown>;
 	execGh?: (args: string[], options?: unknown) => Promise<unknown>;
+	fleetRelayedCalls?: CreateAppOptions["fleetRelayedCalls"];
 }
 
 export interface TestHost {
@@ -102,6 +104,11 @@ export async function createTestHost(
 	const fakeApi = createFakeApiClient(options.apiOverrides);
 
 	const createOptions: CreateAppOptions = {
+		// Fleet: never the real Mac list or log.
+		fleetRelayedCalls: options.fleetRelayedCalls ?? {
+			hostsPath: join(dataDir, "hosts.json"),
+			log: createRelayedCallLog(join(dataDir, "relayed-calls.jsonl")),
+		},
 		config: {
 			organizationId:
 				options.organizationId ?? "00000000-0000-0000-0000-000000000001",

@@ -7,6 +7,7 @@ import { attachmentsRouter } from "./attachments";
 import { browserRouter } from "./browser/browser";
 import { configRouter } from "./config";
 import { filesystemRouter } from "./filesystem";
+import { fleetLineageRouter } from "./fleet-lineage";
 import { gitRouter } from "./git";
 import { githubRouter } from "./github";
 import { healthRouter } from "./health";
@@ -46,6 +47,7 @@ export const appRouter = router({
 	host: hostRouter,
 	config: configRouter,
 	filesystem: filesystemRouter,
+	fleetLineage: fleetLineageRouter,
 	git: gitRouter,
 	github: githubRouter,
 	issues: issuesRouter,

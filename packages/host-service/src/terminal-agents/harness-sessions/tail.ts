@@ -14,9 +14,17 @@ const INITIAL_TAIL_BYTES = 4 * 1024 * 1024;
  */
 const MAX_TAIL_BYTES = 128 * 1024 * 1024;
 
+export interface TailTurns<Turn> {
+	turns: Turn[];
+	/** False when older turns were left unread. */
+	reachedStart: boolean;
+	/** The first `headBytes` of the file, when older turns were left unread. */
+	head: string;
+}
+
 /**
- * The newest turns of a session file, joined, reading only as far back as it
- * takes to fill `maxChars`. Each widening reads just the bytes before the
+ * The newest turns of a session file, reading only as far back as it takes to
+ * satisfy `isEnough`. Each widening reads just the bytes before the
  * last one, and a line the boundary cut waits for the next read to complete
  * it. Lines are split as bytes, so a boundary inside a multi-byte character
  * never decodes.
@@ -26,11 +34,12 @@ const MAX_TAIL_BYTES = 128 * 1024 * 1024;
  * under it: the bytes would not join the line already carried, so widening
  * stops and keeps what the earlier reads found.
  */
-export function readTurnsFromTail(
+export function readTurnsFromTail<Turn>(
 	path: string,
-	maxChars: number,
-	parseTurns: (raw: string) => string[],
-): string | null {
+	parseTurns: (raw: string) => Turn[],
+	isEnough: (turns: Turn[], bytesRead: number) => boolean,
+	headBytes = 0,
+): TailTurns<Turn> | null {
 	let fd: number;
 	let size: number;
 	try {
@@ -40,8 +49,7 @@ export function readTurnsFromTail(
 	}
 	try {
 		size = fstatSync(fd).size;
-		const batches: string[] = [];
-		let chars = 0;
+		let turns: Turn[] = [];
 		let end = size;
 		let window = INITIAL_TAIL_BYTES;
 		let partialLine = Buffer.alloc(0);
@@ -63,16 +71,18 @@ export function readTurnsFromTail(
 				complete =
 					firstBreak < 0 ? Buffer.alloc(0) : bytes.subarray(firstBreak + 1);
 			}
-			const older = parseTurns(complete.toString("utf8")).join("\n\n");
-			if (older) {
-				batches.unshift(older);
-				chars += older.length;
-			}
+			turns = parseTurns(complete.toString("utf8")).concat(turns);
 			end = start;
-			if (chars >= maxChars || window >= MAX_TAIL_BYTES) break;
+			if (isEnough(turns, size - end) || window >= MAX_TAIL_BYTES) break;
 			window = Math.min(window * 4, MAX_TAIL_BYTES);
 		}
-		return batches.join("\n\n") || null;
+		if (turns.length === 0) return null;
+		const reachedStart = end === 0;
+		return {
+			turns,
+			reachedStart,
+			head: reachedStart ? "" : readHead(fd, Math.min(headBytes, end)),
+		};
 	} catch {
 		return null;
 	} finally {
@@ -81,5 +91,14 @@ export function readTurnsFromTail(
 		} catch {
 			// best effort
 		}
+	}
+}
+
+function readHead(fd: number, bytes: number): string {
+	const head = Buffer.allocUnsafe(bytes);
+	try {
+		return head.subarray(0, readSync(fd, head, 0, bytes, 0)).toString("utf8");
+	} catch {
+		return "";
 	}
 }

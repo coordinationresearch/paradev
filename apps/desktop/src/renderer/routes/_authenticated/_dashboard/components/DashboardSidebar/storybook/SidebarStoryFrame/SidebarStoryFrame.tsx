@@ -39,6 +39,7 @@ const HOST_WORKSPACES = {
 		resolveHostUrl: () => null,
 		isSandboxHost: () => false,
 		upsertWorkspace: () => {},
+		holdWorkspace: () => () => {},
 		removeWorkspace: () => {},
 		invalidateHost: () => {},
 		hasLiveTargets: false,

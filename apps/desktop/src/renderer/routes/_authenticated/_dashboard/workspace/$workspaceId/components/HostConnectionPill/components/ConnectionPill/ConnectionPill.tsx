@@ -3,6 +3,7 @@ import { WaveSpinner } from "@superset/ui/atoms/WaveSpinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
 import type { ReactNode } from "react";
+import { ElapsedTime } from "../../../../../components/ElapsedTime";
 
 /**
  * The connection status pill floating over the top of its positioned parent,
@@ -12,7 +13,8 @@ import type { ReactNode } from "react";
 export function ConnectionPill({
 	label,
 	detail,
-	title,
+	hostName,
+	downSince = null,
 	dialing,
 	denied = false,
 	actions,
@@ -20,7 +22,8 @@ export function ConnectionPill({
 }: {
 	label: string;
 	detail: string;
-	title?: string;
+	hostName: string;
+	downSince: number | null;
 	dialing: boolean;
 	denied?: boolean;
 	actions?: ReactNode;
@@ -28,14 +31,18 @@ export function ConnectionPill({
 }) {
 	const { t } = useLingui();
 	return (
-		<div className="pointer-events-none absolute inset-x-0 top-32 z-20 flex justify-center px-4">
+		<div className="@container pointer-events-none absolute inset-x-0 top-32 z-20 flex justify-center px-4">
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<div
 						aria-live="polite"
 						className={cn(
-							"pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full border bg-popover py-1.5 pr-1.5 pl-3 text-sm text-popover-foreground shadow-lg",
-							denied ? "border-destructive/40" : "border-border",
+							"pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full border py-1.5 pr-1.5 pl-3.5 text-sm text-popover-foreground shadow-xl",
+							denied
+								? "border-destructive/60 bg-[color-mix(in_oklab,var(--destructive)_26%,var(--popover))]"
+								: dialing
+									? "border-amber-500/60 bg-[color-mix(in_oklab,var(--color-amber-500)_30%,var(--popover))]"
+									: "border-border bg-popover",
 						)}
 					>
 						{dialing ? (
@@ -49,16 +56,41 @@ export function ConnectionPill({
 								)}
 							/>
 						)}
-						<span className="truncate font-medium" title={title}>
+						<span className="shrink-0 font-semibold @max-md:shrink @max-md:truncate">
 							{label}
 						</span>
+						<span
+							className="truncate text-popover-foreground/70 @max-md:hidden"
+							title={hostName}
+						>
+							{hostName}
+						</span>
+						{dialing && downSince !== null && (
+							<span aria-hidden="true" className="flex shrink-0">
+								<ElapsedTime
+									since={downSince}
+									className="font-sans text-sm text-popover-foreground/70"
+								/>
+							</span>
+						)}
 						<span className="sr-only">{detail}</span>
-						<span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
-						{actions}
+						<span
+							className={cn(
+								"flex shrink-0 items-center",
+								actions && "-mr-2.5",
+								!denied && "@max-md:hidden",
+							)}
+						>
+							<span
+								aria-hidden="true"
+								className="h-4 w-px bg-foreground/20 @max-md:hidden"
+							/>
+							{actions}
+						</span>
 						<button
 							type="button"
 							onClick={onRetry}
-							className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 font-medium hover:bg-accent/70"
+							className="shrink-0 rounded-full bg-foreground/10 px-2.5 py-0.5 font-medium hover:bg-foreground/20"
 						>
 							{t({ message: "Retry" })}
 						</button>

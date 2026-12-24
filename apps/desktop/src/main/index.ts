@@ -40,7 +40,10 @@ import {
 	APP_PARTITION,
 	BROWSER_PARTITION,
 	DEFAULT_CONFIRM_ON_QUIT,
+	PLATFORM,
+	PROTOCOL_SCHEME,
 	REGISTERED_PROTOCOL_SCHEMES,
+	TAKES_OFFICIAL_LINKS,
 } from "shared/constants";
 import { sweepDevAppProfiles } from "./dev-app-profile-sweep";
 import { registerTelemetryIpc } from "./lib/analytics";
@@ -75,8 +78,10 @@ import {
 } from "./lib/deep-link";
 import { installDevRunnerExit } from "./lib/dev-runner-exit";
 import { resolveDevWorkspaceName } from "./lib/dev-workspace-name";
+import { stopDirectMacs } from "./lib/direct-macs";
 import { setWorkspaceDockIcon } from "./lib/dock-icon";
 import { loadWebviewBrowserExtension } from "./lib/extensions";
+import { fleetPages } from "./lib/fleet-pages";
 import { getHostServiceCoordinator } from "./lib/host-service-coordinator";
 import { htmlPreviewProtocolHandler } from "./lib/html-preview-protocol";
 import { resolveAppLocale } from "./lib/language";
@@ -91,6 +96,7 @@ import { portForwardManager } from "./lib/port-forward";
 import { ensureProjectIconsDir, getProjectIconPath } from "./lib/project-icons";
 import { runQuitCleanup } from "./lib/quit-sequence";
 import { startResourceJournal } from "./lib/resource-metrics/resource-journal";
+import { registerSavedCopiesIpc, saveCopiesForQuit } from "./lib/saved-copies";
 import { initSentry } from "./lib/sentry";
 import { stopPtyDaemons } from "./lib/stop-pty-daemons";
 import { syncCustomSystemSound } from "./lib/system-notification-sounds";
@@ -150,6 +156,14 @@ if (IS_DEV) {
 
 // Dev mode: register with execPath + app script so macOS launches Electron with our entry point
 for (const scheme of REGISTERED_PROTOCOL_SCHEMES) {
+	// A test copy of Paradev Fleet outside /Applications leaves the official app's links alone.
+	if (
+		TAKES_OFFICIAL_LINKS &&
+		scheme !== PROTOCOL_SCHEME &&
+		!(PLATFORM.IS_MAC && app.isInApplicationsFolder())
+	) {
+		continue;
+	}
 	if (process.defaultApp) {
 		if (process.argv.length >= 2) {
 			app.setAsDefaultProtocolClient(scheme, process.execPath, [
@@ -370,6 +384,8 @@ app.on("before-quit", async (event) => {
 	// Local port-forward listeners hold no state worth draining; drop them so
 	// nothing keeps 127.0.0.1:<port> bound after the app is gone.
 	portForwardManager.stopAll();
+	stopDirectMacs(); // Fleet: ends the ssh links to the other Macs.
+	fleetPages.stopAll(); // Fleet: ends the private page readers.
 	// Snapshot all open windows (bounds + org) before they close, so relaunch
 	// restores them. markAppQuitting() stops per-window close handlers from
 	// shrinking the set as windows close one-by-one.
@@ -388,7 +404,8 @@ app.on("before-quit", async (event) => {
 		stopPtyDaemons,
 		disposeTerminalHostClient,
 		disposeTray,
-		forceExit: (code) => app.exit(code),
+		// Fleet: the windows save what their terminals show first.
+		forceExit: (code) => void saveCopiesForQuit().finally(() => app.exit(code)),
 	});
 	if (holdingQuitForCleanup) {
 		holdingQuitForCleanup = false;
@@ -581,6 +598,7 @@ if (!gotTheLock) {
 		ensureProjectIconsDir();
 		setWorkspaceDockIcon();
 		registerTelemetryIpc();
+		registerSavedCopiesIpc();
 		initSentry();
 		await initAppState(() =>
 			localDb

@@ -1,0 +1,26 @@
+/**
+ * The stage hook writes a tag at the end of a workspace's name ("⏳ 3h",
+ * "🟢 40m · done ~7:00"). The grid and the sidebar both read it through
+ * `splitTag`, so the two cannot disagree on where the name ends.
+ */
+const SPAN = String.raw`(?:\d+(?:\.\d)?[mhd](?:\d+m)?(?: late)?|due now)`;
+const CLOCK = String.raw`(?:2[0-3]|[01]?\d):[0-5]\d`;
+const TAG = new RegExp(
+	String.raw`\s+((?:🟢|🟠|🔴)\s+${SPAN}(?:\s+·\s+done\s+~${CLOCK})?|⏳\s+${SPAN}|⚠️ limit|${CLOCK})$`,
+	"u",
+);
+const FINISH = " · done ~";
+
+/** The name before the hook's tag, and the tag ("" when there is none). */
+export function splitTag(name: string): { label: string; tag: string } {
+	const match = TAG.exec(name);
+	if (!match?.[1]) return { label: name, tag: "" };
+	return { label: name.slice(0, match.index), tag: match[1] };
+}
+
+/** "🟢 40m · done ~7:00" as its part that is never cut and its finish time. */
+export function shortTag(tag: string): { head: string; finish: string } {
+	const at = tag.indexOf(FINISH);
+	if (at < 0) return { head: tag, finish: "" };
+	return { head: tag.slice(0, at), finish: tag.slice(at + 1) };
+}

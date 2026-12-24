@@ -2,6 +2,7 @@ import { presetForAcpHarness } from "@superset/chat/core";
 import { cursorSchema } from "@superset/chat/protocol";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { recordStartedBy } from "../../../fleet-agent-lineage";
 import { protectedProcedure, queryProcedure, router } from "../../index";
 import {
 	chatLaunchTarget,
@@ -54,7 +55,9 @@ export const sessionsRouter = router({
 	create: protectedProcedure
 		.input(createChatSessionSchema)
 		.mutation(async ({ ctx, input }) => {
-			const created = await createChatSessionInWorkspace(ctx, input);
+			const created = await createChatSessionInWorkspace(ctx, input, {
+				onStarted: (chat) => recordStartedBy(ctx, input.workspaceId, chat),
+			});
 			reactivateWorkspace(ctx, requireSessionWorkspace(ctx, input.workspaceId));
 			return created;
 		}),

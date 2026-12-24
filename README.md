@@ -1,3 +1,11 @@
+> ### Paradev Fleet
+>
+> This fork adds a sidebar for [Fleet](https://github.com/coordinationresearch/fleet), which files each agent
+> session by what it waits on. [FLEET.md](FLEET.md) lists what it adds. The app is named ParaFleet in the Dock.
+>
+> It isn't made or supported by Paradev. Everything below is the official app's README, and its download links
+> install the official app.
+
 <div align="center">
 
 <a href="https://paradev.com"><img width="100%" alt="Paradev: run many coding agents in parallel. The Paradev desktop app with a sidebar of agent sessions grouped by project, and Claude Code finishing one task while other agents work." src="apps/marketing/public/images/readme/banner.gif" /></a>

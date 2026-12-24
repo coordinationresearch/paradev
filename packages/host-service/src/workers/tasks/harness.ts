@@ -10,6 +10,7 @@ import {
 import {
 	type HarnessTranscript,
 	locateHarnessSessionFile,
+	readHarnessHandoff,
 	readHarnessTranscript,
 } from "../../terminal-agents/harness-sessions/transcript.ts";
 import type {
@@ -24,6 +25,14 @@ export const harnessTranscriptTask = defineWorkerTask<
 >({
 	type: "harness/readTranscript",
 	handler: async ({ ref, maxChars }) => readHarnessTranscript(ref, maxChars),
+});
+
+export const harnessHandoffTask = defineWorkerTask<
+	{ ref: HarnessSessionRef; maxChars: number },
+	HarnessTranscript | null
+>({
+	type: "harness/readHandoff",
+	handler: async ({ ref, maxChars }) => readHarnessHandoff(ref, maxChars),
 });
 
 export const harnessSessionFileTask = defineWorkerTask<
@@ -63,6 +72,7 @@ export const harnessPlaceSessionTask = defineWorkerTask<
 });
 
 export const harnessTasks = [
+	harnessHandoffTask,
 	harnessTranscriptTask,
 	harnessSessionFileTask,
 	harnessPlaceSessionTask,

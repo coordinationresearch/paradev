@@ -20,6 +20,7 @@ import { useParadevShell } from "renderer/hooks/useParadevShell";
 import { reportRendererError } from "renderer/lib/report-renderer-error";
 import { RightPaneHeaderButton } from "renderer/routes/_authenticated/_dashboard/components/RightPaneHeaderButton";
 import { WindowChrome } from "renderer/routes/_authenticated/_dashboard/components/WindowChrome";
+import { FLEET_RIGHT_AREA_CLASS } from "renderer/routes/_authenticated/_dashboard/fleet/utils/flatShell";
 import {
 	titleBarTabBarProps,
 	useTitleBarSideSlot,
@@ -103,11 +104,7 @@ export function RightPaneArea({
 			<Workspace<PaneViewerData>
 				{...titleBarTabBarProps(titleBarSideSlot, { paneArea: "right" })}
 				appearance={isParadevShell ? "cards" : "default"}
-				className={
-					isParadevShell
-						? "rounded-[10px] border border-border bg-background"
-						: undefined
-				}
+				className={isParadevShell ? FLEET_RIGHT_AREA_CLASS : undefined}
 				flush={isParadevShell}
 				isFocused={isFocused}
 				keepAliveTabs={RIGHT_PANE_KEPT_TABS}

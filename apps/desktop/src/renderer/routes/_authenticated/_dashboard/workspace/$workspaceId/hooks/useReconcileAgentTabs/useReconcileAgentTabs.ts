@@ -14,6 +14,7 @@ import {
 	showStoredChats,
 	syncWithHost,
 } from "./utils/agentTabSync";
+import { hasHostAnswered } from "./utils/hasHostAnswered";
 import { storedChatsAsListed } from "./utils/storedChatsAsListed";
 
 interface UseReconcileAgentTabsArgs {
@@ -28,12 +29,13 @@ export function useReconcileAgentTabs({
 	linkedStores,
 	workspaceId,
 	isLayoutReady,
-}: UseReconcileAgentTabsArgs): void {
+}: UseReconcileAgentTabsArgs): { sessionsListed: boolean } {
 	const { hostUrl } = useWorkspaceClient();
 	const { transport } = useChatWiring();
 	const workspaceUtils = workspaceTrpc.useUtils();
 	const cloudUtils = cloudTrpc.useUtils();
 	const [sync] = useState(createAgentTabSync);
+	const [answeredHostUrl, setAnsweredHostUrl] = useState<string | null>(null);
 	const stores = { main: store, linked: linkedStores };
 
 	const hostKey = useMemo(
@@ -54,6 +56,7 @@ export function useReconcileAgentTabs({
 					]);
 					return {
 						listing: chats,
+						terminalListing: terminals,
 						chats: chats.status === "fulfilled" ? chats.value : undefined,
 						terminals:
 							terminals.status === "fulfilled"
@@ -63,11 +66,18 @@ export function useReconcileAgentTabs({
 				},
 			});
 			if (changed) logStressEvent("agent-tabs.reconcile", { workspaceId });
+			if (
+				!signal.aborted &&
+				hasHostAnswered([lists.listing, lists.terminalListing])
+			) {
+				setAnsweredHostUrl(hostUrl);
+			}
 			if (lists.listing.status === "rejected") throw lists.listing.reason;
 			return lists.listing.value;
 		},
 		enabled: isLayoutReady,
 		refetchInterval: CHAT_SESSIONS_POLL_MS,
+		refetchOnMount: "always",
 		refetchOnWindowFocus: false,
 	});
 	const refreshHost = useWorkspaceConnectionRefresh(
@@ -110,4 +120,6 @@ export function useReconcileAgentTabs({
 		enabled: isLayoutReady && isCloud && !host.data,
 		refetchOnWindowFocus: false,
 	});
+
+	return { sessionsListed: answeredHostUrl === hostUrl };
 }

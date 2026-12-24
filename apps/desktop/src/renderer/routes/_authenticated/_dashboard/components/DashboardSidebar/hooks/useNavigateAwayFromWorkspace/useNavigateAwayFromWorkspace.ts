@@ -4,6 +4,9 @@ import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId"
 import { useCloudWorkspaces } from "renderer/hooks/useCloudWorkspaces";
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { authClient } from "renderer/lib/auth-client";
+import { pickAfterClose } from "renderer/routes/_authenticated/_dashboard/fleet/utils/afterClose";
+import { followShownOrder } from "renderer/routes/_authenticated/_dashboard/fleet/utils/orderSidebar";
+import { useShownOrderStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/shownOrder";
 import {
 	EMPTY_CLOUD_SIDEBAR,
 	useCloudSidebarStore,
@@ -15,7 +18,10 @@ import { useCollections } from "renderer/routes/_authenticated/providers/Collect
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useTagFolderContext } from "renderer/routes/_authenticated/utils/workspaceTagFolders";
 import { getFlattenedWorkspaceIds } from "../../utils/getFlattenedWorkspaceIds";
-import { resolveWorkspaceRemovalNavigationTarget } from "./navigationTarget";
+import {
+	resolveWorkspaceRemovalNavigationTarget,
+	type WorkspaceRemovalNavigationTarget,
+} from "./navigationTarget";
 
 function reportRemovalNavigationError(error: unknown) {
 	console.error("[useNavigateAwayFromWorkspace] navigation failed", error);
@@ -70,30 +76,52 @@ export function useNavigateAwayFromWorkspace() {
 			const activeWorkspaceId =
 				workspaceMatch !== false ? workspaceMatch.workspaceId : null;
 			const cloudIds = new Set(cloudWorkspaceIds);
-			const target = resolveWorkspaceRemovalNavigationTarget({
-				activeWorkspaceId,
-				removedWorkspaceId: workspaceId,
-				// The cloud section renders above the projects and sessions.
-				orderedWorkspaceIds: [
-					...cloudWorkspaceIds,
-					...getFlattenedWorkspaceIds(
-						collections,
-						workspaces,
-						tagFolderContext,
-					).filter((id) => !cloudIds.has(id)),
-				],
-				// Before the host fan-out settles, an unlisted sibling means
-				// "unknown", not "gone" — prefer navigating to it over home; the
-				// workspace route's own not-found handling covers a true miss.
-				isWorkspaceValid: (id) =>
-					cloudIds.has(id) || !isReady || workspaceIds.has(id),
-				// Rows mid-destroy stay listed until the archive commit lands
-				// (after teardown) — exclude every in-flight destroy, not just
-				// the caller's own batch. Read at call time for freshness.
-				isWorkspaceDeleting: (id) =>
-					additionalDeletingWorkspaceIds?.has(id) === true ||
-					useDeletingWorkspacesStore.getState().deletingIds.has(id),
-			});
+			// Before the host fan-out settles, an unlisted sibling means
+			// "unknown", not "gone" — prefer navigating to it over home; the
+			// workspace route's own not-found handling covers a true miss.
+			const isWorkspaceValid = (id: string) =>
+				cloudIds.has(id) || !isReady || workspaceIds.has(id);
+			// Rows mid-destroy stay listed until the archive commit lands
+			// (after teardown) — exclude every in-flight destroy, not just
+			// the caller's own batch. Read at call time for freshness.
+			const isWorkspaceDeleting = (id: string) =>
+				additionalDeletingWorkspaceIds?.has(id) === true ||
+				useDeletingWorkspacesStore.getState().deletingIds.has(id);
+			// Fleet: the row above it in its project, else below, never one in
+			// a collapsed project or folder.
+			const shownRows = useShownOrderStore.getState().rows;
+			const fleetPick =
+				activeWorkspaceId === workspaceId && shownRows
+					? pickAfterClose(
+							shownRows,
+							workspaceId,
+							(id) => isWorkspaceValid(id) && !isWorkspaceDeleting(id),
+						)
+					: null;
+			const foldedIds = new Set(
+				shownRows?.filter((row) => row.folded).map((row) => row.id),
+			);
+			const target: WorkspaceRemovalNavigationTarget | null = fleetPick
+				? { kind: "workspace", workspaceId: fleetPick }
+				: resolveWorkspaceRemovalNavigationTarget({
+						activeWorkspaceId,
+						removedWorkspaceId: workspaceId,
+						// The cloud section renders above the projects and sessions.
+						orderedWorkspaceIds: [
+							...cloudWorkspaceIds,
+							// The fork's sidebar order, so the next row is the one beside it on screen.
+							...followShownOrder(
+								getFlattenedWorkspaceIds(
+									collections,
+									workspaces,
+									tagFolderContext,
+								).filter((id) => !cloudIds.has(id)),
+								shownRows?.map((row) => row.id) ?? null,
+							),
+						].filter((id) => id === workspaceId || !foldedIds.has(id)),
+						isWorkspaceValid,
+						isWorkspaceDeleting,
+					});
 
 			if (!target) return null;
 			if (target.kind === "workspace") {

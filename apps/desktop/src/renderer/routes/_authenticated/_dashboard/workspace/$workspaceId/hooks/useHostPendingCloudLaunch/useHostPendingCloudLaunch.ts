@@ -20,6 +20,7 @@ export function useHostPendingCloudLaunch({
 	store,
 	linkedStores,
 	isLayoutReady,
+	sessionsListed,
 }: {
 	workspaceId: string;
 	store: StoreApi<WorkspaceStore<PaneViewerData>>;
@@ -27,6 +28,8 @@ export function useHostPendingCloudLaunch({
 	linkedStores: readonly StoreApi<WorkspaceStore<PaneViewerData>>[];
 	/** Every one of those layouts is ready. */
 	isLayoutReady: boolean;
+	/** The host has answered with its sessions, and their tabs are open. */
+	sessionsListed: boolean;
 }): { canShowEmptyLayout: boolean } {
 	const target = useWorkspaceHostTarget(workspaceId);
 	const hostUrl =
@@ -67,6 +70,7 @@ export function useHostPendingCloudLaunch({
 			isLayoutReady,
 			hostTarget: target,
 			pendingLaunchStatus: status,
+			sessionsListed,
 		}),
 	};
 }

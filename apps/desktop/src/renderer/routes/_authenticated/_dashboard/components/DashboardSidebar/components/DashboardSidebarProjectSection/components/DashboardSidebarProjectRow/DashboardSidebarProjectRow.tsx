@@ -1,7 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
-import { type ComponentPropsWithoutRef, forwardRef } from "react";
+import {
+	type ComponentPropsWithoutRef,
+	forwardRef,
+	type ReactNode,
+} from "react";
 import { HiChevronRight, HiMiniPlus } from "react-icons/hi2";
 import { ProjectThumbnail } from "renderer/routes/_authenticated/components/ProjectThumbnail";
 import { RenameInput } from "renderer/screens/main/components/WorkspaceSidebar/RenameInput";
@@ -22,6 +26,9 @@ interface DashboardSidebarProjectRowProps
 	onStartRename?: () => void;
 	onToggleCollapse: () => void;
 	onNewWorkspace: () => void;
+	fleetStats?: ReactNode;
+	/** Fleet: what the icon turns into under the pointer, instead of the chevron. */
+	fleetHoverIcon?: ReactNode;
 }
 
 export const DashboardSidebarProjectRow = forwardRef<
@@ -43,6 +50,8 @@ export const DashboardSidebarProjectRow = forwardRef<
 			onStartRename,
 			onToggleCollapse,
 			onNewWorkspace,
+			fleetStats,
+			fleetHoverIcon,
 			className,
 			...props
 		},
@@ -85,12 +94,14 @@ export const DashboardSidebarProjectRow = forwardRef<
 							color={projectColor}
 							className="size-4 group-hover:hidden"
 						/>
-						<HiChevronRight
-							className={cn(
-								"hidden size-4 text-muted-foreground transition-transform group-hover:block",
-								!isCollapsed && "rotate-90",
-							)}
-						/>
+						{fleetHoverIcon ?? (
+							<HiChevronRight
+								className={cn(
+									"hidden size-4 text-muted-foreground transition-transform group-hover:block",
+									!isCollapsed && "rotate-90",
+								)}
+							/>
+						)}
 					</div>
 					{isRenaming ? (
 						<RenameInput
@@ -104,6 +115,7 @@ export const DashboardSidebarProjectRow = forwardRef<
 					) : (
 						<span className="truncate">{projectName}</span>
 					)}
+					{!isRenaming && fleetStats}
 				</div>
 
 				{!isRenaming && (

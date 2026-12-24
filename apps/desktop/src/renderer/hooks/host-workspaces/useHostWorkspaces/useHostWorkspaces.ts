@@ -14,6 +14,12 @@ import {
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
 import {
+	fetchHostList,
+	holdHostListPatch,
+	keepHeldPatches,
+	noteHostListWrite,
+} from "./hostListWrites";
+import {
 	applyWorkspaceChangedEvent,
 	deriveHostWorkspacesQueryTargets,
 	getHostWorkspacesQueryKey,
@@ -49,6 +55,15 @@ export interface HostWorkspacesCacheOps {
 	 * cache onto the real row.
 	 */
 	upsertWorkspace: (row: HostWorkspaceRow) => void;
+	/**
+	 * Fleet: `upsertWorkspace` for a change being sent to the host. `patch`
+	 * stays on the row, whatever a fetch or live update says, until the
+	 * returned release is called: once the request settles, before a rollback.
+	 */
+	holdWorkspace: (
+		row: HostWorkspaceRow,
+		patch: Partial<HostWorkspaceRow>,
+	) => () => void;
 	/** Optimistically drop a row from a host's cached list. */
 	removeWorkspace: (hostId: string, workspaceId: string) => void;
 	/** Rollback hammer: refetch a host's list after a failed write. */
@@ -199,33 +214,34 @@ export function useHostWorkspacesSource(
 		queries: targets.map((target) => ({
 			queryKey: getHostWorkspacesQueryKey(target),
 			enabled: target.hostUrl !== null,
-			refetchInterval: WORKSPACES_FALLBACK_REFETCH_INTERVAL_MS,
 			// The local host is reachable at 127.0.0.1 even with the machine
 			// offline — the default "online" networkMode would pause these
 			// queries the moment navigator.onLine goes false, defeating
 			// offline-first entirely.
 			networkMode: "always" as const,
-			// The interval is the healing path for missed workspace:changed
-			// events; keep it running while the window is backgrounded
-			// (automation/CLI creates land without the app focused).
-			refetchIntervalInBackground: true,
 			// Bounded retries so an online-per-cloud but tunnel-less relay
 			// target settles into isError quickly instead of holding isReady.
 			retry: 1,
 			queryFn: hostQueryFn(target.hostUrl, async (hostUrl) => {
 				const client = getHostServiceClientByUrl(hostUrl);
-				const served = (
-					(await client.workspace.list.query({
-						includeUserArchived: true,
-					})) as HostWorkspaceRow[]
-				).map(normalizeServedWorkspaceRow);
-				// A sandbox reports the machine id of the container it happens to
-				// be running in, which addresses nothing from here. Restate it as
-				// the cloud workspace's id so every host-keyed lookup downstream
-				// (pull requests, agent status, diff stats) resolves.
-				const rows = target.isSandbox
-					? served.map((row) => ({ ...row, hostId: target.machineId }))
-					: served;
+				const rows = await fetchHostList(
+					queryClient,
+					getHostWorkspacesQueryKey(target),
+					async () => {
+						const served = (
+							(await client.workspace.list.query({
+								includeUserArchived: true,
+							})) as HostWorkspaceRow[]
+						).map(normalizeServedWorkspaceRow);
+						// A sandbox reports the machine id of the container it happens to
+						// be running in, which addresses nothing from here. Restate it as
+						// the cloud workspace's id so every host-keyed lookup downstream
+						// (pull requests, agent status, diff stats) resolves.
+						return target.isSandbox
+							? served.map((row) => ({ ...row, hostId: target.machineId }))
+							: served;
+					},
+				);
 				saveHostWorkspacesSnapshot(
 					target.organizationId,
 					target.machineId,
@@ -284,6 +300,28 @@ export function useHostWorkspacesSource(
 		}
 	}, [currentUserId, queryClient]);
 
+	// The healing path for missed workspace:changed events, window focused or
+	// not (automation/CLI creates land without it). Fleet: our own timer, since
+	// React Query restarts a query's refetchInterval on every cache write, and
+	// a busy Mac's live updates kept it from ever firing.
+	useEffect(() => {
+		const timer = setInterval(() => {
+			for (const target of targetsRef.current) {
+				if (target.hostUrl === null) continue;
+				const queryKey = getHostWorkspacesQueryKey(target);
+				// A failed fetch waits for window focus before its retry, and
+				// joining it would wait too: start over instead.
+				const isPaused =
+					queryClient.getQueryState(queryKey)?.fetchStatus === "paused";
+				void queryClient.refetchQueries(
+					{ queryKey, exact: true },
+					{ cancelRefetch: isPaused },
+				);
+			}
+		}, WORKSPACES_FALLBACK_REFETCH_INTERVAL_MS);
+		return () => clearInterval(timer);
+	}, [queryClient]);
+
 	// Live updates: each reachable host's workspace:changed patches its own
 	// cached list without a refetch.
 	//
@@ -299,18 +337,25 @@ export function useHostWorkspacesSource(
 				"workspace:changed",
 				"*",
 				(workspaceId, event) => {
+					const queryKey = getHostWorkspacesQueryKey(target);
+					noteHostListWrite(queryClient, queryKey, workspaceId);
 					queryClient.setQueryData<HostWorkspaceRow[] | undefined>(
-						getHostWorkspacesQueryKey(target),
+						queryKey,
 						(rows) => {
-							const next = applyWorkspaceChangedEvent(
-								rows,
-								event,
-								{
-									organizationId: target.organizationId,
-									machineId: target.machineId,
-								},
+							const next = keepHeldPatches(
+								queryClient,
+								queryKey,
 								workspaceId,
-								currentUserId,
+								applyWorkspaceChangedEvent(
+									rows,
+									event,
+									{
+										organizationId: target.organizationId,
+										machineId: target.machineId,
+									},
+									workspaceId,
+									currentUserId,
+								),
 							);
 							if (next && next !== rows) {
 								saveHostWorkspacesSnapshot(
@@ -446,30 +491,47 @@ export function useHostWorkspacesSource(
 	const cache = useMemo<HostWorkspacesCacheOps>(() => {
 		const targetFor = (hostId: string) =>
 			targets.find((target) => target.machineId === hostId);
+		const upsertWorkspace = (row: HostWorkspaceRow) => {
+			const target = targetFor(row.hostId);
+			if (!target) return;
+			const queryKey = getHostWorkspacesQueryKey(target);
+			noteHostListWrite(queryClient, queryKey, row.id);
+			queryClient.setQueryData<HostWorkspaceRow[] | undefined>(
+				queryKey,
+				(rows) => {
+					if (!rows) return [row];
+					const exists = rows.some((existing) => existing.id === row.id);
+					return exists
+						? rows.map((existing) =>
+								existing.id === row.id ? { ...existing, ...row } : existing,
+							)
+						: [...rows, row];
+				},
+			);
+		};
 		return {
 			resolveHostUrl: (hostId) => targetFor(hostId)?.hostUrl ?? null,
 			isSandboxHost: (hostId) => targetFor(hostId)?.isSandbox === true,
-			upsertWorkspace: (row) => {
+			upsertWorkspace,
+			holdWorkspace: (row, patch) => {
+				upsertWorkspace({ ...row, ...patch });
 				const target = targetFor(row.hostId);
-				if (!target) return;
-				queryClient.setQueryData<HostWorkspaceRow[] | undefined>(
-					getHostWorkspacesQueryKey(target),
-					(rows) => {
-						if (!rows) return [row];
-						const exists = rows.some((existing) => existing.id === row.id);
-						return exists
-							? rows.map((existing) =>
-									existing.id === row.id ? { ...existing, ...row } : existing,
-								)
-							: [...rows, row];
-					},
-				);
+				return target
+					? holdHostListPatch(
+							queryClient,
+							getHostWorkspacesQueryKey(target),
+							row.id,
+							patch,
+						)
+					: () => {};
 			},
 			removeWorkspace: (hostId, workspaceId) => {
 				const target = targetFor(hostId);
 				if (!target) return;
+				const queryKey = getHostWorkspacesQueryKey(target);
+				noteHostListWrite(queryClient, queryKey, workspaceId);
 				queryClient.setQueryData<HostWorkspaceRow[] | undefined>(
-					getHostWorkspacesQueryKey(target),
+					queryKey,
 					(rows) => rows?.filter((row) => row.id !== workspaceId),
 				);
 			},

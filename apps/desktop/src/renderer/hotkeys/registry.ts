@@ -213,6 +213,26 @@ export const HOTKEYS_REGISTRY = {
 			message: "Navigate to the next workspace in the sidebar",
 		}),
 	},
+	// Fleet: jumps between projects. Plain descriptors, not msg(), so the
+	// fork adds nothing to the translation catalogs.
+	PREV_PROJECT: {
+		key: { mac: "meta+shift+up", windows: null, linux: null },
+		label: { id: "Previous Project", message: "Previous Project" },
+		category: "Workspace",
+		description: {
+			id: "Open the last-used workspace in the previous open project",
+			message: "Open the last-used workspace in the previous open project",
+		},
+	},
+	NEXT_PROJECT: {
+		key: { mac: "meta+shift+down", windows: null, linux: null },
+		label: { id: "Next Project", message: "Next Project" },
+		category: "Workspace",
+		description: {
+			id: "Open the last-used workspace in the next open project",
+			message: "Open the last-used workspace in the next open project",
+		},
+	},
 	OPEN_WORKSPACE_LIST: {
 		key: {
 			mac: L("meta+period"),
@@ -643,7 +663,8 @@ export const HOTKEYS_REGISTRY = {
 	},
 	SCROLL_TO_BOTTOM: {
 		key: {
-			mac: "meta+shift+down",
+			// Fleet: ⌘⇧↓ is Next Project, so this takes ⌘End (fn ⌘→).
+			mac: "meta+end",
 			windows: "ctrl+end",
 			linux: "ctrl+end",
 		},
@@ -1059,6 +1080,23 @@ export const HOTKEYS_REGISTRY = {
 		description: msg({
 			message: "Open the resource usage view in the command palette",
 		}),
+	},
+
+	// Fleet: plain descriptors, so upstream's translation catalogs don't change.
+	FLEET_URGENT: {
+		key: { mac: L("meta+alt+u"), windows: null, linux: null },
+		label: { id: "fleet.urgent", message: "Mark Urgent" },
+		category: "Workspace",
+	},
+	FLEET_HIGH: {
+		key: { mac: L("meta+alt+s"), windows: null, linux: null },
+		label: { id: "fleet.high", message: "Mark Important" },
+		category: "Workspace",
+	},
+	FLEET_PINNED: {
+		key: { mac: L("meta+alt+p"), windows: null, linux: null },
+		label: { id: "fleet.pinned", message: "Move to Pinned" },
+		category: "Workspace",
 	},
 } as const satisfies Record<string, HotkeyRegistryDefinition>;
 

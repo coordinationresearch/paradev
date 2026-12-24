@@ -119,6 +119,7 @@ export interface DashboardSidebarHiddenProject {
 	name: string;
 	iconUrl: string | null;
 	color: string | null;
+	kind?: DashboardSidebarProject["kind"];
 }
 
 export interface DashboardSidebarProject {

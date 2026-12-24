@@ -78,6 +78,12 @@ msgstr "\"{name}\" sürdürüldü"
 msgid "\"{name}\" was moved or deleted. Attach it again."
 msgstr "\"{name}\" taşındı veya silindi. Yeniden ekle."
 
+msgid "“{typed}” waits"
+msgstr "“{typed}” bekliyor"
+
+msgid "“{typed}” waits, the rest was not kept"
+msgstr "“{typed}” bekliyor, gerisi saklanmadı"
+
 msgid "({aliveCount} running)"
 msgstr "({aliveCount} çalışıyor)"
 
@@ -1177,6 +1183,9 @@ msgstr "{hidden, plural, one {# yanıtı göster} other {# yanıtı göster}}"
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, one {# yanıt daha göster} other {# yanıt daha göster}}"
 
+msgid "{hidden} more not shown"
+msgstr "{hidden} tane daha gösterilmiyor"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {# dosya daha göster} other {# dosya daha göster}}"
 
@@ -1188,6 +1197,12 @@ msgstr "{hiddenLabel} tane daha. Listeyi daraltmak için yazın."
 
 msgid "{hostName} is offline"
 msgstr "{hostName} çevrimdışı"
+
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} çevrimdışı. Geri geldiğinde bu ajan görünür."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "Ajanlarının burada görünmesi için {hostName} güncellenmeli."
 
 msgid "{hotkeyText} to hide"
 msgstr "gizlemek için {hotkeyText}"
@@ -4498,6 +4513,9 @@ msgstr "Kariyer"
 msgid "Carousel"
 msgstr "Karusel"
 
+msgid "catching up"
+msgstr "güncelleniyor"
+
 msgid "Category"
 msgstr "Kategori"
 
@@ -5621,6 +5639,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "Birleştirilebilir form düzeni — react-hook-form için @superset/ui/form ile birlikte kullanılır"
 
+msgid "Computer"
+msgstr "Bilgisayar"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Conductor sohbet geçmişi. Conductor'da Settings → Account altından dışa aktarın"
 
@@ -6135,6 +6156,12 @@ msgstr "dövüş bağlantısını kopyala"
 msgid "Copy file name"
 msgstr "Dosya adını kopyala"
 
+msgid "Copy from {age}"
+msgstr "Kopya: {age}"
+
+msgid "Copy from under a minute ago"
+msgstr "Kopya: bir dakikadan kısa süre önce"
+
 msgid "Copy ID"
 msgstr "Kimliği kopyala"
 
@@ -6648,6 +6675,9 @@ msgstr "Tetikleyici değiştirilemedi"
 
 msgid "Couldn't check"
 msgstr "Kontrol edilemedi"
+
+msgid "Couldn't check for a newer version"
+msgstr "Daha yeni bir sürüm olup olmadığı denetlenemedi"
 
 msgid "Couldn't check the move"
 msgstr "Taşıma kontrol edilemedi"
@@ -8097,6 +8127,10 @@ msgstr "Ajan yapılandırmasında devre dışı"
 msgid "Disabled toggle"
 msgstr "Devre dışı anahtar"
 
+msgid "Discard"
+msgstr "At"
+
+msgctxt "keys typed in a terminal"
 msgid "Discard"
 msgstr "At"
 
@@ -9751,6 +9785,9 @@ msgstr "Grup filtrele veya adlandır"
 msgid "Filter pages"
 msgstr "Sayfaları filtrele"
 
+msgid "Filter private pages on this Mac"
+msgstr "Bu Mac'teki özel sayfaları filtrele"
+
 msgid "Filter projects"
 msgstr "Projeleri filtrele"
 
@@ -10448,11 +10485,20 @@ msgstr "Ana sayfaya git"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "İlk kullanım adımlarından yeniden geçin. Projeleriniz ve ayarlarınız olduğu gibi kalır."
 
+msgid "Go to {name}"
+msgstr "Şuraya git: {name}"
+
 msgid "Go to Archived"
 msgstr "Arşivlenmişlere git"
 
 msgid "Go to home"
 msgstr "Ana sayfaya git"
+
+msgid "Go to its chat"
+msgstr "Sohbetine git"
+
+msgid "Go to its workspace"
+msgstr "Çalışma alanına git"
 
 msgid "Go to next page"
 msgstr "Sonraki sayfaya git"
@@ -11927,6 +11973,9 @@ msgstr "Son ajan etkinliği {0}"
 msgid "Last agent message"
 msgstr "Son ajan mesajı"
 
+msgid "Last checked {ago}"
+msgstr "Son denetim: {ago}"
+
 msgid "Last day of each month"
 msgstr "Her ayın son günü"
 
@@ -12901,6 +12950,9 @@ msgstr "En yüksek akıl yürütme çabası"
 msgid "Maximum size is 256 KB."
 msgstr "En büyük boyut 256 KB."
 
+msgid "May not have arrived: “{keys}”"
+msgstr "Ulaşmamış olabilir: “{keys}”"
+
 msgid "MCP"
 msgstr "MCP"
 
@@ -13846,6 +13898,9 @@ msgstr "Henüz ajan yok"
 msgid "No agents yet."
 msgstr "Henüz ajan yok."
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "Henüz ajan yok. Burada başlatılan ajanlar ve onların diğer Mac'lerde başlattıkları bu listede görünür."
+
 msgid "No API keys yet."
 msgstr "Henüz API anahtarı yok."
 
@@ -14177,6 +14232,10 @@ msgstr "Burada kullanılabilir bir mobil simülatör yok. Bulut korumalı alanı
 
 msgid "No name on file"
 msgstr "Kayıtlı ad yok"
+
+msgctxt "agent status"
+msgid "No news"
+msgstr "Haber yok"
 
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "Henüz kimse ajan hesabı eklemedi veya ajan çağrısı yapmadı."
@@ -14630,6 +14689,9 @@ msgstr "Sizin incelemediğiniz"
 msgid "Not sent"
 msgstr "Gönderilmedi"
 
+msgid "Not sent, the screen may have changed: “{keys}”"
+msgstr "Gönderilmedi, ekran değişmiş olabilir: “{keys}”"
+
 msgid "not set up"
 msgstr "kurulu değil"
 
@@ -14800,6 +14862,10 @@ msgstr "Resmî kota · her 5 dakikada bir yenilenir"
 msgid "offline"
 msgstr "çevrimdışı"
 
+msgid "Offline"
+msgstr "Çevrimdışı"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "Çevrimdışı"
 
@@ -16411,6 +16477,9 @@ msgstr "Bir ses seçin veya kendinizinkini ekleyin. Özel ses .mp3, .wav ve .ogg
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "Bir tema seçin veya sistem görünümünüzü izleyin. <0>Pazar yerine<1/></0> veya <2>belgelere<3/></2> göz atın."
 
+msgid "Pick an agent to read along or reply."
+msgstr "İzlemek veya yanıtlamak için bir ajan seçin."
+
 msgid "Pick an environment"
 msgstr "Bir ortam seçin"
 
@@ -16846,6 +16915,15 @@ msgstr "Gizlilik Politikası"
 msgid "Private"
 msgstr "Özel"
 
+msgid "Private page"
+msgstr "Özel sayfa"
+
+msgid "Private pages"
+msgstr "Özel sayfalar"
+
+msgid "Private pages are off on this Mac"
+msgstr "Özel sayfalar bu Mac'te kapalı"
+
 msgid "Private. It reads this only in your chat with it."
 msgstr "Özel. Bunu yalnızca sizinle olan sohbetinde okur."
 
@@ -17209,6 +17287,9 @@ msgstr "Sırada · {position}"
 msgid "Queued messages"
 msgstr "Kuyruktaki mesajlar"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "Bu Mac'te sırada, henüz sürüm numarası yok"
+
 msgid "Queued to Merge"
 msgstr "Birleştirme kuyruğunda"
 
@@ -17517,6 +17598,10 @@ msgstr "Çalışma alanı etkinliği okunuyor"
 
 msgid "Reading your local usage…"
 msgstr "Yerel kullanımınız okunuyor…"
+
+msgctxt "agent status"
+msgid "Ready"
+msgstr "Hazır"
 
 msgid "Ready for review"
 msgstr "İncelemeye hazır"
@@ -19314,6 +19399,9 @@ msgstr "Model ara"
 msgid "Search pages"
 msgstr "Sayfalarda ara"
 
+msgid "Search Paradev pages"
+msgstr "Paradev sayfalarında ara"
+
 msgid "Search people..."
 msgstr "Kişi ara..."
 
@@ -19681,6 +19769,10 @@ msgstr "Seçim işlemleri"
 msgid "Self-hosted"
 msgstr "Kendi sunucunuzda"
 
+msgid "Send"
+msgstr "Gönder"
+
+msgctxt "keys typed in a terminal"
 msgid "Send"
 msgstr "Gönder"
 
@@ -20130,6 +20222,9 @@ msgstr "Göster"
 #. placeholder {0}: formatNumber(moreCount)
 msgid "Show {0} more"
 msgstr "{0} tane daha göster"
+
+msgid "Show {hidden} more"
+msgstr "{hidden} tane daha göster"
 
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "Uygulamadan çıkarken onay penceresi göster"
@@ -21106,6 +21201,10 @@ msgstr "Başladı"
 msgid "starting"
 msgstr "başlatılıyor"
 
+msgid "Starting"
+msgstr "Başlatılıyor"
+
+msgctxt "agent status"
 msgid "Starting"
 msgstr "Başlatılıyor"
 
@@ -22562,11 +22661,17 @@ msgstr "Bu ajan bir bulut çalışma alanında çalışamaz"
 msgid "This agent doesn't let you message its subagents."
 msgstr "Bu ajan, alt ajanlarına mesaj göndermenize izin vermiyor."
 
+msgid "This agent has finished."
+msgstr "Bu ajan işini bitirdi."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "Bu ajan seçili cihazda artık yok (ajanları sıfırlanmış olabilir). Yeni bir tane seçene kadar çalıştırmalar başarısız olacak."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "Bu ajan yalnızca Paradev'de kaydedilen sohbetleri gösterir."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "Bu ajan bir sohbette çalışıyor. Orada okuyup yanıtlayın."
 
 msgid "This also:"
 msgstr "Ayrıca:"
@@ -22772,6 +22877,9 @@ msgstr "Bu bilgisayar"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "Bu makine boyutu kuruluşunuz için kullanılamıyor. Başka bir boyut seçin"
 
+msgid "This may not be the newest version"
+msgstr "Bu en yeni sürüm olmayabilir"
+
 msgid "This message is too long"
 msgstr "Bu mesaj çok uzun"
 
@@ -22819,6 +22927,9 @@ msgstr "Bu sayfa başka bir kuruluşta"
 
 msgid "This page isn't here"
 msgstr "Bu sayfa burada değil"
+
+msgid "This page isn't on this Mac yet"
+msgstr "Bu sayfa henüz bu Mac'te değil"
 
 msgid "This page no longer exists"
 msgstr "Bu sayfa artık mevcut değil"
@@ -22936,6 +23047,12 @@ msgstr "Bu alt ajan durduruldu"
 
 msgid "This subscription is already linked to another organization."
 msgstr "Bu abonelik zaten başka bir kuruluşa bağlı."
+
+msgid "this terminal ended"
+msgstr "bu terminal sona erdi"
+
+msgid "This terminal ended."
+msgstr "Bu terminal sona erdi."
 
 msgid "This terminal has no output to hand over yet."
 msgstr "Bu terminalde henüz devredilecek çıktı yok."
@@ -24379,6 +24496,12 @@ msgstr "{0} ve {1} bekleniyor…"
 msgid "Waiting for {account}"
 msgstr "{account} bekleniyor"
 
+msgid "waiting for {hostName}"
+msgstr "{hostName} bekleniyor"
+
+msgid "Waiting for {hostName}…"
+msgstr "{hostName} bekleniyor…"
+
 msgid "Waiting for {name}…"
 msgstr "{name} bekleniyor…"
 
@@ -24403,6 +24526,12 @@ msgstr "GitHub bekleniyor…"
 
 msgid "Waiting for it to connect…"
 msgstr "Bağlanması bekleniyor…"
+
+msgid "waiting for its Mac"
+msgstr "Mac'i bekleniyor"
+
+msgid "Waiting for its Mac…"
+msgstr "Mac'i bekleniyor…"
 
 msgid "Waiting for Review"
 msgstr "İnceleme bekleniyor"

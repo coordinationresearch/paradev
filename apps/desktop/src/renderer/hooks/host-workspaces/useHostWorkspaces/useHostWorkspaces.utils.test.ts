@@ -246,6 +246,57 @@ describe("toHostWorkspaceItem", () => {
 	});
 });
 
+describe("mergeHostWorkspaces with one workspace under two hosts", () => {
+	const OLD_HOST = { organizationId: "org-1", machineId: "machine-old" };
+	const served = (overrides: Partial<WorkspaceSnapshotPayload>) =>
+		applyWorkspaceChangedEvent(
+			undefined,
+			{
+				eventType: "created",
+				workspace: makeSnapshot({ id: "w1", ...overrides }),
+			},
+			HOST,
+			"w1",
+			null,
+		);
+	const offline = (rows: ReturnType<typeof served>) => ({
+		target: { ...OLD_HOST, hostUrl: null, isLocal: false },
+		rows,
+		reachable: false,
+	});
+	const live = (rows: ReturnType<typeof served>) => ({
+		target: { ...HOST, hostUrl: "http://localhost:1", isLocal: true },
+		rows,
+		reachable: true,
+	});
+
+	it("takes the answering host's row when an offline host is listed first", () => {
+		const merged = mergeHostWorkspaces({
+			hostResults: [
+				offline(served({ name: "stale" })),
+				live(
+					served({
+						name: "current",
+						archivedAt: 1_700_000_100_000,
+						archiveReason: "user",
+					}),
+				),
+			],
+		});
+		expect(merged).toHaveLength(1);
+		expect(merged[0]).toMatchObject({ name: "current", hostReachable: true });
+		expect(splitArchivedWorkspaces(merged).workspaces).toEqual([]);
+	});
+
+	it("still shows an offline host's own rows", () => {
+		const merged = mergeHostWorkspaces({
+			hostResults: [offline(served({ name: "stale" })), live([])],
+		});
+		expect(merged).toHaveLength(1);
+		expect(merged[0]).toMatchObject({ name: "stale", hostReachable: false });
+	});
+});
+
 describe("applyWorkspaceChangedEvent archivedAt", () => {
 	const ARCHIVED_AT = 1_700_000_100_000;
 

@@ -25,12 +25,14 @@ import { LuGitPullRequest } from "react-icons/lu";
 import { GitHubStarPill } from "renderer/components/GitHubStarPill";
 import { GATED_FEATURES, paywall } from "renderer/components/Paywall";
 import { env } from "renderer/env.renderer";
+import { resolveProjectIconUrl } from "renderer/hooks/host-projects/resolveProjectIconUrl";
 import { useHostProjects } from "renderer/hooks/host-projects/useHostProjects";
 import { useHostServiceInfo } from "renderer/hooks/host-service/useHostServiceInfo";
 import { resolveHostUrl } from "renderer/hooks/host-service/useHostTargetUrl";
 import { useAcpChatEnabled } from "renderer/hooks/useAcpChatEnabled";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { useAgentChoices } from "renderer/hooks/useAgentChoices";
+import { useAgentConfigs } from "renderer/hooks/useAgentConfigs";
 import { useAgentLaunchPreferences } from "renderer/hooks/useAgentLaunchPreferences";
 import { useCloudAgentChoices } from "renderer/hooks/useCloudAgentChoices";
 import { useNewWorkspacePage } from "renderer/hooks/useNewWorkspacePage";
@@ -43,6 +45,21 @@ import { authClient } from "renderer/lib/auth-client";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { showHostServiceUnavailableToast } from "renderer/lib/host-service-unavailable";
 import { PageHeader } from "renderer/routes/_authenticated/_dashboard/components/PageHeader";
+import { useFleetComputerCommands } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetComputerCommands";
+import { useFleetKeepDraft } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetKeepDraft";
+import { useFleetLaunchHost } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetLaunchHost";
+import { useFleetLaunchRules } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetLaunchRules";
+import { useFleetModelCommands } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetModelCommands";
+import { useFleetModelPick } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetModelPick";
+import { useFleetProjectMentions } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetProjectMentions";
+import {
+	fleetPickedHost,
+	fleetPickedProject,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/launchRules";
+import {
+	useFleetOverlay,
+	useNewWorkspaceOverlayStore,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/newWorkspaceOverlay";
 import { AgentComposer } from "renderer/routes/_authenticated/components/AgentComposer";
 import {
 	type AgentSwitcher,
@@ -151,6 +168,7 @@ export function NewWorkspaceScreen({
 	const { t } = useLingui();
 	const isParadevShell = useParadevShell();
 	const isNewPage = useNewWorkspacePage();
+	const fleetOverlay = useFleetOverlay();
 	const navigate = useNavigate();
 	const [promptSeed, setPromptSeed] = useState(0);
 	const {
@@ -192,23 +210,29 @@ export function NewWorkspaceScreen({
 	const handleSelectHostId = useCallback(
 		(next: string | null) => {
 			if (next !== CLOUD_HOST_ID) dropFirstTask();
+			if (fleetPickedHost(next)) return;
 			setLastHostId(next);
 		},
 		[setLastHostId, dropFirstTask],
 	);
-	const hostId = resolveLaunchHost({
+	const upstreamHostId = resolveLaunchHost({
 		intentHostId:
 			preSelectedHostId ?? (firstTaskFromOnboarding ? CLOUD_HOST_ID : null),
 		savedHostId: lastHostId,
 		machineId,
 	});
+	const hostId = useFleetLaunchHost(upstreamHostId);
 	const clearHostIntent = useCallback(() => {
+		if (fleetOverlay) {
+			useNewWorkspaceOverlayStore.getState().clearHost();
+			return;
+		}
 		void navigate({
 			to: "/new-workspace",
 			search: (prev) => ({ ...prev, host: undefined }),
 			replace: true,
 		});
-	}, [navigate]);
+	}, [navigate, fleetOverlay]);
 	useConsumeHostIntent({
 		isOpen,
 		intentHostId: preSelectedHostId,
@@ -257,9 +281,7 @@ export function NewWorkspaceScreen({
 					name: project.name,
 					githubOwner: project.repoOwner,
 					githubRepoName: project.repoName,
-					iconUrl: project.repoOwner
-						? `https://github.com/${project.repoOwner}.png?size=64`
-						: null,
+					iconUrl: resolveProjectIconUrl(project),
 					needsSetup:
 						setUpProjectIds === null
 							? null
@@ -469,6 +491,7 @@ export function NewWorkspaceScreen({
 				}
 			: null;
 	}, [isCloudHost, resolvedEnvironment]);
+	const fleetKeepDraft = useFleetKeepDraft(resetKey, updateDraft);
 	const isPromptEmpty = !draftText(draft.promptDraft).trim();
 	// The markdown editor is uncontrolled after mount, so programmatic prompt
 	// insertion bumps promptSeed to remount it with the new content.
@@ -524,6 +547,7 @@ export function NewWorkspaceScreen({
 
 	const handleSelectProject = useCallback(
 		(selectedProjectId: string | null) => {
+			fleetPickedProject();
 			const target = isCloudHost ? "cloud" : "device";
 			if (selectedProjectId === null) {
 				setLastProjectChoice(target, { kind: "none" });
@@ -581,6 +605,17 @@ export function NewWorkspaceScreen({
 		() => [...githubProviders, ...settingProviders],
 		[githubProviders, settingProviders],
 	);
+	const fleetMentions = useFleetProjectMentions(
+		selectableProjects,
+		handleSelectProject,
+	);
+	const fleetLaunch = useFleetLaunchRules({
+		hostId,
+		projectId,
+		isProjectPending,
+		projects: selectableProjects,
+		onSelectProject: handleSelectProject,
+	});
 
 	// One signal drives both the prompt tier and the dismiss affordance: has
 	// this person shipped anything yet. Every workspace is something they
@@ -734,6 +769,32 @@ export function NewWorkspaceScreen({
 		pendingSwitchModel.current = null;
 		setModel(pending.model);
 	}, [selectedAgent, setModel]);
+	const fleetAgentsListed =
+		useAgentConfigs(launchHostUrl).data !== undefined || isCloudHost;
+	const fleetPickAgents = useMemo(
+		() =>
+			agentConfigs.map((agent) => ({
+				id: agent.id,
+				presetId: launchPresetIdOf(agent),
+			})),
+		[agentConfigs],
+	);
+	const fleetModelPick = useFleetModelPick({
+		opening: `${isOpen}:${resetKey}`,
+		host: isCloudHost ? null : launchHostUrl,
+		agents: fleetPickAgents,
+		agentsReady: fleetAgentsListed,
+		selectedAgentId: selectedAgent,
+		selectAgent: (agentId) => {
+			setSelectedAgent(agentId);
+			if (isCloudHost) setPickedUnderCloud(true);
+		},
+		setModel: (modelId, effort) => {
+			selectLaunchOption(LAUNCH_MODEL_OPTION_ID, modelId);
+			if (effort) setEffort(effort);
+		},
+	});
+	const forgetFleetPick = fleetModelPick.forget;
 	const agentSwitcher = useMemo<AgentSwitcher | undefined>(() => {
 		if (selectedAgent === "none") return undefined;
 		return {
@@ -752,6 +813,7 @@ export function NewWorkspaceScreen({
 				).map((entry) => ({ ...entry })),
 			})),
 			onSwitch: (agentId, model) => {
+				forgetFleetPick();
 				pendingSwitchModel.current = {
 					agent: agentId,
 					model: model.id,
@@ -760,7 +822,43 @@ export function NewWorkspaceScreen({
 				if (isCloudHost) setPickedUnderCloud(true);
 			},
 		};
-	}, [selectedAgent, setSelectedAgent, agentConfigs, catalogs, isCloudHost]);
+	}, [
+		selectedAgent,
+		setSelectedAgent,
+		agentConfigs,
+		catalogs,
+		isCloudHost,
+		forgetFleetPick,
+	]);
+
+	const fleetModelAgents = useMemo(
+		() =>
+			// The built-in agents stand in until the host has listed its own.
+			(fleetAgentsListed ? agentConfigs : cloudAgents).map((agent) => ({
+				id: agent.id,
+				presetId: launchPresetIdOf(agent),
+				iconId: agent.iconId ?? agent.presetId ?? agent.id,
+				label: agent.label,
+				models:
+					catalogs[agent.id]?.models ??
+					getAgentModelSupport(launchPresetIdOf(agent))?.models ??
+					[],
+				catalogKey: catalogs[agent.id]?.key,
+				load: catalogs[agent.id]?.load,
+			})),
+		[agentConfigs, fleetAgentsListed, cloudAgents, catalogs],
+	);
+	const fleetModelCommands = useFleetModelCommands({
+		agents: fleetModelAgents,
+		selectedAgentId: selectedAgent,
+		prompt: draftText(draft.promptDraft),
+		onPick: fleetModelPick.pick,
+	});
+	const fleetComputerCommands = useFleetComputerCommands(handleSelectHostId);
+	const fleetCommands = useMemo(
+		() => [...fleetModelCommands, ...fleetComputerCommands],
+		[fleetModelCommands, fleetComputerCommands],
+	);
 
 	const { otherHosts, hostsSettled } = useWorkspaceHostOptions();
 	const selectedRemoteHostPresence = useMemo(
@@ -851,6 +949,7 @@ export function NewWorkspaceScreen({
 				message: "Host service is not running",
 			});
 		}
+		if (fleetModelPick.waiting) return t({ message: "Connecting…" });
 		return null;
 	}, [
 		isCloudHost,
@@ -862,6 +961,7 @@ export function NewWorkspaceScreen({
 		selectedRemoteHostPresence,
 		isCloudTargetLoading,
 		environmentsQuery.isError,
+		fleetModelPick.waiting,
 		t,
 	]);
 
@@ -1349,14 +1449,18 @@ export function NewWorkspaceScreen({
 		</Button>
 	);
 
-	if (isNewPage) {
+	if (isNewPage || fleetOverlay) {
 		return (
 			<ComposerDropZone
 				data-theme-surface="new-workspace"
-				className="absolute inset-0 z-40 flex flex-col overflow-y-auto bg-background"
+				className={
+					fleetOverlay
+						? "flex flex-col rounded-xl"
+						: "absolute inset-0 z-40 flex flex-col overflow-y-auto bg-background"
+				}
 			>
 				{onboardingModal}
-				{isParadevShell ? (
+				{fleetOverlay ? null : isParadevShell ? (
 					<div className="absolute top-2 right-2 z-10 flex items-center gap-0.5">
 						{headerActions}
 					</div>
@@ -1368,23 +1472,38 @@ export function NewWorkspaceScreen({
 						}
 					/>
 				)}
-				<div className="flex flex-1 flex-col items-center justify-center px-6 py-10">
+				<div
+					className={
+						fleetOverlay
+							? "flex flex-col items-center p-4"
+							: "flex flex-1 flex-col items-center justify-center px-6 py-10"
+					}
+				>
 					<h1 className="sr-only">
 						<Trans>What should we build next?</Trans>
 					</h1>
-					<GitHubStarPill
-						surface="new_workspace"
-						className="mb-6"
-						reserveSpace
-					/>
+					{!fleetOverlay && (
+						<GitHubStarPill
+							surface="new_workspace"
+							className="mb-6"
+							reserveSpace
+						/>
+					)}
 					<div className="relative flex w-full max-w-[592px] flex-col gap-2.5">
 						{/* Out of flow, below the block: the composer is centred on
 						the screen and must not move when the suggestions go. */}
-						<div className="absolute inset-x-0 top-full mt-3 flex flex-col items-start gap-2">
+						<div
+							className={
+								fleetOverlay
+									? "order-last flex flex-col items-start gap-2 empty:hidden"
+									: "absolute inset-x-0 top-full mt-3 flex flex-col items-start gap-2"
+							}
+						>
 							{cloudSetupHint}
 							{setUpEnvironmentButton}
 							<AnimatePresence initial={false}>
-								{isPromptEmpty &&
+								{!fleetOverlay &&
+									isPromptEmpty &&
 									!samplePromptsPending &&
 									!samplePromptsDismissed && (
 										<motion.div
@@ -1411,6 +1530,7 @@ export function NewWorkspaceScreen({
 							{devicePicker}
 						</div>
 						<AgentComposer
+							ref={fleetLaunch.composer}
 							layout="inline"
 							allowEmptySubmit
 							autoFocus
@@ -1420,23 +1540,22 @@ export function NewWorkspaceScreen({
 							}}
 							disabled={needsSetup}
 							key={`${resetKey}-${promptSeed}`}
-							onDraftChange={({ segments, attachments }) =>
-								updateDraft({
-									promptDraft: segments,
-									promptAttachments: attachments,
-								})
-							}
+							onDraftChange={fleetKeepDraft}
 							onSubmit={() => {
 								handleSubmit();
 								return false;
 							}}
 							mentionProviders={mentionProviders}
+							fleetMentions={fleetMentions}
+							commands={fleetCommands}
 							pending={isStarting}
 							placeholder={t({ message: "Do anything in Paradev" })}
 						/>
 						<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
 							<div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
 								{modePicker}
+								{fleetOverlay && headerActions}
+								{fleetOverlay && fleetLaunch.chips}
 							</div>
 							<div className="flex shrink-0 items-center gap-1.5">
 								{setupButton}
@@ -1519,17 +1638,14 @@ export function NewWorkspaceScreen({
 						}}
 						disabled={needsSetup}
 						key={`${resetKey}-${promptSeed}-${placeholderRoll}`}
-						onDraftChange={({ segments, attachments }) =>
-							updateDraft({
-								promptDraft: segments,
-								promptAttachments: attachments,
-							})
-						}
+						onDraftChange={fleetKeepDraft}
 						onSubmit={() => {
 							handleSubmit();
 							return false;
 						}}
 						mentionProviders={mentionProviders}
+						fleetMentions={fleetMentions}
+						commands={fleetCommands}
 						pending={isStarting}
 						placeholder={promptPlaceholder}
 						toolbar={modePicker}

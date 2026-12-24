@@ -67,6 +67,7 @@ export function DashboardSidebarSectionHeader({
 			ref={headerRef}
 			role="button"
 			tabIndex={0}
+			data-fleet-section={section}
 			// The visible label is the accessible name; keep it when the label is
 			// hidden so the toggle is never an unnamed button.
 			aria-label={label}

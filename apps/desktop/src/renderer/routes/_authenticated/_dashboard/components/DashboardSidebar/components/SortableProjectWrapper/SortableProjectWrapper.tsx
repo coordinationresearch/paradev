@@ -65,6 +65,7 @@ export const SortableProjectWrapper = memo(function SortableProjectWrapper({
 	return (
 		<div
 			ref={setNodeRef}
+			data-fleet-project={project.id}
 			style={{
 				transform: CSS.Translate.toString(transform),
 				transition,

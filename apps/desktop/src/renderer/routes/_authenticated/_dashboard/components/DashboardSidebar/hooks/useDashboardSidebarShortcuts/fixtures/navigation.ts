@@ -329,3 +329,22 @@ test.each([
 	expect(expandProject).not.toHaveBeenCalled();
 	expect(expandSection).not.toHaveBeenCalled();
 });
+
+test.each([
+	["NEXT_WORKSPACE", "pinned-project", "session"],
+	["PREV_WORKSPACE", "session", "pinned-project"],
+	["NEXT_WORKSPACE", "project-workspace", "session"],
+])("%s from %s passes over rows off screen and expands nothing", async (key, from, to) => {
+	currentWorkspaceId = from;
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], {
+			pinnedWorkspaces,
+			shownIds: new Set(["pinned-project", "session"]),
+		}),
+	);
+	press(key);
+	expectTarget(to);
+	await flushNavigationEffects();
+	expect(expandProject).not.toHaveBeenCalled();
+	expect(expandSection).not.toHaveBeenCalled();
+});

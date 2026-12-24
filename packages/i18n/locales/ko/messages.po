@@ -78,6 +78,12 @@ msgstr "\"{name}\"을(를) 재개했습니다"
 msgid "\"{name}\" was moved or deleted. Attach it again."
 msgstr "\"{name}\"이(가) 이동되었거나 삭제되었습니다. 다시 첨부하세요."
 
+msgid "“{typed}” waits"
+msgstr "“{typed}” 전송 대기 중"
+
+msgid "“{typed}” waits, the rest was not kept"
+msgstr "“{typed}” 전송 대기 중, 나머지는 보관되지 않음"
+
 msgid "({aliveCount} running)"
 msgstr "({aliveCount}개 실행 중)"
 
@@ -1177,6 +1183,9 @@ msgstr "{hidden, plural, one {답글 #개 표시} other {답글 #개 표시}}"
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, other {답글 #개 더 보기}}"
 
+msgid "{hidden} more not shown"
+msgstr "{hidden}개 더 있음(표시되지 않음)"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {파일 #개 더 보기} other {파일 #개 더 보기}}"
 
@@ -1188,6 +1197,12 @@ msgstr "{hiddenLabel}개 더 있음. 입력하여 목록을 좁히세요."
 
 msgid "{hostName} is offline"
 msgstr "{hostName}이(가) 오프라인입니다"
+
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName}이(가) 오프라인입니다. 다시 온라인이 되면 이 에이전트가 표시됩니다."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName}을(를) 업데이트해야 에이전트가 여기에 표시됩니다."
 
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText}로 숨기기"
@@ -4498,6 +4513,9 @@ msgstr "채용"
 msgid "Carousel"
 msgstr "캐러셀"
 
+msgid "catching up"
+msgstr "따라잡는 중"
+
 msgid "Category"
 msgstr "카테고리"
 
@@ -5621,6 +5639,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "조합 가능한 폼 레이아웃 — react-hook-form을 쓰려면 @superset/ui/form과 함께 사용하세요"
 
+msgid "Computer"
+msgstr "컴퓨터"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Conductor 채팅 기록. Conductor의 Settings → Account에서 내보내세요"
 
@@ -6135,6 +6156,12 @@ msgstr "대전 링크 복사"
 msgid "Copy file name"
 msgstr "파일 이름 복사"
 
+msgid "Copy from {age}"
+msgstr "사본: {age}"
+
+msgid "Copy from under a minute ago"
+msgstr "사본: 1분 이내"
+
 msgid "Copy ID"
 msgstr "ID 복사"
 
@@ -6648,6 +6675,9 @@ msgstr "트리거를 변경할 수 없습니다"
 
 msgid "Couldn't check"
 msgstr "확인할 수 없음"
+
+msgid "Couldn't check for a newer version"
+msgstr "새 버전을 확인할 수 없습니다"
 
 msgid "Couldn't check the move"
 msgstr "옮기기를 확인하지 못했습니다"
@@ -8097,6 +8127,10 @@ msgstr "에이전트 설정에서 비활성화됨"
 msgid "Disabled toggle"
 msgstr "비활성화된 토글"
 
+msgid "Discard"
+msgstr "버리기"
+
+msgctxt "keys typed in a terminal"
 msgid "Discard"
 msgstr "버리기"
 
@@ -9751,6 +9785,9 @@ msgstr "그룹 필터링 또는 이름 지정"
 msgid "Filter pages"
 msgstr "페이지 필터"
 
+msgid "Filter private pages on this Mac"
+msgstr "이 Mac의 비공개 페이지 필터링"
+
 msgid "Filter projects"
 msgstr "프로젝트 필터"
 
@@ -10448,11 +10485,20 @@ msgstr "홈으로"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "처음 실행 단계를 다시 진행합니다. 프로젝트와 설정은 그대로 유지됩니다."
 
+msgid "Go to {name}"
+msgstr "{name}(으)로 이동"
+
 msgid "Go to Archived"
 msgstr "보관됨으로 이동"
 
 msgid "Go to home"
 msgstr "홈으로 이동"
+
+msgid "Go to its chat"
+msgstr "채팅으로 이동"
+
+msgid "Go to its workspace"
+msgstr "해당 워크스페이스로 이동"
 
 msgid "Go to next page"
 msgstr "다음 페이지로 이동"
@@ -11927,6 +11973,9 @@ msgstr "마지막 에이전트 활동 {0}"
 msgid "Last agent message"
 msgstr "마지막 에이전트 메시지"
 
+msgid "Last checked {ago}"
+msgstr "마지막 확인: {ago}"
+
 msgid "Last day of each month"
 msgstr "매월 마지막 날"
 
@@ -12901,6 +12950,9 @@ msgstr "최대 추론"
 msgid "Maximum size is 256 KB."
 msgstr "최대 크기는 256 KB입니다."
 
+msgid "May not have arrived: “{keys}”"
+msgstr "전달되지 않았을 수 있음: “{keys}”"
+
 msgid "MCP"
 msgstr "MCP"
 
@@ -13846,6 +13898,9 @@ msgstr "아직 에이전트가 없습니다"
 msgid "No agents yet."
 msgstr "아직 에이전트가 없습니다."
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "아직 에이전트가 없습니다. 여기에서 시작한 에이전트와 그 에이전트가 다른 Mac에서 시작한 에이전트가 이 목록에 표시됩니다."
+
 msgid "No API keys yet."
 msgstr "아직 API 키가 없습니다."
 
@@ -14177,6 +14232,10 @@ msgstr "여기에서 사용할 수 있는 모바일 시뮬레이터가 없습니
 
 msgid "No name on file"
 msgstr "등록된 이름 없음"
+
+msgctxt "agent status"
+msgid "No news"
+msgstr "소식 없음"
 
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "아직 아무도 에이전트 계정을 추가하거나 에이전트를 호출하지 않았습니다."
@@ -14630,6 +14689,9 @@ msgstr "내가 리뷰하지 않음"
 msgid "Not sent"
 msgstr "전송되지 않음"
 
+msgid "Not sent, the screen may have changed: “{keys}”"
+msgstr "화면이 바뀌었을 수 있어 보내지 않음: “{keys}”"
+
 msgid "not set up"
 msgstr "설정 안 됨"
 
@@ -14800,6 +14862,10 @@ msgstr "공식 할당량 · 5분마다 갱신"
 msgid "offline"
 msgstr "오프라인"
 
+msgid "Offline"
+msgstr "오프라인"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "오프라인"
 
@@ -16411,6 +16477,9 @@ msgstr "소리를 고르거나 직접 추가하세요. 사용자 지정 오디�
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "테마를 고르거나 시스템 모양을 따르세요. <0>마켓플레이스<1/></0> 또는 <2>문서<3/></2>를 둘러보세요."
 
+msgid "Pick an agent to read along or reply."
+msgstr "에이전트를 선택해 내용을 읽거나 답장하세요."
+
 msgid "Pick an environment"
 msgstr "환경 선택"
 
@@ -16846,6 +16915,15 @@ msgstr "개인정보처리방침"
 msgid "Private"
 msgstr "비공개"
 
+msgid "Private page"
+msgstr "비공개 페이지"
+
+msgid "Private pages"
+msgstr "비공개 페이지"
+
+msgid "Private pages are off on this Mac"
+msgstr "이 Mac에서 비공개 페이지가 꺼져 있습니다"
+
 msgid "Private. It reads this only in your chat with it."
 msgstr "비공개. 나와의 채팅에서만 읽습니다."
 
@@ -17209,6 +17287,9 @@ msgstr "대기열 · {position}"
 msgid "Queued messages"
 msgstr "대기 중인 메시지"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "이 Mac의 대기열에 있으며 아직 버전 번호가 없습니다"
+
 msgid "Queued to Merge"
 msgstr "머지 대기열에 있음"
 
@@ -17517,6 +17598,10 @@ msgstr "워크스페이스 활동 읽는 중"
 
 msgid "Reading your local usage…"
 msgstr "로컬 사용량을 읽는 중…"
+
+msgctxt "agent status"
+msgid "Ready"
+msgstr "준비됨"
 
 msgid "Ready for review"
 msgstr "리뷰 준비됨"
@@ -19314,6 +19399,9 @@ msgstr "모델 검색"
 msgid "Search pages"
 msgstr "페이지 검색"
 
+msgid "Search Paradev pages"
+msgstr "Paradev 페이지 검색"
+
 msgid "Search people..."
 msgstr "사용자 검색..."
 
@@ -19681,6 +19769,10 @@ msgstr "선택 항목 작업"
 msgid "Self-hosted"
 msgstr "셀프 호스팅"
 
+msgid "Send"
+msgstr "보내기"
+
+msgctxt "keys typed in a terminal"
 msgid "Send"
 msgstr "보내기"
 
@@ -20130,6 +20222,9 @@ msgstr "표시"
 #. placeholder {0}: formatNumber(moreCount)
 msgid "Show {0} more"
 msgstr "{0}개 더 보기"
+
+msgid "Show {hidden} more"
+msgstr "{hidden}개 더 보기"
 
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "앱을 종료할 때 확인 대화 상자를 표시합니다"
@@ -21106,6 +21201,10 @@ msgstr "시작함"
 msgid "starting"
 msgstr "시작 중"
 
+msgid "Starting"
+msgstr "시작 중"
+
+msgctxt "agent status"
 msgid "Starting"
 msgstr "시작 중"
 
@@ -22562,11 +22661,17 @@ msgstr "이 에이전트는 클라우드 워크스페이스에서 실행할 수 
 msgid "This agent doesn't let you message its subagents."
 msgstr "이 에이전트에서는 서브 에이전트에게 메시지를 보낼 수 없습니다."
 
+msgid "This agent has finished."
+msgstr "이 에이전트는 작업을 마쳤습니다."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "이 에이전트는 선택한 기기에 더 이상 존재하지 않습니다 (에이전트가 초기화되었을 수 있습니다). 새 에이전트를 선택할 때까지 실행이 실패합니다."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "이 에이전트는 Paradev에 저장된 채팅만 표시합니다."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "이 에이전트는 채팅에서 실행됩니다. 채팅에서 읽고 답장하세요."
 
 msgid "This also:"
 msgstr "다음 작업도 함께 수행됩니다:"
@@ -22772,6 +22877,9 @@ msgstr "이 컴퓨터"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "이 머신 크기는 조직에서 사용할 수 없습니다. 다른 크기를 선택하세요"
 
+msgid "This may not be the newest version"
+msgstr "최신 버전이 아닐 수 있습니다"
+
 msgid "This message is too long"
 msgstr "메시지가 너무 깁니다"
 
@@ -22819,6 +22927,9 @@ msgstr "이 페이지는 다른 조직에 있습니다"
 
 msgid "This page isn't here"
 msgstr "이 페이지는 여기에 없습니다"
+
+msgid "This page isn't on this Mac yet"
+msgstr "이 페이지는 아직 이 Mac에 없습니다"
 
 msgid "This page no longer exists"
 msgstr "이 페이지는 더 이상 존재하지 않습니다"
@@ -22936,6 +23047,12 @@ msgstr "이 서브 에이전트가 중지되었습니다"
 
 msgid "This subscription is already linked to another organization."
 msgstr "이 구독은 이미 다른 조직에 연결되어 있습니다."
+
+msgid "this terminal ended"
+msgstr "이 터미널이 종료됨"
+
+msgid "This terminal ended."
+msgstr "이 터미널이 종료되었습니다."
 
 msgid "This terminal has no output to hand over yet."
 msgstr "이 터미널에는 아직 넘길 출력이 없습니다."
@@ -24379,6 +24496,12 @@ msgstr "{0}와 {1}을(를) 기다리는 중…"
 msgid "Waiting for {account}"
 msgstr "{account} 대기 중"
 
+msgid "waiting for {hostName}"
+msgstr "{hostName} 대기 중"
+
+msgid "Waiting for {hostName}…"
+msgstr "{hostName} 대기 중…"
+
 msgid "Waiting for {name}…"
 msgstr "{name} 기다리는 중…"
 
@@ -24403,6 +24526,12 @@ msgstr "GitHub를 기다리는 중…"
 
 msgid "Waiting for it to connect…"
 msgstr "연결을 기다리는 중…"
+
+msgid "waiting for its Mac"
+msgstr "해당 Mac 대기 중"
+
+msgid "Waiting for its Mac…"
+msgstr "해당 Mac 대기 중…"
 
 msgid "Waiting for Review"
 msgstr "리뷰 대기 중"

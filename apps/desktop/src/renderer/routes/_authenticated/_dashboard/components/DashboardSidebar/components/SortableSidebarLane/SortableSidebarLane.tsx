@@ -2,6 +2,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@superset/ui/utils";
 import { type ReactNode, useMemo } from "react";
+import { fleetLaneClass } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import type { SidebarLaneKey } from "renderer/stores/sidebar-lane-order";
 import { laneId } from "../../hooks/useSidebarDnd";
 import { SidebarLaneDragHandleProvider } from "./laneDragHandle";
@@ -38,6 +39,7 @@ export function SortableSidebarLane({
 			className={cn(
 				"mt-3 first:mt-0",
 				isLast ? "pb-8" : lane !== "workspaces" && "pb-1",
+				fleetLaneClass(lane, isLast),
 			)}
 		>
 			<SidebarLaneDragHandleProvider value={dragHandle}>

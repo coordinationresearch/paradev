@@ -4,9 +4,17 @@ import { moveLegacyAppHome } from "@superset/agent-setup/legacy-home-move";
 import { resolveUserHomeDir } from "@superset/agent-setup/paths";
 import { publicEnvPair, readPublicEnv } from "@superset/shared/public-env";
 import { getWorkspaceName } from "shared/env.shared";
+import { takesNamedHome } from "./named-install/named-home";
 
 const workspace = getWorkspaceName();
-if (workspace && !readPublicEnv("HOME_DIR")?.trim()) {
+if (
+	takesNamedHome({
+		name: workspace,
+		production: process.env.NODE_ENV === "production",
+		appProcess: process.type === "browser",
+		givenHome: readPublicEnv("HOME_DIR"),
+	})
+) {
 	Object.assign(
 		process.env,
 		publicEnvPair(
@@ -28,6 +36,12 @@ if (appHome.move === "moved") {
 Object.assign(process.env, publicEnvPair("HOME_DIR", appHome.homeDir));
 
 export const SUPERSET_HOME_DIR = appHome.homeDir;
+// Fleet: a packaged named build serves no host of its own. Its host would share this Mac's host ID with an empty
+// database, so it adopts (or starts) the official app's host in ~/.paradev and both apps see the same projects.
+export const HOST_HOME_DIR =
+	workspace && process.env.NODE_ENV === "production"
+		? join(resolveUserHomeDir(), ".paradev")
+		: SUPERSET_HOME_DIR;
 
 export const SUPERSET_HOME_DIR_MODE = 0o700;
 export const SUPERSET_SENSITIVE_FILE_MODE = 0o600;

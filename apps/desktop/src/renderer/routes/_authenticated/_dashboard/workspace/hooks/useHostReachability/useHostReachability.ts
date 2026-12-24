@@ -30,6 +30,8 @@ interface HostReachability {
 	 * reconnect rather than a first connection that hasn't landed yet.
 	 */
 	hasConnected: boolean;
+	/** When the connection was lost or first dialed; null while it is up. */
+	downSince: number | null;
 	/** What the relay preflight says is wrong. Shown on demand in connection details. */
 	detail: string;
 	/** Dial now instead of waiting out the backoff. */
@@ -102,7 +104,7 @@ function describeFailure(
 export function useHostReachability(hostUrl: string): HostReachability {
 	const bus = useMemo(() => getHostEventBus(hostUrl), [hostUrl]);
 	// Keep observing recovery even when no pane subscribes to host events.
-	useEffect(() => bus.retain(), [bus]);
+	useEffect(() => bus.watchHost(), [bus]);
 
 	const status = useSyncExternalStore(
 		useCallback((onChange) => bus.subscribeConnectionStatus(onChange), [bus]),
@@ -125,6 +127,7 @@ export function useHostReachability(hostUrl: string): HostReachability {
 		isAccessDenied,
 		isReconnecting: isDown && status.state !== "closed",
 		hasConnected,
+		downSince: status.downSince,
 		detail: describeFailure(status, isRelayHost),
 		retry: () => bus.reconnect(),
 	};

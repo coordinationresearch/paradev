@@ -20,6 +20,7 @@ import {
 	GitPullRequest,
 	GitPullRequestArrow,
 	Globe,
+	Lock,
 	MessageSquare,
 	Monitor,
 	Plus,
@@ -35,6 +36,7 @@ import {
 	LuEraser,
 	LuExternalLink,
 	LuLink,
+	LuNetwork,
 	LuPower,
 } from "react-icons/lu";
 import {
@@ -49,6 +51,8 @@ import { getBaseName } from "renderer/lib/pathBasename";
 import { consumeTerminalBackgroundIntent } from "renderer/lib/terminal/terminal-background-intents";
 import { writeTerminalClipboard } from "renderer/lib/terminal/terminal-clipboard";
 import { terminalRuntimeRegistry } from "renderer/lib/terminal/terminal-runtime-registry";
+import { FleetAgentsPane } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetAgentsPane";
+import { privatePageTitles } from "renderer/routes/_authenticated/_dashboard/fleet/utils/privatePageTitles";
 import type { OpenFile } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
 import { useWorkspace } from "renderer/routes/_authenticated/_dashboard/workspace/providers/WorkspaceProvider";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";
@@ -61,11 +65,15 @@ import {
 	useSharedFileDocument,
 } from "../../state/fileDocumentStore";
 import {
+	AGENTS_PANE_KIND,
+	type AgentsPaneData,
 	type BrowserPaneData,
 	type ChatPaneData,
 	type CommentPaneData,
 	type DevtoolsPaneData,
 	type FilePaneData,
+	FLEET_PAGE_PANE_KIND,
+	type FleetPagePaneData,
 	NEW_TAB_PANE_KIND,
 	type PagePaneData,
 	type PagesListPaneData,
@@ -86,6 +94,7 @@ import {
 } from "../../utils/focusTerminalPane";
 import { openPagePaneInStore } from "../../utils/openPagePaneInStore";
 import { openPullRequestPaneInStore } from "../../utils/openPullRequestPaneInStore";
+import { openUrlInRightPane } from "../../utils/openUrlInRightPane";
 import { replaceNewTabPane } from "../../utils/replaceNewTabPane";
 import { useAgentSessionLauncher } from "../useAgentSessionLauncher";
 import type { OpenReviewDiff } from "../useReviewCommentNavigation";
@@ -109,6 +118,8 @@ import { FilePane } from "./components/FilePane";
 import { FilePaneHeaderExtras } from "./components/FilePane/components/FilePaneHeaderExtras";
 import { FilesTreePane } from "./components/FilesTreePane";
 import { FileViewLayout } from "./components/FileViewLayout";
+import { FleetPagePane } from "./components/FleetPagePane";
+import { FleetPagePaneTitle } from "./components/FleetPagePaneTitle";
 import { MobilePane } from "./components/MobilePane";
 import { PagePane } from "./components/PagePane";
 import { PagePaneHeaderExtras } from "./components/PagePaneHeaderExtras";
@@ -1100,6 +1111,19 @@ export function usePaneRegistry({
 						/>
 					),
 				},
+				[AGENTS_PANE_KIND]: {
+					getIcon: () => <LuNetwork className="size-3.5" />,
+					getTitle: () => t({ message: "Agents" }),
+					renderPane: (ctx: RendererContext<PaneViewerData>) => (
+						<FleetAgentsPane
+							selectedKey={(ctx.pane.data as AgentsPaneData).selected}
+							onSelect={(selected) =>
+								ctx.actions.updateData({ kind: AGENTS_PANE_KIND, selected })
+							}
+							onOpenLink={(url) => openUrlInRightPane(ctx.store, url)}
+						/>
+					),
+				},
 				page: {
 					getIcon: () => <FileText className="size-3.5" />,
 					getTitle: (pane) => pagePaneLabel(pane.data as PagePaneData),
@@ -1142,6 +1166,40 @@ export function usePaneRegistry({
 									}
 								: d,
 						),
+				},
+				[FLEET_PAGE_PANE_KIND]: {
+					keepAlive: true,
+					getIcon: () => <Lock className="size-3.5" />,
+					getTitle: (pane) =>
+						privatePageTitles
+							.of(workspaceId, pane.id, (pane.data as FleetPagePaneData).page)
+							.getSnapshot() ?? t({ message: "Private page" }),
+					titleSource: (pane) =>
+						privatePageTitles.of(
+							workspaceId,
+							pane.id,
+							(pane.data as FleetPagePaneData).page,
+						),
+					renderTitle: (ctx: RendererContext<PaneViewerData>) => (
+						<FleetPagePaneTitle
+							workspaceId={workspaceId}
+							paneId={ctx.pane.id}
+							page={(ctx.pane.data as FleetPagePaneData).page}
+						/>
+					),
+					renderPane: (ctx: RendererContext<PaneViewerData>) => {
+						const data = ctx.pane.data as FleetPagePaneData;
+						return (
+							<FleetPagePane
+								key={`${workspaceId}:${data.page}`}
+								workspaceId={workspaceId}
+								paneId={ctx.pane.id}
+								data={data}
+								onDataChange={ctx.actions.updateData}
+								onFocus={ctx.actions.focus}
+							/>
+						);
+					},
 				},
 				devtools: {
 					getTitle: () =>

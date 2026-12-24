@@ -4,6 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import {
 	assertIsolatedDaemonNamespaceInTests,
+	listPtyDaemonManifests,
 	type PtyDaemonManifest,
 	readPtyDaemonManifest,
 	removePtyDaemonManifest,
@@ -38,6 +39,21 @@ function baseManifest(): PtyDaemonManifest {
 }
 
 describe("PtyDaemonManifest", () => {
+	// Fleet: a named build's app home differs from its host's, and reads the host's record by path.
+	test("reads and lists a record in a home other than this process's", () => {
+		const hostHome = path.join(TEST_HOME, "host-home");
+		const dir = path.join(hostHome, "host", TEST_ORG);
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(
+			path.join(dir, "pty-daemon-manifest.json"),
+			JSON.stringify(baseManifest()),
+		);
+		expect(readPtyDaemonManifest(TEST_ORG)).toBeNull();
+		expect(readPtyDaemonManifest(TEST_ORG, hostHome)).toEqual(baseManifest());
+		expect(listPtyDaemonManifests()).toEqual([]);
+		expect(listPtyDaemonManifests(hostHome)).toEqual([baseManifest()]);
+	});
+
 	test("write + read round-trips required fields", () => {
 		writePtyDaemonManifest(baseManifest());
 		expect(readPtyDaemonManifest(TEST_ORG)).toEqual(baseManifest());

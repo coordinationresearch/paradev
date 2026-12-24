@@ -5,6 +5,8 @@ import { SESSIONS_TAG_SCOPE } from "@superset/shared/workspace-tags";
 import { useCallback, useEffect, useState } from "react";
 import { useUserPreferences } from "renderer/hooks/useUserPreferences";
 import { useDashboardSidebarSectionRename } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarSectionRenameContext";
+import { FleetFolderLabel } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetFolderLabel";
+import { fleetFolderHeaderClass } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import { parseSidebarFolderKey } from "renderer/routes/_authenticated/utils/workspaceTagFolders";
 import { RenameInput } from "renderer/screens/main/components/WorkspaceSidebar/RenameInput";
 import { PROJECT_COLOR_DEFAULT } from "shared/constants/project-colors";
@@ -101,9 +103,7 @@ export function SortableSectionHeader({
 				transform: CSS.Translate.toString(transform),
 				transition,
 				opacity: isDragging ? 0.5 : undefined,
-				boxShadow: hasColor
-					? `inset 3px 0 ${section.color}`
-					: "inset 2px 0 var(--color-border)",
+				boxShadow: hasColor ? `inset 3px 0 ${section.color}` : undefined,
 			}}
 			{...getBlockedDragProps(isChildDragDisabled)}
 		>
@@ -129,7 +129,11 @@ export function SortableSectionHeader({
 								className="-ml-1 h-5 w-full min-w-0 border-none bg-transparent px-1 py-0 text-[13px] font-medium text-muted-foreground outline-none"
 							/>
 						) : (
-							<span className="truncate">{section.name}</span>
+							<FleetFolderLabel
+								name={section.name}
+								count={section.workspaces.length}
+								sectionId={section.id}
+							/>
 						)
 					}
 					isCollapsed={section.isCollapsed}
@@ -137,6 +141,7 @@ export function SortableSectionHeader({
 					isEditing={isRenaming}
 					isDraggable={!isChildDragDisabled}
 					indentation={indentation}
+					className={fleetFolderHeaderClass(indentation)}
 					onToggleCollapse={() => onToggleCollapse(section.id)}
 					actions={
 						<DashboardSidebarSectionActionsDropdown

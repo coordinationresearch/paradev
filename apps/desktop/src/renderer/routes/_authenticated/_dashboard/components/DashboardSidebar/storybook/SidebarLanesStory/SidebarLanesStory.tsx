@@ -1,5 +1,9 @@
 import { cn } from "@superset/ui/utils";
 import { type ComponentProps, useState } from "react";
+import {
+	FLEET_HIDDEN,
+	hiddenTierProjects,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectTiers";
 import type {
 	SidebarProjectGroup,
 	SidebarProjectHostFilter,
@@ -11,10 +15,7 @@ import type {
 	DashboardSidebarProject,
 	DashboardSidebarProjectChild,
 } from "../../types";
-import {
-	filterDashboardSidebarHiddenProjects,
-	filterDashboardSidebarProjects,
-} from "../../utils/filterDashboardSidebarProjects";
+import { filterDashboardSidebarProjects } from "../../utils/filterDashboardSidebarProjects";
 import { planProjectDrop } from "../../utils/planProjectDrop";
 import { getProjectChildrenWorkspaces } from "../../utils/projectChildren";
 import { SidebarStoryFrame } from "../SidebarStoryFrame";
@@ -52,16 +53,23 @@ export function SidebarLanesStory({
 	onHostFilterChange,
 	onShowHiddenProject,
 }: SidebarLanesStoryProps) {
-	const [projects, setProjects] = useState(initialProjects);
+	const [allProjects, setProjects] = useState(() => [
+		...initialProjects,
+		...hiddenTierProjects(hiddenProjects),
+	]);
+	const projects = allProjects.filter(
+		(project) => project.groupId !== FLEET_HIDDEN,
+	);
 	const [filterQuery, setFilterQuery] = useState(initialFilterQuery);
 	const isFilterActive = filterQuery.trim() !== "";
 	const displayedProjects = filterDashboardSidebarProjects(
 		projects,
 		filterQuery,
 	);
-	const displayedHiddenProjects = filterDashboardSidebarHiddenProjects(
-		hiddenProjects,
-		filterQuery,
+	const displayedHiddenProjects = allProjects.filter(
+		(project) =>
+			project.groupId === FLEET_HIDDEN &&
+			project.name.toLowerCase().includes(filterQuery.trim().toLowerCase()),
 	);
 
 	return (
@@ -73,7 +81,7 @@ export function SidebarLanesStory({
 			data-workspace-selection-surface
 		>
 			<SidebarStoryFrame
-				projects={displayedProjects}
+				projects={[...displayedProjects, ...displayedHiddenProjects]}
 				pinnedWorkspaces={pinnedWorkspaces}
 				sessionChildren={sessionChildren}
 				projectGroups={projectGroups}

@@ -1,0 +1,549 @@
+import { describe, expect, test } from "bun:test";
+// biome-ignore lint/style/noRestrictedImports: test file needs fs/path for source verification
+import { readFileSync } from "node:fs";
+// biome-ignore lint/style/noRestrictedImports: test file needs fs/path for source verification
+import { join } from "node:path";
+
+/**
+ * Each upstream file the fork's sidebar touches, and what it must still
+ * contain. A merge
+ * conflict settled by taking upstream's side drops a touch point without
+ * failing the typecheck; this fails instead. To put one back, take
+ * upstream's hunk and add the line again: each is one to three lines.
+ */
+const DASHBOARD = join(import.meta.dir, "../../..");
+const SIDEBAR = "components/DashboardSidebar";
+const ROW = `${SIDEBAR}/components/DashboardSidebarWorkspaceItem/components/DashboardSidebarExpandedWorkspaceRow`;
+const NEW_SESSION =
+	"../components/DashboardNewWorkspaceModal/components/NewWorkspaceScreen";
+const PROMPT_INPUT =
+	"../../../../../../../packages/chat-ui/src/components/PromptInput";
+const PACKAGES = "../../../../../../../packages";
+const TERMINAL = "../../../lib/terminal";
+const WORKSPACE = "workspace/$workspaceId";
+const RECONCILE = `${WORKSPACE}/hooks/useReconcileAgentTabs`;
+
+const TOUCHPOINTS: ReadonlyArray<readonly [string, readonly string[]]> = [
+	[
+		`${SIDEBAR}/components/DashboardSidebarSectionHeader/DashboardSidebarSectionHeader.tsx`,
+		["data-fleet-section={section}"],
+	],
+	[
+		`${ROW}/DashboardSidebarExpandedWorkspaceRow.tsx`,
+		[
+			"<FleetTypeMark",
+			"<FleetRowName",
+			"fleetRowClass(resolvedIndentation)",
+			"<FleetMacMark",
+			"fleetHostSlotClass(hostType)",
+			"skipsActiveRowScroll(localRef.current, workspace.id)",
+			"data-fleet-row={workspace.id}",
+		],
+	],
+	[
+		`${ROW}/components/DashboardSidebarWorkspaceHostGlyph/DashboardSidebarWorkspaceHostGlyph.tsx`,
+		["if (fleetHidesHostGlyph(hostType)) return null;"],
+	],
+	[
+		`${ROW}/components/DashboardSidebarWorkspaceChips/DashboardSidebarWorkspaceChips.tsx`,
+		["fleetChipsClass(indentation, isInSection)"],
+	],
+	[
+		`${SIDEBAR}/components/SortableSectionHeader/SortableSectionHeader.tsx`,
+		[
+			"<FleetFolderLabel",
+			"count={section.workspaces.length}",
+			"sectionId={section.id}",
+			"className={fleetFolderHeaderClass(indentation)}",
+		],
+	],
+	[
+		"workspace/$workspaceId/components/WorkspaceActivityMenu/WorkspaceActivityMenu.tsx",
+		["<FleetAgentsGroup", "renderSubagent={agentRow}"],
+	],
+	[
+		"workspace/$workspaceId/hooks/usePaneRegistry/usePaneRegistry.tsx",
+		["[AGENTS_PANE_KIND]: {", "<FleetAgentsPane"],
+	],
+	[
+		"workspace/$workspaceId/components/RightPaneNewTab/paneOptions.ts",
+		['{ kind: "agents",', 'case "agents":'],
+	],
+	[
+		"workspace/$workspaceId/utils/getPaneKey/getPaneKey.ts",
+		["case AGENTS_PANE_KIND:"],
+	],
+	[
+		`${SIDEBAR}/components/DashboardSidebarProjectSection/components/DashboardSidebarProjectRow/DashboardSidebarProjectRow.tsx`,
+		[
+			"fleetStats?: ReactNode;",
+			"{!isRenaming && fleetStats}",
+			"{fleetHoverIcon ?? (",
+		],
+	],
+	[
+		`${SIDEBAR}/components/DashboardSidebarProjectSection/DashboardSidebarProjectSection.tsx`,
+		[
+			"className={fleetProjectRowClass(",
+			"<FleetProjectSection project={project}>",
+			"project.groupId === FLEET_HIDDEN ?",
+			"<FleetProjectStats",
+			"onOpenFolder={toggleSectionCollapsed}",
+		],
+	],
+	[
+		`${SIDEBAR}/DashboardSidebar.tsx`,
+		[
+			"orderFleetSidebar(orderedGroups)",
+			"<FleetPrioritySection",
+			"<FleetRecentSection",
+			"return orderProjectsByTier(",
+			"projects={draggableProjects}",
+			"moveToTier(drop.projectId, drop.groupId);",
+			"useSidebarHold(",
+			"folders={fleetSortedGroups}",
+			"isHeld={isFleetHeld}",
+			"{...fleetHold}",
+			"<FleetHoldDragWatch onDragging={setFleetDragging} />",
+			"entries={fleetSidebarCards([",
+			"useProjectJump(displayedGroups, pinnedWorkspaces, selectableWorkspaceIds)",
+			"shownIds: shownWorkspaceIds,",
+			"new Set(openedFolderIds),",
+			'{!isChatSection && <div className="h-1" />}',
+			"{workspaceList}\n\t\t\t\t\t\t\t\t\t\t\t\t\t\t<FleetPinnedHeaders",
+		],
+	],
+	[
+		`${SIDEBAR}/hooks/useDashboardSidebarShortcuts/useDashboardSidebarShortcuts.ts`,
+		["pickRowStep("],
+	],
+	[
+		`${SIDEBAR}/utils/collectSelectableWorkspaceIds/collectSelectableWorkspaceIds.ts`,
+		["!fleetFoldsRow("],
+	],
+	[
+		`${SIDEBAR}/components/DashboardSidebarProjectSection/components/DashboardSidebarExpandedProjectContent/DashboardSidebarExpandedProjectContent.tsx`,
+		["w-full items-center pl-[46px] text-left"],
+	],
+	[
+		"../../../hotkeys/registry.ts",
+		["PREV_PROJECT: {", "NEXT_PROJECT: {", 'mac: "meta+end",'],
+	],
+	[
+		`${SIDEBAR}/components/DashboardSidebarLanesView/DashboardSidebarLanesView.tsx`,
+		[
+			"<FleetProjectTiers",
+			"<DashboardSidebarUngroupedDropTarget disabled={false}>",
+		],
+	],
+	[
+		`${SIDEBAR}/components/DashboardSidebarProjectSection/components/DashboardSidebarProjectContextMenu/DashboardSidebarProjectContextMenu.tsx`,
+		["<FleetTierMenuItems"],
+	],
+	[
+		`${SIDEBAR}/components/SortableProjectWrapper/SortableProjectWrapper.tsx`,
+		["data-fleet-project={project.id}"],
+	],
+	[
+		"../hooks/useDashboardSidebarState/useDashboardSidebarState.ts",
+		["leaveInactive(collections, projectId);"],
+	],
+	[
+		"../../../stores/workspace-creates/writeWorkspacePaneLayout.ts",
+		["leaveInactive(collections, projectId);"],
+	],
+	[
+		"layout.tsx",
+		[
+			"<FleetGridEntry />",
+			"<FleetUpkeep />",
+			"<FleetNewWorkspace />",
+			"<FleetPriorityKeys workspaceId={currentWorkspaceId} />",
+			"<div className={FLEET_SHELL_ROW_CLASS}>",
+			"className={FLEET_SIDEBAR_PANEL_CLASS}",
+		],
+	],
+	[
+		"components/ContentCard/ContentCard.tsx",
+		[
+			"className={fleetContentClass(isBare)}",
+			'<RoundedClip squareLeft={false} radiusClassName="">',
+		],
+	],
+	[
+		"workspace/$workspaceId/page.tsx",
+		[
+			"isParadevShell && FLEET_CENTER_CLASS",
+			"useFleetFrontTab({",
+			"<FleetActionPill workspaceId={workspaceId} />",
+		],
+	],
+	[
+		`${WORKSPACE}/hooks/usePaneRegistry/components/AgentTerminalPane/AgentTerminalPane.tsx`,
+		["<FleetLivePane ctx={ctx} workspaceId={workspaceId}>"],
+	],
+	[
+		"workspace/$workspaceId/components/PresetsBar/PresetsBar.tsx",
+		["<FleetSessionName />"],
+	],
+	[
+		"workspace/$workspaceId/components/RightPaneArea/RightPaneArea.tsx",
+		["className={isParadevShell ? FLEET_RIGHT_AREA_CLASS : undefined}"],
+	],
+	[
+		`${SIDEBAR}/components/SortableSidebarLane/SortableSidebarLane.tsx`,
+		["fleetLaneClass(lane, isLast)"],
+	],
+	[
+		"../../../../lib/trpc/routers/window.ts",
+		[
+			"getFleetHosts: publicProcedure.query(() => drawFleetHosts())",
+			"onFleetRules: publicProcedure.subscription(",
+			"onFleetTypes: publicProcedure.subscription(",
+			"onFleetPages: publicProcedure.subscription(",
+			"onFleetLoads: publicProcedure.subscription(",
+			"claimFleetPage: publicProcedure",
+			"releaseFleetPage: publicProcedure",
+			"reportFleetShown: publicProcedure",
+			".mutation(({ input }) => setFleetPriority(input))",
+			".mutation(({ input }) => askFleetLaunch(input))",
+		],
+	],
+	[
+		"components/WorkspaceMenuItems/WorkspaceMenuItems.tsx",
+		["<FleetPrioritySub", "{(state.isPinned || state.isCloudWorkspace) && ("],
+	],
+	[
+		"../../../hotkeys/registry.ts",
+		["FLEET_URGENT: {", "FLEET_HIGH: {", "FLEET_PINNED: {"],
+	],
+	["../../../hotkeys/utils/forwardedHotkeys.ts", ['"FLEET_URGENT",']],
+	[
+		"components/TitleBar/TitleBar.tsx",
+		[
+			'"hide-scrollbar flex h-10 items-stretch overflow-x-auto',
+			"<FleetMenu />",
+			"const ROW_HEIGHT = 40;",
+			'className="relative h-10 shrink-0"',
+		],
+	],
+	[
+		"../../../../main/windows/main.ts",
+		["trafficLightPosition: { x: 16, y: 13 } }"],
+	],
+	[
+		`${NEW_SESSION}/NewWorkspaceScreen.tsx`,
+		[
+			"iconUrl: resolveProjectIconUrl(project),",
+			"const fleetMentions = useFleetProjectMentions(",
+			"fleetMentions={fleetMentions}",
+			"const fleetOverlay = useFleetOverlay();",
+			"useNewWorkspaceOverlayStore.getState().clearHost();",
+			"if (isNewPage || fleetOverlay) {",
+			"{fleetOverlay && headerActions}",
+			"useFleetKeepDraft(resetKey, updateDraft)",
+			"onDraftChange={fleetKeepDraft}",
+			"if (fleetPickedHost(next)) return;\n\t\t\tsetLastHostId(next);",
+			"const hostId = useFleetLaunchHost(upstreamHostId);",
+			"\t\t\tfleetPickedProject();\n",
+			"const fleetLaunch = useFleetLaunchRules({",
+			"ref={fleetLaunch.composer}",
+			"{fleetOverlay && fleetLaunch.chips}",
+			"commands={fleetCommands}",
+			"forgetFleetPick();",
+			"if (fleetModelPick.waiting) return",
+		],
+	],
+	[
+		"../components/DashboardNewWorkspaceModal/components/DashboardNewWorkspaceForm/PromptGroup/hooks/useSubmitWorkspace/useSubmitWorkspace.ts",
+		[
+			"fleetStayPut.cloudStarted(",
+			"useFleetStayPut(isSubmitting)",
+			"if (fleetStayPut?.abandoned()) return false;\n\t\t\t\t\tawait createCloudWorkspace(",
+			"if (fleetStayPut?.abandoned()) return false;\n\n\t\t\t// PR path",
+			"fleetStayPut?.cloudReady(",
+			"fleetStayPut?.cloudFailed(",
+			"if (!fleetStayPut) {",
+			"fleetStayPut?.started(isSession ? null : projectId, {\n\t\t\t\thostId,",
+		],
+	],
+	[
+		"../../../hooks/useOpenNewWorkspace/useOpenNewWorkspace.ts",
+		[
+			"openFleetNewWorkspace({\n",
+			"if (openFleetNewWorkspace({ session: true })) return;",
+		],
+	],
+	[
+		"../components/AgentComposer/AgentComposer.tsx",
+		["return fleetMentions ? fleetMentions(all) : all;"],
+	],
+	[
+		"../components/EnvironmentView/components/EnvironmentProjectLinks/EnvironmentProjectLinks.tsx",
+		["iconUrl={resolveProjectIconUrl(project)}"],
+	],
+	[`${PROMPT_INPUT}/types.ts`, ["solo?: boolean;"]],
+	[
+		`${PROMPT_INPUT}/components/ComposerBody/ComposerBody.tsx`,
+		["!activeProviders.some((provider) => provider.solo)"],
+	],
+	// Speed: one shared project fan-out, and rows that read the workspace list
+	// without re-rendering on every change.
+	[
+		"../providers/HostWorkspacesProvider/HostWorkspacesProvider.tsx",
+		[
+			"<HostWorkspacesStoreProvider value={value}>",
+			"<HostProjectsProvider>{children}</HostProjectsProvider>",
+		],
+	],
+	[
+		"../../../hooks/host-projects/useHostProjects/useHostProjects.ts",
+		["return shared ?? useHostProjectsSource();"],
+	],
+	[
+		"../../../hooks/host-projects/useHostProjects/useHostProjects.utils.ts",
+		["snapshotMemory.set(key, rows);"],
+	],
+	[
+		"../../../hooks/host-workspaces/useHostWorkspaces/useHostWorkspaces.utils.ts",
+		["items.push(stableHostWorkspaceItem(row, result.reachable));"],
+	],
+	[
+		"../hooks/useOptimisticActions/useOptimisticActions.ts",
+		["const readHostWorkspaces = useHostWorkspacesReader();"],
+	],
+	[
+		"../../../hooks/host-service/useWorkspaceHostUrl/useWorkspaceHostUrl.ts",
+		["const matchKey = useHostWorkspacesSelector("],
+	],
+	[
+		"../../../stores/workspace-creates/useWorkspaceCreates.ts",
+		["useHostWorkspacesSelector((value) => value.cache)"],
+	],
+	[
+		`${SIDEBAR}/components/DashboardSidebarProjectSection/hooks/useDashboardSidebarProjectSectionActions/useDashboardSidebarProjectSectionActions.ts`,
+		["} = useDashboardSidebarActions();", "useHostWorkspacesReader()"],
+	],
+	// A workspace is called empty only once its host has listed its sessions.
+	[
+		`${WORKSPACE}/hooks/useHostPendingCloudLaunch/utils/canShowEmptyLayout/canShowEmptyLayout.ts`,
+		[": sessionsListed;"],
+	],
+	[
+		`${WORKSPACE}/page.tsx`,
+		["const { sessionsListed } = ", "<WorkspaceWaitingState />"],
+	],
+	// A home Mac refuses relayed calls from a rented one and logs the terminals relayed calls start.
+	[
+		`${PACKAGES}/host-service/src/app.ts`,
+		['app.use("*", guardRelayedCalls(options.fleetRelayedCalls));'],
+	],
+	[
+		`${PACKAGES}/host-service/src/terminal/terminal.ts`,
+		["});\n\t\t\t\tnoteRelayedTerminalCreate(); // Fleet"],
+	],
+	[
+		`${WORKSPACE}/hooks/usePaneRegistry/components/TerminalPane/TerminalPane.tsx`,
+		[
+			"useFleetTerminalWsUrl(terminalId)",
+			// A pane on its saved copy opens no socket and takes no drops or keys.
+			"const held = useHeldPane();",
+			"{ held: heldRef.current },",
+			"if (held) return;\n\t\tterminalRuntimeRegistry.connect(",
+			"if (!isRemoteHost || held) return;",
+			'if (connectionState === "closed" || held) return;',
+			"{!held && (\n\t\t\t\t\t<TerminalAgentAutoResume",
+		],
+	],
+	[
+		`${WORKSPACE}/hooks/usePaneRegistry/components/TerminalPane/hooks/useTerminalInterruptClear/useTerminalInterruptClear.ts`,
+		["terminalRuntimeRegistry.getSavedCopy(terminalId, terminalInstanceId)"],
+	],
+	// The saved copy: shown while held, and its age is when it was last current.
+	[
+		`${TERMINAL}/terminal-runtime-registry.ts`,
+		[
+			"this.hold(entry);",
+			"if (entry.held) this.endHold(entry);",
+			"this.dropHeld(entry);",
+			"this.watchLink(entry);",
+			"if (entry.typed || entry.unsent) continue;",
+			"if (entry.held || entry.copy) continue;",
+			"(entry) => entry.runtime !== null && !entry.held,",
+			"this.saveAfterLeaving(entry);",
+			"!this.saveCopy(entry)",
+			"if (awaitsHistory(entry)) continue;",
+			"savedCopies.peek(terminalId)",
+		],
+	],
+	[
+		`${TERMINAL}/terminal-ws-transport.ts`,
+		[
+			"transport._catchUp?.output(transport._replayBytesLeft);",
+			"transport._catchUp?.attached();",
+			"transport._catchUp?.synced(message.mode, transport._replayBytesLeft);",
+			"transport._catchUp?.sized();",
+			'if (message.mode === "reanchor") transport._screenProven = false;',
+			"transport._historyIn = true;",
+			"transport._catchUp?.closed();",
+			"transport._currentAt = transport._lastInboundAt;",
+			"transport._outputCount++;",
+			"transport._onInputToCopy(data, isTyped);",
+			"if (inDoubt) transport._onInputInDoubt?.(inDoubt);",
+		],
+	],
+	[
+		`${TERMINAL}/terminal-runtime.ts`,
+		[
+			"savedCopies.save(runtime.terminalId, {",
+			"savedCopies.remove(terminalId);",
+			"initialCols: cols,",
+		],
+	],
+	[
+		"../../../../lib/trpc/routers/index.ts",
+		["savedCopies: createSavedCopiesRouter(),"],
+	],
+	[
+		"../../../../main/index.ts",
+		["void saveCopiesForQuit().finally(() => app.exit(code)),"],
+	],
+	["../../../index.tsx", ["() => terminalRuntimeRegistry.unsavedTerminals(),"]],
+	// Which agent started which: the header is read once, and each launch path records it.
+	[
+		`${PACKAGES}/host-service/src/app.ts`,
+		[
+			'app.use("*", readStartedBy);',
+			"startAgentLineage({",
+			"terminalTitles: listTerminalSessions,",
+			"stopAgentLineage();",
+		],
+	],
+	[
+		`${PACKAGES}/host-service/src/trpc/router/router.ts`,
+		["fleetLineage: fleetLineageRouter,"],
+	],
+	[
+		`${PACKAGES}/host-service/src/trpc/router/agents/agents.ts`,
+		["recordStartedBy(ctx, input.workspaceId, result);"],
+	],
+	[
+		`${PACKAGES}/host-service/src/trpc/router/workspace-creation/shared/dispatch-agents.ts`,
+		["recordStartedBy(ctx, workspaceId, result);"],
+	],
+	[
+		`${PACKAGES}/host-service/src/trpc/router/sessions/sessions.ts`,
+		["onStarted: (chat) => recordStartedBy(ctx, input.workspaceId, chat),"],
+	],
+	[
+		`${PACKAGES}/cli/src/lib/host-target/resolveHostTarget.ts`,
+		["...(await startedByHeader(opList, options.organizationId)),"],
+	],
+];
+
+/**
+ * Upstream code the fork's tab upkeep leans on without touching
+ *. A merge that
+ * changes one of these fails here, so the fork's rules get a look before it
+ * ships.
+ */
+const LEANS_ON: ReadonlyArray<readonly [string, readonly string[]]> = [
+	// Upstream adds a tab for a live terminal with none.
+	[`${WORKSPACE}/page.tsx`, ["useReconcileAgentTabs({"]],
+	[
+		`${RECONCILE}/utils/reconcileAgentTabs/reconcileAgentTabs.ts`,
+		["tabsToAdd"],
+	],
+	// The front-tab pick waits for this query to run once after the open.
+	[
+		`${RECONCILE}/useReconcileAgentTabs.ts`,
+		['["chat-v3", hostUrl, "agentTabs", workspaceId]'],
+	],
+	// The list means live, and one listener hears every workspace.
+	[
+		`${PACKAGES}/host-service/src/trpc/router/terminal/terminal.ts`,
+		["sessions: await listLiveTerminalSessions("],
+	],
+	[
+		`${PACKAGES}/workspace-client/src/lib/eventBus.ts`,
+		['entry.workspaceId !== "*"'],
+	],
+	// Decisions 1 and 7. A close in an open workspace replaces the layout,
+	// which only releases the terminal; a store close would end it.
+	[
+		"../utils/runPaneLayoutOp/runPaneLayoutOp.ts",
+		[
+			"export function runPaneLayoutOp(",
+			"mounted.getState().replaceState(next);",
+		],
+	],
+	// Q3: ParaDev's resume lives inside TerminalPane, so a held pane skips it.
+	[
+		`${WORKSPACE}/hooks/usePaneRegistry/components/TerminalPane/TerminalPane.tsx`,
+		["<TerminalAgentAutoResume"],
+	],
+	// The launch rules attach screenshots through the composer's handle, without
+	// moving the caret, and tell the launcher the id the create is made with.
+	[
+		`${PROMPT_INPUT}/types.ts`,
+		[
+			"restoreDraft(draft: ComposerDraft): void;",
+			"ref?: Ref<PromptInputHandle>;",
+		],
+	],
+	[
+		`${PROMPT_INPUT}/components/ComposerBody/ComposerBody.tsx`,
+		["addAttachments(restored.attachments);"],
+	],
+	[
+		"../components/DashboardNewWorkspaceModal/components/DashboardNewWorkspaceForm/PromptGroup/hooks/useSubmitWorkspace/useSubmitWorkspace.ts",
+		["const workspaceId = crypto.randomUUID();"],
+	],
+	// The opener's host is saved before the launch rules settle, so it isn't a pick.
+	[
+		`${NEW_SESSION}/hooks/useConsumeHostIntent/useConsumeHostIntent.ts`,
+		["saveHost(intentHostId);\n\t\tclearIntent();"],
+	],
+];
+
+describe("upstream code the fork leans on", () => {
+	test.each(LEANS_ON)("%s", (file, needles) => {
+		const source = readFileSync(join(DASHBOARD, file), "utf8");
+		for (const needle of needles) expect(source).toContain(needle);
+	});
+});
+
+describe("the fork's touch points in upstream files", () => {
+	test.each(TOUCHPOINTS)("%s", (file, needles) => {
+		const source = readFileSync(join(DASHBOARD, file), "utf8");
+		for (const needle of needles) expect(source).toContain(needle);
+	});
+
+	test("the hidden-projects popup stays out of the sidebar", () => {
+		const source = readFileSync(
+			join(
+				DASHBOARD,
+				`${SIDEBAR}/components/DashboardSidebarLanesView/DashboardSidebarLanesView.tsx`,
+			),
+			"utf8",
+		);
+		expect(source).not.toContain("<DashboardSidebarHiddenProjects");
+	});
+
+	// Folders draw no left line.
+	test.each([
+		"SortableSectionHeader/SortableSectionHeader.tsx",
+		"SidebarDragOverlay/SidebarDragOverlay.tsx",
+	])("%s has no gray line at the left of a folder", (file) => {
+		const source = readFileSync(
+			join(DASHBOARD, `${SIDEBAR}/components/${file}`),
+			"utf8",
+		);
+		expect(source).not.toContain("inset 2px 0 var(--color-border)");
+	});
+
+	test("the rail stays out of the layout", () => {
+		const source = readFileSync(join(DASHBOARD, "layout.tsx"), "utf8");
+		expect(source).not.toContain("<NavigationRail");
+	});
+});

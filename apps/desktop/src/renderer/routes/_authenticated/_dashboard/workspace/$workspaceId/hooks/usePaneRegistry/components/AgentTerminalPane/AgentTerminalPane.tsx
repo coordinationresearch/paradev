@@ -1,5 +1,6 @@
 import type { RendererContext } from "@superset/panes";
 import { useEffect } from "react";
+import { FleetLivePane } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetLivePane";
 import type {
 	ChatPaneData,
 	OpenFile,
@@ -69,12 +70,14 @@ export function AgentTerminalPane({
 	if (isSavedChat) return null;
 
 	return (
-		<TerminalPane
-			ctx={ctx}
-			onOpenFile={onOpenFile}
-			onRevealPath={onRevealPath}
-			onNewShell={onNewShell}
-			workspaceId={workspaceId}
-		/>
+		<FleetLivePane ctx={ctx} workspaceId={workspaceId}>
+			<TerminalPane
+				ctx={ctx}
+				onOpenFile={onOpenFile}
+				onRevealPath={onRevealPath}
+				onNewShell={onNewShell}
+				workspaceId={workspaceId}
+			/>
+		</FleetLivePane>
 	);
 }

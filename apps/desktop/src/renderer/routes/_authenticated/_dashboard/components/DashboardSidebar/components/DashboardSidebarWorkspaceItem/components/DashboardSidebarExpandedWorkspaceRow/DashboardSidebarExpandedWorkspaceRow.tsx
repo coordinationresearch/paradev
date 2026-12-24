@@ -13,13 +13,21 @@ import {
 } from "react";
 import { HiCheck } from "react-icons/hi2";
 import { LuArchive } from "react-icons/lu";
-import { WorkspaceNameMarquee } from "renderer/components/WorkspaceNameMarquee";
 import { useFocusVisible } from "renderer/hooks/useFocusVisible";
 import { HotkeyLabel } from "renderer/hotkeys";
 import { usePullRequestLinkPolicy } from "renderer/lib/clickPolicy";
 import { openPullRequestLink } from "renderer/lib/github/openPullRequestLink";
 import { DevFace } from "renderer/routes/_authenticated/_dashboard/chats/components/DevFace";
 import { useDashboardSidebarWorkspacePorts } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/providers/DashboardSidebarPortsProvider";
+import { FleetMacMark } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMacMark";
+import { FleetRowName } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetRowName";
+import { FleetTypeMark } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetTypeMark";
+import { skipsActiveRowScroll } from "renderer/routes/_authenticated/_dashboard/fleet/utils/activeRowScroll";
+import {
+	FLEET_BUTTONS_HIDE_TYPE,
+	fleetHostSlotClass,
+	fleetRowClass,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import { navigateToWorkspace } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
 import { ProjectThumbnail } from "renderer/routes/_authenticated/components/ProjectThumbnail";
 import { getStatusTooltip } from "renderer/screens/main/components/StatusIndicator";
@@ -128,13 +136,15 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 		useEffect(() => {
 			if (!isActive) return;
 			const frame = requestAnimationFrame(() => {
+				// Fleet: a marked session has a second row, in Priority.
+				if (skipsActiveRowScroll(localRef.current, workspace.id)) return;
 				localRef.current?.scrollIntoView({
 					block: "nearest",
 					behavior: "smooth",
 				});
 			});
 			return () => cancelAnimationFrame(frame);
-		}, [isActive]);
+		}, [isActive, workspace.id]);
 
 		const creationStatusText = isPending ? t({ message: "Creating…" }) : null;
 		const isCloudWorkspace = hostType === "cloud";
@@ -183,6 +193,7 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 					className,
 				)}
 				data-selected={isSelected || undefined}
+				data-fleet-row={workspace.id}
 				{...props}
 			>
 				{/* biome-ignore lint/a11y/useSemanticElements: The row contains nested action buttons, so it cannot be a native button. */}
@@ -210,6 +221,7 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 								? "pl-10"
 								: "pl-6",
 						onClick && "cursor-pointer",
+						fleetRowClass(resolvedIndentation),
 					)}
 				>
 					{isSelected ? (
@@ -275,7 +287,7 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 					)}
 
 					{pinnedContext && (
-						<Tooltip delayDuration={500}>
+						<Tooltip delayDuration={500} disableHoverableContent>
 							<TooltipTrigger asChild>
 								<div className="mr-1.5 flex shrink-0 items-center">
 									<ProjectThumbnail
@@ -290,7 +302,7 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 									/>
 								</div>
 							</TooltipTrigger>
-							<TooltipContent side="right" sideOffset={8}>
+							<TooltipContent side="top" align="start">
 								{pinnedContext.projectName ??
 									t({
 										message: "Session",
@@ -313,7 +325,7 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 							/>
 						) : (
 							<div className="flex min-w-0 items-center">
-								<WorkspaceNameMarquee
+								<FleetRowName
 									name={name || branch}
 									prefix={
 										pinnedContext
@@ -362,7 +374,12 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 									workspaceId={workspace.id}
 								/>
 							)}
-							<div className="grid items-center justify-items-end [&>*]:col-start-1 [&>*]:row-start-1">
+							<div
+								className={cn(
+									"grid items-center justify-items-end [&>*]:col-start-1 [&>*]:row-start-1",
+									fleetHostSlotClass(hostType),
+								)}
+							>
 								{/* Not plain focus-within: a clicked row keeps focus, and the open cloud row's glyph must stay in view while it connects. */}
 								<span
 									className={cn(
@@ -372,6 +389,12 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 											"group-hover:invisible group-[:focus-within:not(:focus:not(:focus-visible))]:invisible",
 									)}
 								>
+									{/* Fleet: the Mac sits in the archive button's slot, so hover swaps one for the other in place. */}
+									<FleetMacMark
+										hostId={workspace.hostId}
+										hostType={hostType}
+										hostIsOnline={hostIsOnline}
+									/>
 									{isCloudWorkspace && isActive ? (
 										<DashboardSidebarOpenCloudHostGlyph
 											workspaceId={workspace.id}
@@ -432,6 +455,12 @@ export const DashboardSidebarExpandedWorkspaceRow = forwardRef<
 									<DashboardSidebarPortsChip ports={ports} />
 								</DashboardSidebarRowEventBoundary>
 							)}
+							<FleetTypeMark
+								workspace={workspace}
+								className={cn(
+									!isPending && !isSelected && FLEET_BUTTONS_HIDE_TYPE,
+								)}
+							/>
 						</div>
 					</div>
 				</div>
