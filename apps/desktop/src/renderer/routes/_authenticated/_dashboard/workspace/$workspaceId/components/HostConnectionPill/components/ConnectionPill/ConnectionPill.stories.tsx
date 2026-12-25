@@ -1,0 +1,100 @@
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+import { ConnectionPill } from "./ConnectionPill";
+
+const meta = {
+	component: ConnectionPill,
+	decorators: [
+		(Story) => (
+			<div className="relative h-56 w-[640px] bg-background p-4 text-sm text-foreground">
+				{Array.from({ length: 9 }, (_, line) => `line-${line}`).map((line) => (
+					<div key={line} className="truncate font-mono">
+						$ bun test packages/workspace-client --only-failures --bail
+					</div>
+				))}
+				<Story />
+			</div>
+		),
+	],
+	args: {
+		label: "Reconnecting…",
+		detail: "We couldn't reach the device. Please try again in a moment.",
+		hostName: "Studio",
+		downSince: Date.now() - 42_000,
+		dialing: true,
+		actions: (
+			<button
+				type="button"
+				className="shrink-0 rounded-full px-2.5 py-0.5 font-medium text-popover-foreground/90"
+			>
+				Host settings
+			</button>
+		),
+		onRetry: fn(),
+	},
+} satisfies Meta<typeof ConnectionPill>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Reconnecting: Story = {
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByText("Studio")).toBeVisible();
+		await expect(canvas.getByText(/^\d+:\d\d$/)).toBeVisible();
+		await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
+		await expect(args.onRetry).toHaveBeenCalledOnce();
+	},
+};
+
+export const Disconnected: Story = {
+	args: { label: "Disconnected", dialing: false },
+};
+
+export const AccessDenied: Story = {
+	args: {
+		label: "Access denied",
+		detail: "Check your access under Settings > Security on that device.",
+		dialing: false,
+		denied: true,
+	},
+};
+
+export const LongHostName: Story = {
+	args: { hostName: "Workstation in the back office next to the printer" },
+};
+
+const inNarrowPane: Decorator = (Story) => (
+	<div data-testid="pane" className="absolute inset-y-0 left-0 w-80">
+		<Story />
+	</div>
+);
+
+export const NarrowWorkspace: Story = {
+	args: { label: "Verbindung wird wiederhergestellt…" },
+	decorators: [inNarrowPane],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const pane = canvas.getByTestId("pane").getBoundingClientRect();
+		const retry = canvas
+			.getByRole("button", { name: "Retry" })
+			.getBoundingClientRect();
+		await expect(retry.right).toBeLessThanOrEqual(pane.right);
+	},
+};
+
+export const NarrowAccessDenied: Story = {
+	args: AccessDenied.args,
+	decorators: [inNarrowPane],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const pane = canvas.getByTestId("pane").getBoundingClientRect();
+		const retry = canvas
+			.getByRole("button", { name: "Retry" })
+			.getBoundingClientRect();
+		await expect(
+			canvas.getByRole("button", { name: "Host settings" }),
+		).toBeVisible();
+		await expect(retry.right).toBeLessThanOrEqual(pane.right);
+	},
+};

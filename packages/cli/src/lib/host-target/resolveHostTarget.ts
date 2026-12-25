@@ -13,6 +13,7 @@ import type { ApiClient } from "../api-client";
 import { jwtForApiKey } from "../api-key-jwt";
 import { isProcessAlive, readManifest } from "../host/manifest";
 import { getRelayUrl } from "../host/relay-url";
+import { startedByHeader } from "../started-by";
 import { readJwtSubject } from "./readJwtSubject";
 
 // Node answers 431 when the request line and headers are more than 16 KiB.
@@ -84,14 +85,15 @@ export async function resolveHostTarget(
 						url: `${manifest.endpoint}/trpc`,
 						maxURLLength: HOST_MAX_URL_LENGTH,
 						transformer: SuperJSON,
-						headers: {
+						headers: async ({ opList }) => ({
 							Authorization: `Bearer ${manifest.authToken}`,
 							"x-superset-client-machine-id": localHostId,
 							[SUPERSET_LAUNCH_SOURCE_HEADER]: "cli",
 							// Names the user to the local host so it can stamp
 							// createdByUserId; the relay does this for remote hosts.
 							...(userId ? { [SUPERSET_USER_ID_HEADER]: userId } : {}),
-						},
+							...(await startedByHeader(opList, options.organizationId)),
+						}),
 					}),
 				],
 			}),
@@ -122,11 +124,12 @@ export async function resolveHostTarget(
 					maxURLLength: HOST_MAX_URL_LENGTH,
 					transformer: SuperJSON,
 					// A cloud workspace has no bearer; its firewall adds its credential.
-					headers: {
+					headers: async ({ opList }) => ({
 						...(userJwt ? { Authorization: `Bearer ${userJwt}` } : {}),
 						"x-superset-client-machine-id": localHostId,
 						[SUPERSET_LAUNCH_SOURCE_HEADER]: "cli",
-					},
+						...(await startedByHeader(opList, options.organizationId)),
+					}),
 				}),
 			],
 		}),

@@ -1,0 +1,171 @@
+import type { IDisposable, Terminal } from "@xterm/xterm";
+
+const MAX_CHARS = 8_192;
+const ESC = "\x1b";
+
+/** Keys typed while the terminal shows its saved copy. They wait for the live session. */
+export interface TypedKeys {
+	data: string;
+	/** Some keys came after the limit and were not kept. */
+	cut: boolean;
+	/** What the screen said when the first key was typed. */
+	screen: string;
+	/** The prompt looks like it asks for a password. */
+	secret: boolean;
+	/** The pane was left since, so the keys may answer something forgotten. */
+	left: boolean;
+}
+
+// Focus and mouse reports, which describe the screen on show.
+const REPORT = new RegExp(
+	`^(?:${ESC}\\[[IO]|${ESC}\\[<[\\d;]+[Mm]|${ESC}\\[M[\\s\\S]{3})$`,
+);
+// A modifier key alone, in the kitty protocol. xterm doesn't call it typed.
+const BARE_MODIFIER = new RegExp(`^${ESC}\\[[\\d;:]+u$`);
+
+interface XtermCore {
+	_core?: {
+		coreService?: { onUserInput?: (listener: () => void) => IDisposable };
+	};
+}
+
+/**
+ * Tells what the user typed from what xterm answers by itself. The bytes can't:
+ * Alt+] starts like a color reply. xterm says so just before it sends typed
+ * input. Without that event all of it counts as typed, so nothing goes early.
+ */
+export function onTerminalInput(
+	terminal: Terminal,
+	listener: (data: string, isTyped: boolean) => void,
+): IDisposable {
+	const onUserInput = (terminal as unknown as XtermCore)._core?.coreService
+		?.onUserInput;
+	let isTyped = !onUserInput;
+	const user = onUserInput?.(() => {
+		isTyped = true;
+	});
+	const input = terminal.onData((data) => {
+		const wasTyped = isTyped;
+		isTyped = !onUserInput;
+		listener(data, wasTyped);
+	});
+	return {
+		dispose() {
+			user?.dispose();
+			input.dispose();
+		},
+	};
+}
+
+export function inputKind(
+	data: string,
+	isTyped: boolean,
+): "keys" | "reply" | "report" {
+	if (REPORT.test(data)) return "report";
+	if (isTyped) return "keys";
+	return BARE_MODIFIER.test(data) ? "report" : "reply";
+}
+
+/** Where the cursor is, then the text: a key can mean something else in another field. */
+export function screenText(terminal: Terminal): string {
+	const buffer = terminal.buffer.active;
+	const lines = [`${buffer.cursorY};${buffer.cursorX}`];
+	for (let row = 0; row < terminal.rows; row++) {
+		lines.push(
+			buffer.getLine(buffer.baseY + row)?.translateToString(true) ?? "",
+		);
+	}
+	return lines.join("\n").trimEnd();
+}
+
+export function asksForSecret(terminal: Terminal): boolean {
+	const buffer = terminal.buffer.active;
+	const line = buffer
+		.getLine(buffer.baseY + buffer.cursorY)
+		?.translateToString(true);
+	return /pass(?:word|phrase|code)|\bPIN\b/i.test(line ?? "");
+}
+
+const PASTE_START = `${ESC}[200~`;
+const PASTE_END = `${ESC}[201~`;
+
+/** Only a paste is this long. Without its end, later keys would join it. */
+function cutPaste(data: string): string {
+	const kept = data.slice(0, MAX_CHARS).replace(/[\uD800-\uDBFF]$/, "");
+	return data.startsWith(PASTE_START) ? kept + PASTE_END : kept;
+}
+
+export function addTypedKeys(
+	typed: TypedKeys | null,
+	data: string,
+	terminal: Terminal,
+): TypedKeys {
+	if (!typed) {
+		return {
+			data: data.length > MAX_CHARS ? cutPaste(data) : data,
+			cut: data.length > MAX_CHARS,
+			screen: screenText(terminal),
+			secret: asksForSecret(terminal),
+			left: false,
+		};
+	}
+	// Whole keys only: half a sequence would type its tail as text.
+	if (typed.cut || typed.data.length + data.length > MAX_CHARS) {
+		return { ...typed, cut: true };
+	}
+	return { ...typed, data: typed.data + data };
+}
+
+const NAMED: Record<string, string> = {
+	"\r": "⏎",
+	"\n": "⏎",
+	"\t": "⇥",
+	"\x7f": "⌫",
+	"\b": "⌫",
+	[ESC]: "⎋",
+};
+const FINAL: Record<string, string> = {
+	A: "↑",
+	B: "↓",
+	C: "→",
+	D: "←",
+	H: "↖",
+	F: "↘",
+	Z: "⇤",
+};
+const TOKEN = new RegExp(
+	`${ESC}\\[20[01]~|${ESC}(?:\\[|O)[\\d;:]*[A-Za-z~]|[\\s\\S]`,
+	"gu",
+);
+
+function nameKey(token: string): string {
+	if (token === PASTE_START || token === PASTE_END) return "";
+	if (NAMED[token]) return NAMED[token];
+	if (token.length > 1 && token.startsWith(ESC)) {
+		const code = /^\[(\d+)(?:;(\d+))?u$/.exec(token.slice(1));
+		if (!code) return FINAL[token.at(-1) ?? ""] ?? "•";
+		const point = Number(code[1]);
+		if (point > 0x10ffff) return "•";
+		const key = String.fromCodePoint(point);
+		const ctrl = ((Number(code[2] ?? 1) - 1) & 4) !== 0;
+		return `${ctrl ? "⌃" : ""}${NAMED[key] ?? key.toUpperCase()}`;
+	}
+	const point = token.codePointAt(0) ?? 0;
+	return point < 32 ? `⌃${String.fromCharCode(point + 64)}` : token;
+}
+
+const SHOWN_KEYS = 40;
+
+/** The keys as the user would name them, newest last. */
+export function describeKeys({
+	data,
+	secret,
+}: Pick<TypedKeys, "data" | "secret">): string {
+	const names = (data.match(TOKEN) ?? []).map(nameKey).filter(Boolean);
+	const shown = names.slice(-SHOWN_KEYS);
+	return `${names.length > shown.length ? "…" : ""}${
+		secret
+			? shown.map((name) => (name === "⏎" ? name : "•")).join("")
+			: shown.join("")
+	}`;
+}

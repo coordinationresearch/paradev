@@ -8,6 +8,8 @@ import { env } from "renderer/env.renderer";
 import { useDebouncedValue } from "renderer/hooks/useDebouncedValue";
 import { usePagePolicy } from "renderer/lib/clickPolicy";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { fleetPageClient } from "renderer/routes/_authenticated/_dashboard/fleet/utils/fleetPageClient";
+import type { PrivatePageListClient } from "renderer/routes/_authenticated/_dashboard/fleet/utils/privatePageList";
 import { usePagesList } from "renderer/routes/_authenticated/_dashboard/hooks/usePagesList";
 import { useStore } from "zustand";
 import { NewPageComposer } from "../../../../components/NewPageComposer";
@@ -23,9 +25,12 @@ import type {
 	PaneViewerData,
 } from "../../../../types";
 import { openBesidePane } from "../../../../utils/openBesidePane";
+import { openFleetPagePaneInStore } from "../../../../utils/openFleetPagePaneInStore";
 import { openPagePaneInStore } from "../../../../utils/openPagePaneInStore";
 import { pagesListPageUiId } from "../../utils/pagesListPageUiId";
 import { PagePane } from "../PagePane";
+import { PrivatePagesSection } from "./components/PrivatePagesSection";
+import { usePrivatePageList } from "./hooks/usePrivatePageList";
 
 const WORKSPACE_PAGE_LIMIT = 200;
 
@@ -36,6 +41,8 @@ interface PagesListPaneProps {
 	workspaceId: string;
 	onCreateNewAgentSession: CreateNewAgentSession;
 	onFocusAgentTerminal: (terminalId: string) => void;
+	/** Fleet: the private pages on this Mac. */
+	privateClient?: PrivatePageListClient;
 }
 
 export function PagesListPane({
@@ -43,6 +50,7 @@ export function PagesListPane({
 	workspaceId,
 	onCreateNewAgentSession,
 	onFocusAgentTerminal,
+	privateClient = fleetPageClient,
 }: PagesListPaneProps) {
 	const { t } = useLingui();
 	const { store, actions } = context;
@@ -53,6 +61,7 @@ export function PagesListPane({
 	const rightPane = useRightPaneLinkTarget();
 	const [search, setSearch] = useState("");
 	const [composing, setComposing] = useState(false);
+	const privatePages = usePrivatePageList(privateClient, workspaceId);
 	const debouncedSearch = useDebouncedValue(search.trim(), 200) || undefined;
 
 	const workspacePages = usePagesList(
@@ -112,6 +121,15 @@ export function PagesListPane({
 		},
 		[pagePolicy, rightPane, store, paneId, actions],
 	);
+
+	const handleOpenPrivate = (page: string, event: MouseEvent) => {
+		const isRight = pagePolicy.getAction(event) === "rightPane";
+		if (isRight && rightPane) rightPane.reveal();
+		openFleetPagePaneInStore(
+			isRight && rightPane ? rightPane.store : store,
+			page,
+		);
+	};
 
 	const cards = (pages: PagesListItem[]) => (
 		<div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2 px-1">
@@ -180,7 +198,11 @@ export function PagesListPane({
 					<Input
 						value={search}
 						onChange={(event) => setSearch(event.target.value)}
-						placeholder={t({ message: "Search pages" })}
+						placeholder={
+							privatePages.pages
+								? t({ message: "Search Paradev pages" })
+								: t({ message: "Search pages" })
+						}
 						className="h-8 w-full pl-7 text-xs"
 					/>
 				</div>
@@ -202,6 +224,15 @@ export function PagesListPane({
 					}}
 					className="min-h-0 flex-1 overflow-y-auto px-1 pb-2"
 				>
+					{privatePages.pages && (
+						<PrivatePagesSection
+							key={workspaceId}
+							pages={privatePages.pages}
+							failed={privatePages.failed}
+							onRetry={privatePages.retry}
+							onOpen={handleOpenPrivate}
+						/>
+					)}
 					<section className="py-1">
 						<div className="flex h-7 items-center justify-between pr-1 pl-2 text-[11px] font-medium text-muted-foreground">
 							<Trans>This workspace</Trans>

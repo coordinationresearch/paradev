@@ -42,6 +42,52 @@ describe("nextKeptTabs", () => {
 		expect(ids(show(["a", "b", "c", "a"]))).toEqual(["a", "b", "c"]);
 	});
 
+	describe("preloaded tabs", () => {
+		const next = (
+			previous: readonly KeptTabEntry[],
+			activeTabId: string,
+			preloadTabIds: string[],
+			isKeepable: (tabId: string) => boolean = all,
+		) =>
+			nextKeptTabs({
+				previous,
+				activeTabId,
+				isKeepable,
+				maxHidden: 2,
+				preloadTabIds,
+			});
+
+		test("take the hidden slots nothing shown has, in order", () => {
+			const kept = next([], "a", ["b", "c", "d"]);
+			expect(ids(kept)).toEqual(["a", "b", "c"]);
+			expect(next(kept, "a", ["b", "c", "d"])).toBe(kept);
+		});
+
+		test("give way to shown tabs and never evict one", () => {
+			const shown = show(["a", "b", "c"]);
+			expect(ids(next(shown, "c", ["d"]))).toEqual(["a", "b", "c"]);
+			const kept = next(show(["a", "b"]), "b", ["d"]);
+			expect(ids(kept)).toEqual(["a", "b", "d"]);
+			expect(ids(next(kept, "c", ["d"]))).toEqual(["a", "b", "c"]);
+		});
+
+		test("stay mounted when shown, and count as shown from then on", () => {
+			const kept = next([], "a", ["b", "c"]);
+			const opened = next(kept, "b", ["b", "c"]);
+			expect(ids(opened)).toEqual(["a", "b", "c"]);
+			expect(ids(next(opened, "d", []))).toEqual(["a", "b", "d"]);
+		});
+
+		test("follow the list: a newer one replaces the last, a closed one goes", () => {
+			const kept = next([], "a", ["b", "c"]);
+			expect(ids(next(kept, "a", ["d", "b", "c"]))).toEqual(["a", "b", "d"]);
+			expect(ids(next(kept, "a", ["b", "c"], (id) => id !== "b"))).toEqual([
+				"a",
+				"c",
+			]);
+		});
+	});
+
 	test("drops tabs that were closed or can no longer be kept", () => {
 		const kept = show(["a", "b", "c"]);
 		const next = nextKeptTabs({

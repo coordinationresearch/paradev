@@ -22,6 +22,9 @@ import { RoundedClip } from "renderer/routes/_authenticated/_dashboard/component
 import { StateScreenShell } from "renderer/routes/_authenticated/_dashboard/components/StateScreenShell";
 import { WindowChrome } from "renderer/routes/_authenticated/_dashboard/components/WindowChrome";
 import { WindowControlsInset } from "renderer/routes/_authenticated/_dashboard/components/WindowControlsInset";
+import { FleetActionPill } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetActionPill";
+import { useFleetFrontTab } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetFrontTab";
+import { FLEET_CENTER_CLASS } from "renderer/routes/_authenticated/_dashboard/fleet/utils/flatShell";
 import {
 	titleBarTabBarProps,
 	useTitleBarMainSlot,
@@ -32,7 +35,6 @@ import {
 } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
 import { useRightPaneAreaEnabled } from "renderer/stores/right-pane-area";
-import { useWorkspaceSidebarStore } from "renderer/stores/workspace-sidebar-state";
 import { useStore } from "zustand";
 import { useWorkspace } from "../providers/WorkspaceProvider";
 import { AddTabMenu } from "./components/AddTabMenu";
@@ -64,6 +66,7 @@ import {
 	WorkspaceSplitLayout,
 } from "./components/WorkspaceSplitLayout";
 import { WorkspaceToolbar } from "./components/WorkspaceToolbar";
+import { WorkspaceWaitingState } from "./components/WorkspaceWaitingState";
 import { useAgentSessionLauncher } from "./hooks/useAgentSessionLauncher";
 import { useCloseRightPaneAreaWhenEmpty } from "./hooks/useCloseRightPaneAreaWhenEmpty";
 import { useConsumeAutomationRunLink } from "./hooks/useConsumeAutomationRunLink";
@@ -224,9 +227,6 @@ function WorkspaceContent() {
 	const titleBarMainSlot = useTitleBarMainSlot();
 	const isParadevShell = useParadevShell();
 	useBareContentCard();
-	const isWorkspaceSidebarCollapsed = useWorkspaceSidebarStore((s) =>
-		s.isCollapsed(),
-	);
 	const consumeSearch = useCallback<ConsumeSearch>(
 		(keys) => {
 			void navigate({
@@ -360,11 +360,18 @@ function WorkspaceContent() {
 		consumeSearch,
 	});
 	useCreatePendingMigratedTerminals({ workspaceId, isLayoutReady });
+	const { sessionsListed } = useReconcileAgentTabs({
+		store,
+		linkedStores: linkedPaneStores,
+		workspaceId,
+		isLayoutReady: isLayoutReady && isRightLayoutReady,
+	});
 	const { canShowEmptyLayout } = useHostPendingCloudLaunch({
 		workspaceId,
 		store,
 		linkedStores: linkedPaneStores,
 		isLayoutReady: isLayoutReady && isRightLayoutReady,
+		sessionsListed,
 	});
 	useRunWorkspaceCreationPresets({
 		workspaceId,
@@ -372,9 +379,9 @@ function WorkspaceContent() {
 		executePreset,
 		resolvePresetCommands,
 	});
-	useReconcileAgentTabs({
+	useFleetFrontTab({
 		store,
-		linkedStores: linkedPaneStores,
+		rightStore,
 		workspaceId,
 		isLayoutReady: isLayoutReady && isRightLayoutReady,
 	});
@@ -717,9 +724,6 @@ function WorkspaceContent() {
 						onResizingChange={onSidebarResizeDragging}
 						hold={browserPaneHold}
 						keepMounted={isRightPaneAreaEnabled}
-						sidePanelClassName={
-							isParadevShell ? "border-l-0 pl-1.5" : undefined
-						}
 						side={
 							isRightPaneAreaEnabled ? (
 								<>
@@ -745,18 +749,14 @@ function WorkspaceContent() {
 						<div
 							className={cn(
 								"relative flex min-h-0 min-w-0 flex-1",
-								isParadevShell &&
-									"rounded-r-[10px] border border-border bg-background",
-								isParadevShell &&
-									isWorkspaceSidebarCollapsed &&
-									"rounded-l-[10px]",
+								isParadevShell && FLEET_CENTER_CLASS,
 							)}
 							data-workspace-id={workspaceId}
 							data-pane-area="center"
 						>
 							<RoundedClip
-								squareLeft={isParadevShell && !isWorkspaceSidebarCollapsed}
-								radiusClassName={isParadevShell ? "rounded-[9px]" : ""}
+								squareLeft={false}
+								radiusClassName=""
 								className="flex-col"
 							>
 								{rightPaneMode !== "expanded" && <HostConnectionPill />}
@@ -822,6 +822,7 @@ function WorkspaceContent() {
 													isRightPaneAreaEnabled && "pr-1",
 												)}
 											>
+												<FleetActionPill workspaceId={workspaceId} />
 												<CloudWorkspaceTabBarControls
 													workspaceId={workspaceId}
 												/>
@@ -865,8 +866,7 @@ function WorkspaceContent() {
 													onOpenTerminal={addTerminalTab}
 												/>
 											) : (
-												// Not null: Workspace shows "No tabs open" for null.
-												<div aria-hidden />
+												<WorkspaceWaitingState />
 											)
 										}
 										onBeforeCloseTab={onBeforeCloseTab}

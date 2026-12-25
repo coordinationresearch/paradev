@@ -78,6 +78,12 @@ msgstr "「{name}」を再開しました"
 msgid "\"{name}\" was moved or deleted. Attach it again."
 msgstr "「{name}」は移動または削除されました。もう一度添付してください。"
 
+msgid "“{typed}” waits"
+msgstr "「{typed}」は送信待ち"
+
+msgid "“{typed}” waits, the rest was not kept"
+msgstr "「{typed}」は送信待ち（残りは保存されていません）"
+
 msgid "({aliveCount} running)"
 msgstr "({aliveCount}件実行中)"
 
@@ -1177,6 +1183,9 @@ msgstr "{hidden, plural, one {#件の返信を表示} other {#件の返信を表
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, other {他 # 件の返信を表示}}"
 
+msgid "{hidden} more not shown"
+msgstr "ほか {hidden} 件は非表示"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {さらに#件のファイルを表示} other {さらに#件のファイルを表示}}"
 
@@ -1188,6 +1197,12 @@ msgstr "他 {hiddenLabel} 件。入力してリストを絞り込みます。"
 
 msgid "{hostName} is offline"
 msgstr "{hostName}はオフラインです"
+
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} はオフラインです。オンラインに戻ると、このエージェントが表示されます。"
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "エージェントをここに表示するには、{hostName} のアップデートが必要です。"
 
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText}で隠す"
@@ -4498,6 +4513,9 @@ msgstr "採用"
 msgid "Carousel"
 msgstr "Carousel"
 
+msgid "catching up"
+msgstr "更新中"
+
 msgid "Category"
 msgstr "カテゴリ"
 
@@ -5621,6 +5639,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "組み合わせ可能なフォームレイアウト — react-hook-form用の@superset/ui/formと合わせて使います"
 
+msgid "Computer"
+msgstr "コンピュータ"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Conductor のチャット履歴。Conductor の Settings → Account からエクスポートしてください"
 
@@ -6135,6 +6156,12 @@ msgstr "対戦リンクをコピー"
 msgid "Copy file name"
 msgstr "ファイル名をコピー"
 
+msgid "Copy from {age}"
+msgstr "コピー: {age}"
+
+msgid "Copy from under a minute ago"
+msgstr "コピー: 1分以内"
+
 msgid "Copy ID"
 msgstr "IDをコピー"
 
@@ -6648,6 +6675,9 @@ msgstr "トリガーを変更できませんでした"
 
 msgid "Couldn't check"
 msgstr "確認できませんでした"
+
+msgid "Couldn't check for a newer version"
+msgstr "新しいバージョンを確認できませんでした"
 
 msgid "Couldn't check the move"
 msgstr "移動を確認できませんでした"
@@ -8097,6 +8127,10 @@ msgstr "エージェントの設定で無効"
 msgid "Disabled toggle"
 msgstr "無効なトグル"
 
+msgid "Discard"
+msgstr "破棄"
+
+msgctxt "keys typed in a terminal"
 msgid "Discard"
 msgstr "破棄"
 
@@ -9751,6 +9785,9 @@ msgstr "グループを絞り込むか名前を入力"
 msgid "Filter pages"
 msgstr "ページを絞り込む"
 
+msgid "Filter private pages on this Mac"
+msgstr "このMacのプライベートページを絞り込む"
+
 msgid "Filter projects"
 msgstr "プロジェクトを絞り込み"
 
@@ -10448,11 +10485,20 @@ msgstr "ホームへ"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "初回セットアップの手順をもう一度行います。プロジェクトと設定はそのまま残ります。"
 
+msgid "Go to {name}"
+msgstr "{name} へ移動"
+
 msgid "Go to Archived"
 msgstr "アーカイブ済みへ移動"
 
 msgid "Go to home"
 msgstr "ホームへ"
+
+msgid "Go to its chat"
+msgstr "チャットへ移動"
+
+msgid "Go to its workspace"
+msgstr "ワークスペースへ移動"
 
 msgid "Go to next page"
 msgstr "次のページへ"
@@ -11927,6 +11973,9 @@ msgstr "エージェントの最終アクティビティ {0}"
 msgid "Last agent message"
 msgstr "最後のエージェントメッセージ"
 
+msgid "Last checked {ago}"
+msgstr "最終確認: {ago}"
+
 msgid "Last day of each month"
 msgstr "毎月末日"
 
@@ -12901,6 +12950,9 @@ msgstr "最大限の推論"
 msgid "Maximum size is 256 KB."
 msgstr "最大サイズは256 KBです。"
 
+msgid "May not have arrived: “{keys}”"
+msgstr "届いていない可能性があります: 「{keys}」"
+
 msgid "MCP"
 msgstr "MCP"
 
@@ -13846,6 +13898,9 @@ msgstr "エージェントはまだありません"
 msgid "No agents yet."
 msgstr "エージェントはまだありません。"
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "エージェントはまだありません。ここで開始したエージェントと、それらがほかの Mac で開始したエージェントがこのリストに表示されます。"
+
 msgid "No API keys yet."
 msgstr "APIキーはまだありません。"
 
@@ -14177,6 +14232,10 @@ msgstr "ここで利用できるモバイルシミュレーターがありませ
 
 msgid "No name on file"
 msgstr "登録された名前はありません"
+
+msgctxt "agent status"
+msgid "No news"
+msgstr "応答なし"
 
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "まだ誰もエージェントアカウントを追加しておらず、エージェントの呼び出しもありません。"
@@ -14630,6 +14689,9 @@ msgstr "自分がレビューしていない"
 msgid "Not sent"
 msgstr "未送信"
 
+msgid "Not sent, the screen may have changed: “{keys}”"
+msgstr "画面が変わった可能性があるため未送信: 「{keys}」"
+
 msgid "not set up"
 msgstr "未セットアップ"
 
@@ -14800,6 +14862,10 @@ msgstr "公式クォータ · 5分ごとに更新"
 msgid "offline"
 msgstr "オフライン"
 
+msgid "Offline"
+msgstr "オフライン"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "オフライン"
 
@@ -16411,6 +16477,9 @@ msgstr "サウンドを選ぶか、独自の音声を追加してください。
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "テーマを選ぶか、システムの外観に従います。<0>マーケットプレイス<1/></0>や<2>ドキュメント<3/></2>をご覧ください。"
 
+msgid "Pick an agent to read along or reply."
+msgstr "エージェントを選択すると、内容を読んだり返信したりできます。"
+
 msgid "Pick an environment"
 msgstr "環境を選択"
 
@@ -16846,6 +16915,15 @@ msgstr "プライバシーポリシー"
 msgid "Private"
 msgstr "プライベート"
 
+msgid "Private page"
+msgstr "プライベートページ"
+
+msgid "Private pages"
+msgstr "プライベートページ"
+
+msgid "Private pages are off on this Mac"
+msgstr "このMacではプライベートページがオフになっています"
+
 msgid "Private. It reads this only in your chat with it."
 msgstr "非公開。あなたとのチャットでのみ読み込まれます。"
 
@@ -17209,6 +17287,9 @@ msgstr "待機中 · {position}"
 msgid "Queued messages"
 msgstr "キュー内のメッセージ"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "このMacで待機中です。バージョン番号はまだありません"
+
 msgid "Queued to Merge"
 msgstr "マージ待ちのキューに追加"
 
@@ -17517,6 +17598,10 @@ msgstr "ワークスペースのアクティビティを読み取り中"
 
 msgid "Reading your local usage…"
 msgstr "ローカルの使用量を読み取り中…"
+
+msgctxt "agent status"
+msgid "Ready"
+msgstr "準備完了"
 
 msgid "Ready for review"
 msgstr "レビュー可能"
@@ -19314,6 +19399,9 @@ msgstr "モデルを検索"
 msgid "Search pages"
 msgstr "ページを検索"
 
+msgid "Search Paradev pages"
+msgstr "Paradevのページを検索"
+
 msgid "Search people..."
 msgstr "ユーザーを検索..."
 
@@ -19681,6 +19769,10 @@ msgstr "選択範囲の操作"
 msgid "Self-hosted"
 msgstr "セルフホスト"
 
+msgid "Send"
+msgstr "送信"
+
+msgctxt "keys typed in a terminal"
 msgid "Send"
 msgstr "送信"
 
@@ -20130,6 +20222,9 @@ msgstr "表示"
 #. placeholder {0}: formatNumber(moreCount)
 msgid "Show {0} more"
 msgstr "さらに {0} 件を表示"
+
+msgid "Show {hidden} more"
+msgstr "さらに {hidden} 件を表示"
 
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "アプリ終了時に確認ダイアログを表示"
@@ -21106,6 +21201,10 @@ msgstr "着手しました"
 msgid "starting"
 msgstr "起動中"
 
+msgid "Starting"
+msgstr "起動中"
+
+msgctxt "agent status"
 msgid "Starting"
 msgstr "起動中"
 
@@ -22562,11 +22661,17 @@ msgstr "このエージェントはクラウドワークスペースで実行で
 msgid "This agent doesn't let you message its subagents."
 msgstr "このエージェントでは、サブエージェントにメッセージを送れません。"
 
+msgid "This agent has finished."
+msgstr "このエージェントは終了しました。"
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "選択したデバイスにこのエージェントは存在しません(エージェントがリセットされた可能性があります)。新しいエージェントを選ぶまで実行は失敗します。"
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "このエージェントは Paradev に保存されたチャットのみ表示します。"
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "このエージェントはチャットで実行中です。チャットで内容を読んで返信してください。"
 
 msgid "This also:"
 msgstr "さらに次の処理も行われます:"
@@ -22772,6 +22877,9 @@ msgstr "このマシン"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "このマシンサイズは組織で利用できません。別のサイズを選んでください"
 
+msgid "This may not be the newest version"
+msgstr "最新バージョンではない可能性があります"
+
 msgid "This message is too long"
 msgstr "このメッセージは長すぎます"
 
@@ -22819,6 +22927,9 @@ msgstr "このページは別の組織にあります"
 
 msgid "This page isn't here"
 msgstr "このページはありません"
+
+msgid "This page isn't on this Mac yet"
+msgstr "このページはまだこのMacにありません"
 
 msgid "This page no longer exists"
 msgstr "このページは存在しません"
@@ -22936,6 +23047,12 @@ msgstr "このサブエージェントは停止しました"
 
 msgid "This subscription is already linked to another organization."
 msgstr "このサブスクリプションはすでに別の組織にリンクされています。"
+
+msgid "this terminal ended"
+msgstr "このターミナルは終了しました"
+
+msgid "This terminal ended."
+msgstr "このターミナルは終了しました。"
 
 msgid "This terminal has no output to hand over yet."
 msgstr "このターミナルには引き継げる出力がまだありません。"
@@ -24379,6 +24496,12 @@ msgstr "{0}と{1}を待っています…"
 msgid "Waiting for {account}"
 msgstr "{account} を待機中"
 
+msgid "waiting for {hostName}"
+msgstr "{hostName} を待機中"
+
+msgid "Waiting for {hostName}…"
+msgstr "{hostName} を待機中…"
+
 msgid "Waiting for {name}…"
 msgstr "{name} を待っています…"
 
@@ -24403,6 +24526,12 @@ msgstr "GitHub を待っています…"
 
 msgid "Waiting for it to connect…"
 msgstr "接続を待っています…"
+
+msgid "waiting for its Mac"
+msgstr "接続先の Mac を待機中"
+
+msgid "Waiting for its Mac…"
+msgstr "接続先の Mac を待機中…"
 
 msgid "Waiting for Review"
 msgstr "レビューを待機中"

@@ -15,6 +15,9 @@ import type { HotkeyId } from "../registry";
  * reload, …) keep their existing handling instead of being replayed here.
  */
 export const FORWARDED_HOTKEYS: ReadonlySet<HotkeyId> = new Set<HotkeyId>([
+	"FLEET_URGENT",
+	"FLEET_HIGH",
+	"FLEET_PINNED",
 	"ZOOM_IN",
 	"ZOOM_OUT",
 	"ZOOM_RESET",

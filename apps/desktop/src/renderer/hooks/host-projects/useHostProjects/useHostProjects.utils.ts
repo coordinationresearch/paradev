@@ -173,19 +173,24 @@ function snapshotKey(organizationId: string, machineId: string): string {
 	return `${SNAPSHOT_KEY_PREFIX}:${organizationId}:${machineId}`;
 }
 
+// Fleet: one in-memory copy per host. Every useHostProjects caller (about 40
+// in a full window) read its own copy from IndexedDB and kept it in state, so
+// each project's icon data-URI was held about 100 times (1 GB of heap).
+const snapshotMemory = new Map<string, Promise<HostProjectRow[] | undefined>>();
+
 /** Last-seen per-host snapshots in IndexedDB (remote hosts only, like workspaces). */
-export async function loadHostProjectsSnapshot(
+export function loadHostProjectsSnapshot(
 	organizationId: string,
 	machineId: string,
 ): Promise<HostProjectRow[] | undefined> {
-	if (!organizationId) return undefined;
-	try {
-		return await idbGet<HostProjectRow[]>(
-			snapshotKey(organizationId, machineId),
-		);
-	} catch {
-		return undefined;
+	if (!organizationId) return Promise.resolve(undefined);
+	const key = snapshotKey(organizationId, machineId);
+	let rows = snapshotMemory.get(key);
+	if (!rows) {
+		rows = idbGet<HostProjectRow[]>(key).catch(() => undefined);
+		snapshotMemory.set(key, rows);
 	}
+	return rows;
 }
 
 export function saveHostProjectsSnapshot(
@@ -194,6 +199,10 @@ export function saveHostProjectsSnapshot(
 	rows: HostProjectRow[],
 ): void {
 	if (!organizationId) return;
+	snapshotMemory.set(
+		snapshotKey(organizationId, machineId),
+		Promise.resolve(rows),
+	);
 	void idbSet(snapshotKey(organizationId, machineId), rows).catch(() => {});
 }
 
@@ -202,6 +211,7 @@ export function clearHostProjectsSnapshot(
 	machineId: string,
 ): void {
 	if (!organizationId) return;
+	snapshotMemory.delete(snapshotKey(organizationId, machineId));
 	void idbDel(snapshotKey(organizationId, machineId)).catch(() => {});
 }
 
@@ -345,4 +355,32 @@ export function mergeHostProjects({
 	}
 
 	return Array.from(byKey.values());
+}
+
+// Fleet: what HostProjectsProvider shares (UseHostProjectsResult's shape).
+interface SharedHostProjects {
+	hostResults: HostProjectRowsResult[];
+	isReady: boolean;
+}
+
+/** Same per-host rows and readiness: `projects` is derived from those alone. */
+export function sameHostProjects(
+	a: SharedHostProjects,
+	b: SharedHostProjects,
+): boolean {
+	if (a === b) return true;
+	if (a.isReady !== b.isReady) return false;
+	if (a.hostResults.length !== b.hostResults.length) return false;
+	return a.hostResults.every((left, index) => {
+		const right = b.hostResults[index];
+		return (
+			right !== undefined &&
+			left.rows === right.rows &&
+			left.reachable === right.reachable &&
+			left.target.machineId === right.target.machineId &&
+			left.target.organizationId === right.target.organizationId &&
+			left.target.hostUrl === right.target.hostUrl &&
+			left.target.isLocal === right.target.isLocal
+		);
+	});
 }

@@ -61,6 +61,12 @@ const { useDashboardSidebarShortcuts } = await import(
 const { useDeletingWorkspacesStore } = await import(
 	"renderer/routes/_authenticated/_dashboard/stores/deletingWorkspacesStore"
 );
+const { useRowPlacesStore } = await import(
+	"renderer/routes/_authenticated/_dashboard/fleet/utils/rowPlaces"
+);
+const { useSidebarLaneOrderStore } = await import(
+	"renderer/stores/sidebar-lane-order"
+);
 const { useSidebarSectionsCollapseStore } = await import(
 	"renderer/stores/sidebar-sections-collapse"
 );
@@ -133,6 +139,15 @@ beforeEach(() => {
 	expandProject.mockClear();
 	expandSection.mockClear();
 	useDeletingWorkspacesStore.setState({ deletingIds: new Set() });
+	useRowPlacesStore.setState({
+		copies: { priority: [], recent: [], queue: [] },
+		openId: null,
+		places: [],
+		isStep: false,
+	});
+	useSidebarLaneOrderStore.setState({
+		order: ["pinned", "workspaces", "sessions"],
+	});
 	useSidebarSectionsCollapseStore.setState({
 		collapsed: {
 			channels: false,
@@ -328,4 +343,68 @@ test.each([
 	await flushNavigationEffects();
 	expect(expandProject).not.toHaveBeenCalled();
 	expect(expandSection).not.toHaveBeenCalled();
+});
+
+test.each([
+	["NEXT_WORKSPACE", "pinned-project", "session"],
+	["PREV_WORKSPACE", "session", "pinned-project"],
+	["NEXT_WORKSPACE", "project-workspace", "session"],
+])("%s from %s passes over rows off screen and expands nothing", async (key, from, to) => {
+	currentWorkspaceId = from;
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], {
+			pinnedWorkspaces,
+			shownIds: new Set(["pinned-project", "session"]),
+		}),
+	);
+	press(key);
+	expectTarget(to);
+	await flushNavigationEffects();
+	expect(expandProject).not.toHaveBeenCalled();
+	expect(expandSection).not.toHaveBeenCalled();
+});
+
+const QUEUE = ["session", "pinned-session", "project-workspace"];
+
+test.each([
+	["NEXT_WORKSPACE", "session", "pinned-session"],
+	["NEXT_WORKSPACE", "pinned-session", "project-workspace"],
+	["PREV_WORKSPACE", "project-workspace", "pinned-session"],
+	["PREV_WORKSPACE", "pinned-session", "session"],
+])("%s from %s in Queue goes to Queue's %s", (key, from, to) => {
+	currentWorkspaceId = from;
+	useRowPlacesStore.getState().setCopies("queue", QUEUE);
+	useRowPlacesStore.getState().enter("queue", from);
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], { pinnedWorkspaces }),
+	);
+	press(key);
+	expectTarget(to);
+	expect(useRowPlacesStore.getState().places[0]).toMatchObject({
+		section: "queue",
+		id: to,
+	});
+});
+
+test("a session clicked in its project steps on from there, not from Queue", () => {
+	currentWorkspaceId = "project-workspace";
+	useRowPlacesStore.getState().setCopies("queue", QUEUE);
+	useRowPlacesStore.getState().enter("lanes", "project-workspace");
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], { pinnedWorkspaces }),
+	);
+	press("NEXT_WORKSPACE");
+	expectTarget("session");
+});
+
+test("steps through the lanes in the order the user dragged them to", () => {
+	currentWorkspaceId = "session";
+	useSidebarLaneOrderStore.setState({
+		order: ["sessions", "pinned", "workspaces"],
+	});
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], { pinnedWorkspaces }),
+	);
+	press("NEXT_WORKSPACE");
+	expectTarget("pinned-project");
 });

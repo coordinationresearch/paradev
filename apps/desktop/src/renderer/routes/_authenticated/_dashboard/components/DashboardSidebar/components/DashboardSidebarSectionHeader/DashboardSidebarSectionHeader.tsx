@@ -21,6 +21,8 @@ type DashboardSidebarSectionHeaderProps =
 		labelHidden?: boolean;
 		/** Right-aligned actions; they must stopPropagation on click/keydown so they don't toggle the collapse. */
 		children?: ReactNode;
+		/** Fleet: takes the place of the label and chevron, given the row's own chevron. */
+		fleetLabel?: (chevron: ReactNode) => ReactNode;
 		className?: string;
 		headerRef?: Ref<HTMLDivElement>;
 	};
@@ -39,6 +41,7 @@ export function DashboardSidebarSectionHeader({
 	onToggle,
 	labelHidden = false,
 	children,
+	fleetLabel,
 	className,
 	headerRef,
 }: DashboardSidebarSectionHeaderProps) {
@@ -67,9 +70,11 @@ export function DashboardSidebarSectionHeader({
 			ref={headerRef}
 			role="button"
 			tabIndex={0}
+			data-fleet-section={section}
 			// The visible label is the accessible name; keep it when the label is
 			// hidden so the toggle is never an unnamed button.
 			aria-label={label}
+			aria-expanded={!isCollapsed}
 			{...laneDragListeners}
 			onClick={toggle}
 			onKeyDown={(event) => {
@@ -83,7 +88,19 @@ export function DashboardSidebarSectionHeader({
 				className,
 			)}
 		>
-			{!labelHidden && (
+			{fleetLabel && (
+				<div className="flex min-w-0 flex-1" {...blockedDragProps}>
+					{fleetLabel(
+						<HiChevronRight
+							className={cn(
+								"hidden size-4 text-muted-foreground transition-transform group-hover:block group-focus-visible:block",
+								!isCollapsed && "rotate-90",
+							)}
+						/>,
+					)}
+				</div>
+			)}
+			{!labelHidden && !fleetLabel && (
 				<>
 					<span className="min-w-0 truncate text-left" {...blockedDragProps}>
 						{label}

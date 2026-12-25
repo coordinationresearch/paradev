@@ -40,7 +40,7 @@ function BareScreen() {
 }
 
 describe("ContentCard", () => {
-	test("rounds its clip around a screen that draws no cards", () => {
+	test("draws no rounded clip: Fleet's shell is flat", () => {
 		const { getByTestId } = render(
 			<TitleBarSlotsProvider>
 				<ContentCard joinsSidebar={false}>
@@ -49,7 +49,7 @@ describe("ContentCard", () => {
 			</TitleBarSlotsProvider>,
 		);
 
-		expect(roundedClipsAround(getByTestId("screen"))).toBe(1);
+		expect(roundedClipsAround(getByTestId("screen"))).toBe(0);
 	});
 
 	test("does not nest a rounded clip around a bare screen's own rounded card", () => {

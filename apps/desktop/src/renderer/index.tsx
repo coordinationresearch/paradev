@@ -1,3 +1,6 @@
+// Fleet: first, so every later import gets the wrapped fetch and WebSocket.
+import { directRoutes } from "./lib/direct-macs/install";
+
 import "./globals.css";
 import "./styles/bundled-fonts";
 import { initSentry } from "./lib/sentry";
@@ -14,12 +17,15 @@ import {
 	markBootMounted,
 	reportBootError,
 } from "./lib/boot-errors";
+import { moveTerminals } from "./lib/direct-macs/move-terminals";
 import { trackOpenOverlays } from "./lib/overlayOpenClass";
 import { parseDeepLinkPath } from "./lib/parseDeepLinkPath";
 import { sweepDeadPersistedKeys } from "./lib/persisted-keys";
 import { persistentHistory } from "./lib/persistent-hash-history";
 import { posthog } from "./lib/posthog";
-import { pruneExpiredTerminalState } from "./lib/terminal/terminal-buffer-gc";
+import { followMain, savedCopies } from "./lib/terminal/saved-copies-files";
+import { scheduleSavedCopies } from "./lib/terminal/saved-copies-schedule";
+import { terminalRuntimeRegistry } from "./lib/terminal/terminal-runtime-registry";
 import { electronQueryClient } from "./providers/ElectronTRPCProvider";
 import { NotFound } from "./routes/not-found";
 import { routeTree } from "./routeTree.gen";
@@ -27,12 +33,16 @@ import { routeTree } from "./routeTree.gen";
 const rootElement = document.querySelector("app");
 initBootErrorHandling(rootElement);
 
-// Before any terminal mounts: unbounded persisted scrollback wedged the
-// renderer once it grew to hundreds of orphaned buffers (23.7 MB observed).
-pruneExpiredTerminalState();
 // Keys from removed features otherwise live on user profiles forever.
 sweepDeadPersistedKeys();
 trackOpenOverlays();
+// Fleet: open terminals follow their Mac's direct link up and down.
+moveTerminals(directRoutes, terminalRuntimeRegistry);
+// Fleet: what each terminal shows is kept for the next time it opens.
+scheduleSavedCopies(() => terminalRuntimeRegistry.unsavedTerminals(), {
+	onQuit: followMain,
+	writeNow: () => savedCopies.writePendingNow(),
+});
 
 const router = createRouter({
 	routeTree,

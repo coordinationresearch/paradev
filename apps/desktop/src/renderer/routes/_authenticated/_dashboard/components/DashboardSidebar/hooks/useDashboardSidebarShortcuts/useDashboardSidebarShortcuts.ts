@@ -1,11 +1,15 @@
 import { useRouter } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useHotkey } from "renderer/hotkeys";
 import { reportRendererError } from "renderer/lib/report-renderer-error";
+import { sectionInView } from "renderer/routes/_authenticated/_dashboard/fleet/utils/activeRowScroll";
+import { useRowPlacesStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/rowPlaces";
+import { pickRowStep } from "renderer/routes/_authenticated/_dashboard/fleet/utils/rowStep";
 import { useDeletingWorkspacesStore } from "renderer/routes/_authenticated/_dashboard/stores/deletingWorkspacesStore";
 import { navigateToWorkspaceAndThen } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
 import { useDashboardSidebarState } from "renderer/routes/_authenticated/hooks/useDashboardSidebarState";
+import { useSidebarLaneOrderStore } from "renderer/stores/sidebar-lane-order";
 import { useSidebarSectionsCollapseStore } from "renderer/stores/sidebar-sections-collapse";
 import type {
 	DashboardSidebarProject,
@@ -21,6 +25,11 @@ interface WorkspaceLocation {
 }
 
 const MAX_SHORTCUT_COUNT = 9;
+
+const stepFailed = (workspaceId: string) => (error: unknown) => {
+	useRowPlacesStore.getState().failed(workspaceId);
+	reportRendererError(error);
+};
 
 function haveSameIds(left: string[], right: string[]): boolean {
 	return (
@@ -63,6 +72,11 @@ interface UseDashboardSidebarShortcutsOptions {
 	 * only rewrite the persisted collapse state behind the user's back.
 	 */
 	revealCollapsed?: boolean;
+	/**
+	 * Fleet: the rows on screen. When given, Previous and Next Workspace pass
+	 * over every other row and expand nothing.
+	 */
+	shownIds?: ReadonlySet<string>;
 }
 
 export function useDashboardSidebarShortcuts(
@@ -72,6 +86,7 @@ export function useDashboardSidebarShortcuts(
 	{
 		revealCollapsed = true,
 		pinnedWorkspaces = [],
+		shownIds,
 	}: UseDashboardSidebarShortcutsOptions = {},
 ) {
 	const router = useRouter();
@@ -91,13 +106,19 @@ export function useDashboardSidebarShortcuts(
 	);
 	const workspaceShortcutLabels =
 		useStableWorkspaceShortcutLabels(flattenedWorkspaces);
-	const navigationWorkspaces = useMemo(
-		() => [
-			...pinnedWorkspaces.filter((workspace) => !deletingIds.has(workspace.id)),
-			...flattenedWorkspaces,
-		],
-		[pinnedWorkspaces, flattenedWorkspaces, deletingIds],
-	);
+	const laneOrder = useSidebarLaneOrderStore((state) => state.order);
+	const navigationIds = useMemo(() => {
+		const lanes = {
+			pinned: pinnedWorkspaces,
+			workspaces: groups.flatMap((project) =>
+				getProjectChildrenWorkspaces(project.children),
+			),
+			sessions: sessionWorkspaces,
+		};
+		return laneOrder
+			.flatMap((lane) => lanes[lane].map((workspace) => workspace.id))
+			.filter((id) => !deletingIds.has(id));
+	}, [laneOrder, pinnedWorkspaces, groups, sessionWorkspaces, deletingIds]);
 
 	const workspaceLocations = useMemo(() => {
 		const map = new Map<string, WorkspaceLocation>();
@@ -160,9 +181,10 @@ export function useDashboardSidebarShortcuts(
 		(index: number) => {
 			const workspace = flattenedWorkspaces[index];
 			if (workspace) {
+				useRowPlacesStore.getState().enter("lanes", workspace.id, true);
 				void navigateToWorkspaceAndThen(workspace.id, router, () => {
 					if (revealCollapsed) revealWorkspace(workspace.id);
-				}).catch(reportRendererError);
+				}).catch(stepFailed(workspace.id));
 			}
 		},
 		[flattenedWorkspaces, router, revealCollapsed, revealWorkspace],
@@ -186,29 +208,35 @@ export function useDashboardSidebarShortcuts(
 	const currentWorkspaceId =
 		currentWorkspaceMatch !== false ? currentWorkspaceMatch.workspaceId : null;
 
-	useHotkey("PREV_WORKSPACE", () => {
-		if (!currentWorkspaceId || navigationWorkspaces.length === 0) return;
-		const index = navigationWorkspaces.findIndex(
-			(w) => w.id === currentWorkspaceId,
-		);
-		const prevIndex = index <= 0 ? navigationWorkspaces.length - 1 : index - 1;
-		const target = navigationWorkspaces[prevIndex];
-		void navigateToWorkspaceAndThen(target.id, router, () => {
-			if (revealCollapsed) revealWorkspace(target.id);
-		}).catch(reportRendererError);
-	});
+	useEffect(() => {
+		useRowPlacesStore.getState().opened(currentWorkspaceId);
+	}, [currentWorkspaceId]);
 
-	useHotkey("NEXT_WORKSPACE", () => {
-		if (!currentWorkspaceId || navigationWorkspaces.length === 0) return;
-		const index = navigationWorkspaces.findIndex(
-			(w) => w.id === currentWorkspaceId,
+	const stepWorkspace = (direction: 1 | -1) => {
+		if (!currentWorkspaceId) return;
+		const { copies, places, enter } = useRowPlacesStore.getState();
+		const seenIn = sectionInView(currentWorkspaceId);
+		const from =
+			places.find((place) => place.id === currentWorkspaceId) ??
+			(seenIn && { section: seenIn, id: currentWorkspaceId, index: -1 });
+		const target = pickRowStep(
+			copies,
+			navigationIds,
+			currentWorkspaceId,
+			from,
+			direction,
+			({ section, id }) =>
+				!deletingIds.has(id) &&
+				(section !== "lanes" || !shownIds || shownIds.has(id)),
 		);
-		const nextIndex = index >= navigationWorkspaces.length - 1 ? 0 : index + 1;
-		const target = navigationWorkspaces[nextIndex];
+		if (!target) return;
+		enter(target.section, target.id, true);
 		void navigateToWorkspaceAndThen(target.id, router, () => {
-			if (revealCollapsed) revealWorkspace(target.id);
-		}).catch(reportRendererError);
-	});
+			if (revealCollapsed && !shownIds) revealWorkspace(target.id);
+		}).catch(stepFailed(target.id));
+	};
+	useHotkey("PREV_WORKSPACE", () => stepWorkspace(-1));
+	useHotkey("NEXT_WORKSPACE", () => stepWorkspace(1));
 
 	return workspaceShortcutLabels;
 }

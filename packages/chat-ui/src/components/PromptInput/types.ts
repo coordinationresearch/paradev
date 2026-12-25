@@ -73,6 +73,8 @@ export type ComposerMentionProvider = {
 	priority: number;
 	// The character that opens this provider's menu; "@" when unset.
 	trigger?: string;
+	// Fleet: the trigger's menu lists only providers' entries, with no Add row.
+	solo?: boolean;
 	icon?: ReactNode;
 	browse?: ComposerMentionBrowse;
 	source: ComposerMentionSource;
@@ -91,6 +93,11 @@ export type PromptInputCommand = {
 	completion?: ComposerChip;
 	// Offered mid-sentence too, not only when the command starts the message.
 	inline?: boolean;
+	// Fleet: typing past the title picks it too, and the title may hold a space.
+	// Names the setting it changes, which typing picks once per prompt.
+	typed?: string;
+	// Fleet: a `typed` command listed only once a space follows its first word.
+	variant?: boolean;
 	onSelect(ctx: ComposerActionContext): void | Promise<void>;
 };
 

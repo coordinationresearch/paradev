@@ -70,6 +70,8 @@ export interface WriteCoalescer {
 	 * to the terminal (exit notices, error lines) so output stays ordered.
 	 */
 	flushSync(): void;
+	/** Fleet: whether xterm has parsed everything pushed so far. */
+	isIdle(): boolean;
 	/** Flush remaining bytes and stop accepting new ones. */
 	dispose(): void;
 }
@@ -214,6 +216,7 @@ export function createWriteCoalescer(
 	return {
 		push,
 		flushSync,
+		isIdle: () => pendingBytes === 0 && inFlight === 0,
 		dispose() {
 			if (disposed) return;
 			flushSync();

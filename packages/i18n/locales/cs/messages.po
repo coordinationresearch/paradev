@@ -78,6 +78,12 @@ msgstr "„{name}“ pokračuje"
 msgid "\"{name}\" was moved or deleted. Attach it again."
 msgstr "„{name}“ byl přesunut nebo smazán. Připojte ho znovu."
 
+msgid "“{typed}” waits"
+msgstr "„{typed}“ čeká"
+
+msgid "“{typed}” waits, the rest was not kept"
+msgstr "„{typed}“ čeká, zbytek se neuložil"
+
 msgid "({aliveCount} running)"
 msgstr "(běží {aliveCount})"
 
@@ -1177,6 +1183,9 @@ msgstr "{hidden, plural, one {Zobrazit # odpověď} few {Zobrazit # odpovědi} m
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, one {Zobrazit # další odpověď} few {Zobrazit # další odpovědi} many {Zobrazit # další odpovědi} other {Zobrazit # dalších odpovědí}}"
 
+msgid "{hidden} more not shown"
+msgstr "Další nezobrazené: {hidden}"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Zobrazit další # soubor} few {Zobrazit další # soubory} many {Zobrazit dalších # souboru} other {Zobrazit dalších # souborů}}"
 
@@ -1188,6 +1197,12 @@ msgstr "{hiddenLabel} dalších. Pište pro zúžení seznamu."
 
 msgid "{hostName} is offline"
 msgstr "{hostName} je offline"
+
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} je offline. Tento agent se zobrazí, až bude zase online."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName} potřebuje aktualizaci, než se zde zobrazí jeho agenti."
 
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText} skryje"
@@ -4498,6 +4513,9 @@ msgstr "Kariéra"
 msgid "Carousel"
 msgstr "Karusel"
 
+msgid "catching up"
+msgstr "dohánění"
+
 msgid "Category"
 msgstr "Kategorie"
 
@@ -5621,6 +5639,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "Skládatelné rozvržení formuláře — funguje s @superset/ui/form pro react-hook-form"
 
+msgid "Computer"
+msgstr "Počítač"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Historie chatů z Conductor. Exportujte ji v Conductor v Settings → Account"
 
@@ -6135,6 +6156,12 @@ msgstr "zkopírovat odkaz na souboj"
 msgid "Copy file name"
 msgstr "Kopírovat název souboru"
 
+msgid "Copy from {age}"
+msgstr "Kopie: {age}"
+
+msgid "Copy from under a minute ago"
+msgstr "Kopie: před méně než minutou"
+
 msgid "Copy ID"
 msgstr "Kopírovat ID"
 
@@ -6648,6 +6675,9 @@ msgstr "Spouštěč se nepodařilo změnit"
 
 msgid "Couldn't check"
 msgstr "Nepodařilo se ověřit"
+
+msgid "Couldn't check for a newer version"
+msgstr "Nepodařilo se zkontrolovat novější verzi"
 
 msgid "Couldn't check the move"
 msgstr "Přesun se nepodařilo zkontrolovat"
@@ -8097,6 +8127,10 @@ msgstr "Vypnuto v konfiguraci agenta"
 msgid "Disabled toggle"
 msgstr "Vypnutý přepínač"
 
+msgid "Discard"
+msgstr "Zahodit"
+
+msgctxt "keys typed in a terminal"
 msgid "Discard"
 msgstr "Zahodit"
 
@@ -9751,6 +9785,9 @@ msgstr "Filtrovat nebo pojmenovat skupinu"
 msgid "Filter pages"
 msgstr "Filtrovat stránky"
 
+msgid "Filter private pages on this Mac"
+msgstr "Filtrovat soukromé stránky na tomto Macu"
+
 msgid "Filter projects"
 msgstr "Filtrovat projekty"
 
@@ -10448,11 +10485,20 @@ msgstr "Přejít domů"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "Projděte znovu kroky prvního spuštění. Vaše projekty a nastavení zůstanou beze změny."
 
+msgid "Go to {name}"
+msgstr "Přejít na {name}"
+
 msgid "Go to Archived"
 msgstr "Přejít na Archivované"
 
 msgid "Go to home"
 msgstr "Přejít na úvod"
+
+msgid "Go to its chat"
+msgstr "Přejít do jeho chatu"
+
+msgid "Go to its workspace"
+msgstr "Přejít do jeho pracovního prostoru"
 
 msgid "Go to next page"
 msgstr "Přejít na další stránku"
@@ -11927,6 +11973,9 @@ msgstr "Poslední aktivita agenta {0}"
 msgid "Last agent message"
 msgstr "Poslední zpráva agenta"
 
+msgid "Last checked {ago}"
+msgstr "Naposledy zkontrolováno {ago}"
+
 msgid "Last day of each month"
 msgstr "Poslední den v měsíci"
 
@@ -12901,6 +12950,9 @@ msgstr "Maximální míra uvažování"
 msgid "Maximum size is 256 KB."
 msgstr "Maximální velikost je 256 KB."
 
+msgid "May not have arrived: “{keys}”"
+msgstr "Možná nedorazilo: „{keys}“"
+
 msgid "MCP"
 msgstr "MCP"
 
@@ -13846,6 +13898,9 @@ msgstr "Zatím žádní agenti"
 msgid "No agents yet."
 msgstr "Zatím žádní agenti."
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "Zatím žádní agenti. V tomto seznamu se zobrazí agenti spuštění zde i ti, které spustí na jiných Macích."
+
 msgid "No API keys yet."
 msgstr "Zatím žádné API klíče."
 
@@ -14177,6 +14232,10 @@ msgstr "Zde není k dispozici žádný mobilní simulátor. Je potřeba simulát
 
 msgid "No name on file"
 msgstr "Není uloženo žádné jméno"
+
+msgctxt "agent status"
+msgid "No news"
+msgstr "Bez zpráv"
 
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "Zatím nikdo nepřidal účet agenta ani neprovedl volání agenta."
@@ -14630,6 +14689,9 @@ msgstr "Bez vaší revize"
 msgid "Not sent"
 msgstr "Neodesláno"
 
+msgid "Not sent, the screen may have changed: “{keys}”"
+msgstr "Neodesláno, obrazovka se mohla změnit: „{keys}“"
+
 msgid "not set up"
 msgstr "není nastaveno"
 
@@ -14800,6 +14862,10 @@ msgstr "Oficiální kvóta · obnovuje se každých 5 min"
 msgid "offline"
 msgstr "offline"
 
+msgid "Offline"
+msgstr "Offline"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "Offline"
 
@@ -16411,6 +16477,9 @@ msgstr "Vyberte zvuk nebo přidejte vlastní. Vlastní zvuk podporuje .mp3, .wav
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "Vyberte motiv nebo se řiďte vzhledem systému. Prohlédněte si <0>marketplace<1/></0> nebo <2>dokumentaci<3/></2>."
 
+msgid "Pick an agent to read along or reply."
+msgstr "Vyberte agenta, chcete-li ho sledovat nebo mu odpovědět."
+
 msgid "Pick an environment"
 msgstr "Vyberte prostředí"
 
@@ -16846,6 +16915,15 @@ msgstr "Zásady ochrany soukromí"
 msgid "Private"
 msgstr "Soukromý"
 
+msgid "Private page"
+msgstr "Soukromá stránka"
+
+msgid "Private pages"
+msgstr "Soukromé stránky"
+
+msgid "Private pages are off on this Mac"
+msgstr "Soukromé stránky jsou na tomto Macu vypnuté"
+
 msgid "Private. It reads this only in your chat with it."
 msgstr "Soukromé. Čte to jen ve vašem chatu s ním."
 
@@ -17209,6 +17287,9 @@ msgstr "Ve frontě · {position}"
 msgid "Queued messages"
 msgstr "Zprávy ve frontě"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "Ve frontě na tomto Macu, zatím bez čísla verze"
+
 msgid "Queued to Merge"
 msgstr "Ve frontě na sloučení"
 
@@ -17517,6 +17598,10 @@ msgstr "Čtu aktivitu pracovního prostoru"
 
 msgid "Reading your local usage…"
 msgstr "Načítám vaše lokální využití…"
+
+msgctxt "agent status"
+msgid "Ready"
+msgstr "Připraven"
 
 msgid "Ready for review"
 msgstr "Připraveno k revizi"
@@ -19314,6 +19399,9 @@ msgstr "Hledat modely"
 msgid "Search pages"
 msgstr "Hledat stránky"
 
+msgid "Search Paradev pages"
+msgstr "Hledat stránky Paradev"
+
 msgid "Search people..."
 msgstr "Hledat osoby..."
 
@@ -19681,6 +19769,10 @@ msgstr "Akce s výběrem"
 msgid "Self-hosted"
 msgstr "Vlastní hosting"
 
+msgid "Send"
+msgstr "Odeslat"
+
+msgctxt "keys typed in a terminal"
 msgid "Send"
 msgstr "Odeslat"
 
@@ -20130,6 +20222,9 @@ msgstr "Zobrazit"
 #. placeholder {0}: formatNumber(moreCount)
 msgid "Show {0} more"
 msgstr "Zobrazit další ({0})"
+
+msgid "Show {hidden} more"
+msgstr "Zobrazit další ({hidden})"
 
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "Zobrazit před ukončením aplikace potvrzovací dialog"
@@ -21106,6 +21201,10 @@ msgstr "Začal"
 msgid "starting"
 msgstr "spouští se"
 
+msgid "Starting"
+msgstr "Spouštím"
+
+msgctxt "agent status"
 msgid "Starting"
 msgstr "Spouštím"
 
@@ -22562,11 +22661,17 @@ msgstr "Tento agent nemůže běžet v cloudovém pracovním prostoru"
 msgid "This agent doesn't let you message its subagents."
 msgstr "Tento agent vám nedovolí posílat zprávy svým subagentům."
 
+msgid "This agent has finished."
+msgstr "Tento agent skončil."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "Tento agent už na vybraném zařízení neexistuje (jeho agenti mohli být resetováni). Běhy budou selhávat, dokud nevyberete jiného."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "Tento agent zobrazuje pouze chaty uložené v Paradev."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "Tento agent běží v chatu. Čtěte ho a odpovídejte mu tam."
 
 msgid "This also:"
 msgstr "Zároveň:"
@@ -22772,6 +22877,9 @@ msgstr "Tento počítač"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "Tato velikost stroje není pro vaši organizaci dostupná. Vyberte jinou velikost"
 
+msgid "This may not be the newest version"
+msgstr "Toto nemusí být nejnovější verze"
+
 msgid "This message is too long"
 msgstr "Tato zpráva je příliš dlouhá"
 
@@ -22819,6 +22927,9 @@ msgstr "Tato stránka patří do jiné organizace"
 
 msgid "This page isn't here"
 msgstr "Tahle stránka tu není"
+
+msgid "This page isn't on this Mac yet"
+msgstr "Tato stránka na tomto Macu zatím není"
 
 msgid "This page no longer exists"
 msgstr "Tato stránka už neexistuje"
@@ -22936,6 +23047,12 @@ msgstr "Tento subagent byl zastaven"
 
 msgid "This subscription is already linked to another organization."
 msgstr "Toto předplatné je už propojeno s jinou organizací."
+
+msgid "this terminal ended"
+msgstr "tento terminál skončil"
+
+msgid "This terminal ended."
+msgstr "Tento terminál skončil."
 
 msgid "This terminal has no output to hand over yet."
 msgstr "Tento terminál zatím nemá žádný výstup k předání."
@@ -24379,6 +24496,12 @@ msgstr "čeká se na {0} a {1}…"
 msgid "Waiting for {account}"
 msgstr "Čeká se na {account}"
 
+msgid "waiting for {hostName}"
+msgstr "čeká se na {hostName}"
+
+msgid "Waiting for {hostName}…"
+msgstr "Čeká se na {hostName}…"
+
 msgid "Waiting for {name}…"
 msgstr "Čeká se na {name}…"
 
@@ -24403,6 +24526,12 @@ msgstr "Čekám na GitHub…"
 
 msgid "Waiting for it to connect…"
 msgstr "Čeká se na připojení…"
+
+msgid "waiting for its Mac"
+msgstr "čeká se na jeho Mac"
+
+msgid "Waiting for its Mac…"
+msgstr "Čeká se na jeho Mac…"
 
 msgid "Waiting for Review"
 msgstr "Čeká na revizi"

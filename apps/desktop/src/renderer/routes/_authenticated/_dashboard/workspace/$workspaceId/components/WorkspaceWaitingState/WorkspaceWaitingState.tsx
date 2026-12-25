@@ -1,0 +1,40 @@
+import { useLingui } from "@lingui/react/macro";
+import { WaveSpinner } from "@superset/ui/atoms/WaveSpinner";
+import { useKnownHosts } from "renderer/hooks/known-hosts/useKnownHosts";
+import { useDelayElapsed } from "renderer/hooks/useDelayElapsed";
+import { getWorkspaceDisplayName } from "renderer/utils/getWorkspaceDisplayName";
+import { useWorkspace } from "../../../providers/WorkspaceProvider";
+
+/** Longer than a healthy host takes to answer, so a normal open shows no flash. */
+const WAITING_GRACE_MS = 400;
+
+/** Fleet: the host has not said yet which sessions this workspace has. */
+export function WorkspaceWaitingState() {
+	const { t } = useLingui();
+	const { workspace } = useWorkspace();
+	const { hosts } = useKnownHosts();
+	const isVisible = useDelayElapsed(true, WAITING_GRACE_MS);
+	const name = hosts.find(
+		(host) =>
+			host.organizationId === workspace.organizationId &&
+			host.machineId === workspace.hostId,
+	)?.name;
+
+	return (
+		<output className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
+			{isVisible && (
+				<>
+					<span className="w-full max-w-xl truncate font-medium text-foreground text-xl">
+						{getWorkspaceDisplayName(workspace)}
+					</span>
+					<span className="flex items-center gap-2.5 text-muted-foreground text-sm">
+						<WaveSpinner />
+						{name
+							? t({ message: `Waiting for ${name}…` })
+							: t({ message: "Loading…" })}
+					</span>
+				</>
+			)}
+		</output>
+	);
+}

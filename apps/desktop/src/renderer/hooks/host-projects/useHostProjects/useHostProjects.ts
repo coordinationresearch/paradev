@@ -1,5 +1,15 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+	createContext,
+	createElement,
+	memo,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { env } from "renderer/env.renderer";
 import { useKnownHosts } from "renderer/hooks/known-hosts/useKnownHosts";
 import { useRelayUrl } from "renderer/hooks/useRelayUrl";
@@ -23,6 +33,7 @@ import {
 	mergeHostProjects,
 	normalizeHostProjectRow,
 	removeFromHostProjectsSnapshot,
+	sameHostProjects,
 	saveHostProjectsSnapshot,
 } from "./useHostProjects.utils";
 
@@ -45,13 +56,46 @@ export interface UseHostProjectsResult {
 	isReady: boolean;
 }
 
+// Fleet: the window runs one fan-out and every caller reads it, as
+// HostWorkspacesProvider does for workspaces. Each of the sidebar's project
+// sections called the hook, so a window ran about 45 copies of every host
+// query, event subscription and merge, and re-rendered them all together.
+const HostProjectsContext = createContext<UseHostProjectsResult | null>(null);
+
+// memo: its parent re-renders on every workspace change, with the same children.
+export const HostProjectsProvider = memo(function HostProjectsProvider({
+	children,
+}: {
+	children: ReactNode;
+}) {
+	const source = useHostProjectsSource();
+	// A host-list or refetch tick rebuilds the same rows; keep the old value
+	// so ~45 callers don't re-render for nothing.
+	const value = useRef(source);
+	if (!sameHostProjects(value.current, source)) value.current = source;
+	return createElement(
+		HostProjectsContext.Provider,
+		{ value: value.current },
+		children,
+	);
+});
+
+export function useHostProjects(): UseHostProjectsResult {
+	const shared = useContext(HostProjectsContext);
+	// Outside the provider (tests, a stray mount) a caller runs its own
+	// fan-out. A mounted component never moves in or out of the provider, so
+	// each component calls the same hooks on every render.
+	// biome-ignore lint/correctness/useHookAtTopLevel: fixed per component, see above
+	return shared ?? useHostProjectsSource();
+}
+
 /**
  * The project read path: fan out `project.list` to every known host (local
  * direct, remote via relay), merge per-row, live-update from each host's
  * `project:changed` events, and persist last-seen lists per host to
  * IndexedDB. Projects are fully local — there is no cloud source.
  */
-export function useHostProjects(): UseHostProjectsResult {
+function useHostProjectsSource(): UseHostProjectsResult {
 	const queryClient = useQueryClient();
 	const { activeHostUrl, machineId, activeOrganizationId } =
 		useLocalHostService();

@@ -29,6 +29,7 @@ import { canonicalizeChord } from "shared/hotkey-chord";
 import { CommentDeepLink } from "./components/CommentDeepLink";
 import { MarkCommentsRead } from "./components/MarkCommentsRead";
 import { PageViewerMessage } from "./components/PageViewerMessage";
+import { useFirstShown } from "./hooks/useFirstShown";
 import { usePageUpdates } from "./hooks/usePageUpdates";
 
 const scrollPositions = new Map<string, number>();
@@ -54,6 +55,8 @@ interface PageViewerProps {
 	onExitPreview?: () => void;
 	/** Whether the find shortcut belongs to this viewer: its pane is focused. */
 	findActive?: boolean;
+	/** Fleet: false while its tab is hidden, when the user isn't reading it. */
+	isShown?: boolean;
 }
 
 export function PageViewer({
@@ -74,6 +77,7 @@ export function PageViewer({
 	version,
 	onExitPreview,
 	findActive = false,
+	isShown = true,
 }: PageViewerProps) {
 	const { t } = useLingui();
 	const [findRequest, setFindRequest] = useState(0);
@@ -120,15 +124,20 @@ export function PageViewer({
 		[resolvedPageId],
 	);
 	const pluginMutations = usePluginMutations();
+	const firstShown = useFirstShown(isShown);
 	const toolHost = useMemo<PageToolHost | undefined>(
 		() =>
 			resolvedPageId
 				? {
-						callTool: (request) =>
-							cloudTrpcClient.page.callTool.mutate({
+						// A page loaded in a tab the user hasn't opened runs no tool and asks the user
+						// nothing: its calls wait for the user's first look.
+						callTool: async (request) => {
+							await firstShown;
+							return cloudTrpcClient.page.callTool.mutate({
 								pageId: resolvedPageId,
 								...request,
-							}),
+							});
+						},
 						grant: async (input) => {
 							await cloudTrpcClient.page.grantTool.mutate({
 								pageId: resolvedPageId,
@@ -147,7 +156,7 @@ export function PageViewer({
 						},
 					}
 				: undefined,
-		[resolvedPageId, pluginMutations.install],
+		[resolvedPageId, pluginMutations.install, firstShown],
 	);
 	const presenceUrl = useCallback(async () => {
 		const token = await ensureFreshJwt();
@@ -174,6 +183,12 @@ export function PageViewer({
 		viewerId: session?.user.id,
 		onUnpin: onExitPreview,
 	});
+	// Hidden, it's out of the page's presence and hears of no new version.
+	const wasHidden = useRef(!isShown);
+	useEffect(() => {
+		if (isShown && wasHidden.current) onPublished();
+		wasHidden.current = !isShown;
+	}, [isShown, onPublished]);
 	const scrollKey = `${resolvedPageId ?? slug}:${pull.data?.version ?? 0}`;
 
 	const onResolvedRef = useRef(onResolved);
@@ -260,7 +275,9 @@ export function PageViewer({
 							onFramePointerDown={onFramePointerDown}
 							onLinkClick={onLinkClick}
 							find={find}
-							{...(resolvedPageId ? { presenceUrl, onPublished } : {})}
+							{...(resolvedPageId && isShown
+								? { presenceUrl, onPublished }
+								: {})}
 							{...(resolvedPageId && !previewing
 								? { storageTicket, toolHost }
 								: {})}

@@ -8,6 +8,22 @@ export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 > = [
 	["src/renderer/stores/getting-started/store.ts", ["pro-getting-started-v1"]],
 	[
+		"src/renderer/routes/_authenticated/_dashboard/fleet/utils/lastInProject/lastInProject.ts",
+		["fleet-last-in-project-v1"],
+	],
+	[
+		"src/renderer/routes/_authenticated/_dashboard/fleet/utils/openedFolders/openedFolders.ts",
+		["fleet-opened-folders-v1"],
+	],
+	[
+		"src/renderer/routes/_authenticated/_dashboard/fleet/utils/recentSessions/recentSessions.ts",
+		["fleet-recent-sessions-v1"],
+	],
+	[
+		"src/renderer/routes/_authenticated/_dashboard/fleet/utils/tierCollapse/tierCollapse.ts",
+		["fleet-project-tiers-v1"],
+	],
+	[
 		"src/renderer/routes/_authenticated/utils/cloudOnboardingChoices/cloudOnboardingChoices.ts",
 		["cloud-onboarding-choices-v1"],
 	],
@@ -25,15 +41,6 @@ export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 	[
 		"src/renderer/routes/_authenticated/providers/CollectionsProvider/withQuotaGuard.ts",
 		[],
-	],
-	[
-		"src/renderer/lib/terminal/terminal-runtime.ts",
-		["terminal-buffer:*", "terminal-dims:*"],
-	],
-	["src/renderer/lib/terminal/terminal-seq-anchor.ts", ["terminal-seq:*"]],
-	[
-		"src/renderer/lib/terminal/terminal-buffer-gc.ts",
-		["terminal-buffer-persisted-at"],
 	],
 	[
 		"src/renderer/lib/trpc-storage.ts",

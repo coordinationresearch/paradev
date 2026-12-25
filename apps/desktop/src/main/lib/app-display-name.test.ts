@@ -27,6 +27,15 @@ describe("toAppDisplayName", () => {
 		expect(toAppDisplayName("Paradev Canary", "Acme")).toBe("Acme Canary");
 	});
 
+	it("shows a named install by its display name alone", () => {
+		expect(toAppDisplayName("Paradev fleet", "ParaFleet", "fleet")).toBe(
+			"ParaFleet",
+		);
+		expect(toAppDisplayName("Paradev Canary", "Paradev", "fleet")).toBe(
+			"Paradev Canary",
+		);
+	});
+
 	it("leaves a name without the product name alone", () => {
 		expect(toAppDisplayName("Electron", "Paradev")).toBe("Electron");
 	});

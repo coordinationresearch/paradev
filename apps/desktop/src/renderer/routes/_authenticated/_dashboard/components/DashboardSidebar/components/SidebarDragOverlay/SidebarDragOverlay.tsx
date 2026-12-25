@@ -1,5 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { LuGripVertical } from "react-icons/lu";
+import { FleetSectionLabel } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSectionLabel";
+import { fleetSectionRowClass } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import type { SidebarLaneKey } from "renderer/stores/sidebar-lane-order";
 import { PROJECT_COLOR_DEFAULT } from "shared/constants/project-colors";
 import type {
@@ -32,6 +34,12 @@ export function SidebarDragOverlay({
 			workspaces: t({ message: "Projects" }),
 			sessions: t({ message: "Sessions" }),
 		};
+		if (activeItem.lane === "sessions")
+			return (
+				<div className={`flex items-center ${fleetSectionRowClass()}`}>
+					<FleetSectionLabel section="sessions" label={labels.sessions} />
+				</div>
+			);
 		return (
 			<div className="flex h-7 w-full items-center pl-4 pr-2 text-[10px] font-semibold uppercase tracking-[0.075em] text-muted-foreground">
 				<span className="min-w-0 truncate">{labels[activeItem.lane]}</span>
@@ -79,9 +87,7 @@ export function SidebarDragOverlay({
 	return (
 		<div
 			style={{
-				boxShadow: hasColor
-					? `inset 3px 0 ${section.color}`
-					: "inset 2px 0 var(--color-border)",
+				boxShadow: hasColor ? `inset 3px 0 ${section.color}` : undefined,
 			}}
 		>
 			<div className="flex min-h-8 w-full items-center gap-1.5 pl-0.5 pr-2 py-1.5 text-[11px] font-medium text-muted-foreground">

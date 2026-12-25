@@ -11,7 +11,7 @@ import * as os from "node:os";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hasHarnessSession } from ".";
-import { readHarnessTranscript } from "./transcript";
+import { readHarnessHandoff, readHarnessTranscript } from "./transcript";
 
 const sessionId = "019f5cac-9077-73d2-83a3-f17e383fc705";
 const created: string[] = [];
@@ -59,6 +59,70 @@ const read = (env: Record<string, string> = workEnv()) =>
 	readHarnessTranscript({ agentId: "codex", sessionId, env }, 36_000)?.text;
 
 describe("codex session files", () => {
+	const finished = (item: object) =>
+		JSON.stringify({
+			type: "event_msg",
+			payload: { type: "item_completed", item },
+		});
+	const ran = (script: string, exit_code: number, aggregated_output: string) =>
+		finished({
+			type: "CommandExecution",
+			status: exit_code === 0 ? "completed" : "failed",
+			command: ["/bin/zsh", "-lc", script],
+			exit_code,
+			aggregated_output,
+		});
+	const patched = (path: string, status = "completed") =>
+		finished({ type: "FileChange", status, changes: { [path]: {} } });
+	const handoff = () =>
+		readHarnessHandoff({ agentId: "codex", sessionId, env: workEnv() }, 36_000)
+			?.text;
+
+	test("hands over patched files and the last command's result", () => {
+		seedRollout(".codex-work", [
+			responseItem(message("user", "fix it")),
+			patched("/src/a.ts"),
+			patched("/src/refused.ts", "failed"),
+			ran("ls", 0, "a.ts"),
+			ran("bun test", 1, "1 fail"),
+		]);
+		expect(handoff()).toBe(
+			"User: fix it\n\nFiles edited, newest first:\n/src/a.ts\n\nLast command (failed): bun test\n1 fail",
+		);
+	});
+
+	test("takes no outcome from a script that prints a patch or still runs", () => {
+		seedRollout(".codex-work", [
+			responseItem(message("user", "fix it")),
+			ran("cat a.patch", 0, "*** Update File: src/a.ts"),
+			responseItem({
+				type: "custom_tool_call",
+				call_id: "1",
+				name: "exec",
+				input: "await tools.exec_command({cmd: 'bun test'})",
+			}),
+			responseItem({
+				type: "custom_tool_call_output",
+				call_id: "1",
+				output: "Script running with cell ID 4",
+			}),
+		]);
+		expect(handoff()).toBe(
+			"User: fix it\n\nLast command: cat a.patch\n*** Update File: src/a.ts",
+		);
+	});
+
+	test("never calls a hook's or the app's message the user's", () => {
+		seedRollout(".codex-work", [
+			responseItem(message("user", "fix it")),
+			responseItem(message("user", "<hook_prompt>run the tests")),
+			responseItem(message("user", "<user_action>review ended")),
+		]);
+		expect(read()).toBe(
+			"User: fix it\n\nNotice: <hook_prompt>run the tests\n\nNotice: <user_action>review ended",
+		);
+	});
+
 	test("reads the conversation and skips what Codex injects as user turns", () => {
 		seedRollout(".codex-work", [
 			JSON.stringify({ type: "session_meta", payload: { id: sessionId } }),

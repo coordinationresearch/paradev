@@ -1,4 +1,5 @@
 import { env } from "renderer/env.renderer";
+import { useTierCollapseStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/tierCollapse";
 import { useNotificationStore } from "renderer/stores/notifications";
 import {
 	SIDEBAR_LANES,
@@ -24,6 +25,15 @@ export function prepareSidebarStory(): () => void {
 			pinned: false,
 			sessions: false,
 			workspaces: false,
+		},
+	});
+	useTierCollapseStore.setState({
+		collapsed: {
+			inactive: false,
+			hidden: true,
+			priority: false,
+			recent: false,
+			queue: false,
 		},
 	});
 	useSidebarLaneOrderStore.setState({ order: [...SIDEBAR_LANES] });

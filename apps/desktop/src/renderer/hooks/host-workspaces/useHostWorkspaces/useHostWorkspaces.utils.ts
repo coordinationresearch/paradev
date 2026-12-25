@@ -378,6 +378,23 @@ export function splitArchivedWorkspaces(items: HostWorkspaceItem[]): {
 	return { workspaces, archivedWorkspaces };
 }
 
+// Fleet: an unchanged cached row keeps its item, so one row's change no
+// longer hands every consumer ~140 new objects to compare.
+const itemsByRow = new WeakMap<
+	HostWorkspaceRow,
+	{ hostReachable: boolean; item: HostWorkspaceItem }
+>();
+function stableHostWorkspaceItem(
+	row: HostWorkspaceRow,
+	hostReachable: boolean,
+): HostWorkspaceItem {
+	const known = itemsByRow.get(row);
+	if (known?.hostReachable === hostReachable) return known.item;
+	const item = toHostWorkspaceItem(row, hostReachable);
+	itemsByRow.set(row, { hostReachable, item });
+	return item;
+}
+
 /**
  * Merge per-host results. A host that answered is authoritative for its
  * rows — a deleted row must not resurrect.
@@ -393,13 +410,21 @@ export function mergeHostWorkspaces({
 }): HostWorkspaceItem[] {
 	const items: HostWorkspaceItem[] = [];
 	const seenIds = new Set<string>();
+	// Fleet: a Mac whose host changed ID leaves its old entry offline, with a
+	// snapshot of the same workspaces. The host that answered owns the row.
+	const answeredIds = new Set(
+		hostResults.flatMap((result) =>
+			result.reachable ? (result.rows ?? []).map((row) => row.id) : [],
+		),
+	);
 
 	for (const result of hostResults) {
 		if (!result.rows) continue;
 		for (const row of result.rows) {
+			if (!result.reachable && answeredIds.has(row.id)) continue;
 			if (seenIds.has(row.id)) continue;
 			seenIds.add(row.id);
-			items.push(toHostWorkspaceItem(row, result.reachable));
+			items.push(stableHostWorkspaceItem(row, result.reachable));
 		}
 	}
 

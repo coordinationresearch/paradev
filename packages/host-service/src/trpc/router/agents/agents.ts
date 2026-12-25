@@ -31,6 +31,7 @@ import { trackAgentLaunched } from "../../../agent-launch-analytics";
 import { acpHarnessForPreset } from "../../../chat-v3/acpCatalogue";
 import type { HostDb } from "../../../db";
 import { workspaces } from "../../../db/schema";
+import { recordStartedBy } from "../../../fleet-agent-lineage";
 import {
 	discoverAgentModels,
 	primeLaunchCatalog,
@@ -947,5 +948,14 @@ export const agentsRouter = router({
 				surface: z.enum(["terminal", "chat"]).optional(),
 			}),
 		)
-		.mutation(async ({ ctx, input }) => runAgentInWorkspace(ctx, input)),
+		.mutation(async ({ ctx, input }) => {
+			const result = await runAgentInWorkspace(ctx, input);
+			if (
+				result.sessionId !== input.continueTerminalId &&
+				!input.resumeSessionId
+			) {
+				recordStartedBy(ctx, input.workspaceId, result);
+			}
+			return result;
+		}),
 });

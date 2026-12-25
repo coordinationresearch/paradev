@@ -56,6 +56,7 @@ export function ContinueWithAgentDialog({
 	const [targetConfigId, setTargetConfigId] = useState(defaultTargetConfigId);
 	const [isStarting, setIsStarting] = useState(false);
 	const [transcript, setTranscript] = useState<string | null>(null);
+	const [isReadable, setIsReadable] = useState(false);
 	const [transcriptFailed, setTranscriptFailed] = useState(false);
 	const selectedConfig = configs.find((config) => config.id === targetConfigId);
 
@@ -66,7 +67,9 @@ export function ContinueWithAgentDialog({
 		trpcUtils.terminal.transcript
 			.fetch({ workspaceId, terminalId })
 			.then((result) => {
-				if (!cancelled) setTranscript(result.text ?? "");
+				if (cancelled) return;
+				setTranscript(result.text ?? "");
+				setIsReadable(result.source === "harness");
 			})
 			.catch(() => {
 				// Distinct from an empty terminal: reporting "0 characters" and
@@ -95,6 +98,7 @@ export function ContinueWithAgentDialog({
 					transcript,
 					sourceAgentLabel: sourceConfig?.label ?? binding?.agentId ?? "",
 					sourceTerminalId: terminalId,
+					readableInWorkspaceId: isReadable ? workspaceId : undefined,
 				}),
 			});
 			if (result) onClose();

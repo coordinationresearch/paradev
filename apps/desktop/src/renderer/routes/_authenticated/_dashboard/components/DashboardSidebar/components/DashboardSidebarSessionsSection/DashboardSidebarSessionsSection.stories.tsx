@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useSidebarSectionsCollapseStore } from "renderer/stores/sidebar-sections-collapse";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import {
 	SESSION_CHILDREN,
 	SESSION_CHILDREN_WITH_FOLDER,
@@ -34,6 +34,7 @@ const meta = {
 	],
 	args: {
 		sessionWorkspaces: SESSIONS,
+		sessionChildren: SESSION_CHILDREN,
 		onWorkspaceHover: fn(),
 		onDeleteSection: fn(),
 		onRenameSection: fn(),
@@ -51,12 +52,38 @@ export const ActiveSession: Story = {
 };
 
 export const WithFolder: Story = {
+	args: { sessionChildren: SESSION_CHILDREN_WITH_FOLDER },
 	parameters: { sessionChildren: SESSION_CHILDREN_WITH_FOLDER },
 };
 
 export const NoSessions: Story = {
-	args: { sessionWorkspaces: [] },
+	args: { sessionWorkspaces: [], sessionChildren: [] },
 	parameters: { sessionChildren: [] },
+};
+
+const STAGED = SESSION_CHILDREN.map((child, index) =>
+	child.type === "workspace"
+		? {
+				...child,
+				workspace: {
+					...child.workspace,
+					name: `${index === 0 ? "✋" : "🏃"} 🧠 ${child.workspace.name}`,
+				},
+			}
+		: child,
+);
+
+export const CountsShowOnlyWhenFolded: Story = {
+	args: { sessionChildren: STAGED },
+	parameters: { sessionChildren: STAGED },
+	play: async ({ canvasElement }) => {
+		const header = within(canvasElement).getByRole("button", {
+			name: "Sessions",
+		});
+		await expect(header).toHaveTextContent(/^Sessions$/);
+		await userEvent.click(header);
+		await expect(header).toHaveTextContent(`Sessions✋1🏃${STAGED.length - 1}`);
+	},
 };
 
 export const Collapsed: Story = {

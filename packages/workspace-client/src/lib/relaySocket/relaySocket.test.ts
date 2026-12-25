@@ -245,4 +245,101 @@ describe("createRelaySocket host offline cadence", () => {
 		expect(probes.count).toBe(settled);
 		server.stop(true);
 	});
+
+	it("reads the cadence at each wait, so a caller can speed it up", async () => {
+		let cadence = 60_000;
+		const { server, probes, port } = makeServer(() => 503);
+		socket = createRelaySocket({
+			buildUrl: () => `ws://localhost:${port}${HOST_PATH}`,
+			getToken: () => "tok",
+			hostOfflineRetryMs: () => cadence,
+			minReconnectionDelay: 10,
+			maxReconnectionDelay: 20,
+		});
+		await waitFor(() => probes.count === 1);
+		await Bun.sleep(50);
+		cadence = 10;
+		socket.retryNow();
+		await waitFor(() => probes.count >= 4, 1_000);
+		server.stop(true);
+	});
+});
+
+describe("createRelaySocket backoff cap", () => {
+	it("reads the cap before each wait, so a caller can speed retries up", async () => {
+		let cap = 10;
+		const { server, probes, port } = makeServer(() => 502);
+		socket = createRelaySocket({
+			buildUrl: () => `ws://localhost:${port}${HOST_PATH}`,
+			getToken: () => "tok",
+			minReconnectionDelay: 60_000,
+			maxReconnectionDelay: () => cap,
+		});
+		await waitFor(() => probes.count >= 4, 1_000);
+		cap = 60_000;
+		await Bun.sleep(100);
+		const settled = probes.count;
+		await Bun.sleep(100);
+		expect(probes.count).toBe(settled);
+		server.stop(true);
+	});
+});
+
+describe("createRelaySocket retryNow", () => {
+	it("adds no backoff to an offline wait that ran its course", async () => {
+		const { server, probes, port } = makeServer(() => 503);
+		socket = createRelaySocket({
+			buildUrl: () => `ws://localhost:${port}${HOST_PATH}`,
+			getToken: () => "tok",
+			hostOfflineRetryMs: 10,
+			recentlyOpenGraceMs: 0,
+			minReconnectionDelay: 60_000,
+			maxReconnectionDelay: 60_000,
+		});
+		await waitFor(() => probes.count >= 3, 1_000);
+		server.stop(true);
+	});
+
+	it("skips the offline wait and the backoff behind it", async () => {
+		let status = 503;
+		const { server, opened, probes, port } = makeServer(() => status);
+		socket = createRelaySocket({
+			buildUrl: () => `ws://localhost:${port}${HOST_PATH}`,
+			getToken: () => "tok",
+			hostOfflineRetryMs: 60_000,
+			minReconnectionDelay: 60_000,
+			maxReconnectionDelay: 60_000,
+		});
+		await waitFor(() => probes.count === 1);
+		await Bun.sleep(50);
+		status = 200;
+		socket.retryNow();
+		await waitFor(() => opened.count === 1, 1_000);
+		server.stop(true);
+	});
+
+	it("leaves an open socket and an access-denied wait alone", async () => {
+		let status = 200;
+		const { server, opened, probes, sockets, port } = makeServer(() => status);
+		socket = createRelaySocket({
+			buildUrl: () => `ws://localhost:${port}${HOST_PATH}`,
+			getToken: () => "tok",
+			accessDeniedRetryMs: 60_000,
+			minReconnectionDelay: 10,
+			maxReconnectionDelay: 20,
+		});
+		await waitFor(() => opened.count === 1);
+		socket.retryNow();
+		await Bun.sleep(50);
+		expect(opened.count).toBe(1);
+
+		status = 403;
+		for (const ws of sockets) ws.close();
+		await waitFor(() => probes.count === 1);
+		await Bun.sleep(50);
+		socket.retryNow();
+		await Bun.sleep(100);
+		expect(probes.count).toBe(1);
+		server.stop(true);
+	});
 });

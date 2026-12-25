@@ -78,6 +78,12 @@ msgstr "« {name} » reprise"
 msgid "\"{name}\" was moved or deleted. Attach it again."
 msgstr "« {name} » a été déplacé ou supprimé. Joignez-le à nouveau."
 
+msgid "“{typed}” waits"
+msgstr "« {typed} » en attente"
+
+msgid "“{typed}” waits, the rest was not kept"
+msgstr "« {typed} » en attente, le reste n'a pas été conservé"
+
 msgid "({aliveCount} running)"
 msgstr "({aliveCount} en cours)"
 
@@ -1177,6 +1183,9 @@ msgstr "{hidden, plural, one {Afficher # réponse} other {Afficher # réponses}}
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, one {Afficher # réponse de plus} other {Afficher # réponses de plus}}"
 
+msgid "{hidden} more not shown"
+msgstr "{hidden} de plus non affichés"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Afficher # fichier de plus} other {Afficher # fichiers de plus}}"
 
@@ -1188,6 +1197,12 @@ msgstr "{hiddenLabel} de plus. Saisissez du texte pour affiner la liste."
 
 msgid "{hostName} is offline"
 msgstr "{hostName} est hors ligne"
+
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} est hors ligne. Cet agent s'affichera à son retour."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName} a besoin d'une mise à jour pour que ses agents s'affichent ici."
 
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText} pour masquer"
@@ -4498,6 +4513,9 @@ msgstr "Carrières"
 msgid "Carousel"
 msgstr "Carrousel"
 
+msgid "catching up"
+msgstr "mise à jour en cours"
+
 msgid "Category"
 msgstr "Catégorie"
 
@@ -5621,6 +5639,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "Disposition de formulaire composable — s'associe à @superset/ui/form pour react-hook-form"
 
+msgid "Computer"
+msgstr "Ordinateur"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Historique des chats Conductor. Exportez-le dans Conductor sous Settings → Account"
 
@@ -6135,6 +6156,12 @@ msgstr "copier le lien du combat"
 msgid "Copy file name"
 msgstr "Copier le nom du fichier"
 
+msgid "Copy from {age}"
+msgstr "Copie : {age}"
+
+msgid "Copy from under a minute ago"
+msgstr "Copie : il y a moins d'une minute"
+
 msgid "Copy ID"
 msgstr "Copier l'ID"
 
@@ -6648,6 +6675,9 @@ msgstr "Impossible de modifier le déclencheur"
 
 msgid "Couldn't check"
 msgstr "Vérification impossible"
+
+msgid "Couldn't check for a newer version"
+msgstr "Impossible de vérifier s'il existe une version plus récente"
 
 msgid "Couldn't check the move"
 msgstr "Impossible de vérifier le déplacement"
@@ -8097,6 +8127,10 @@ msgstr "Désactivé dans la configuration de l'agent"
 msgid "Disabled toggle"
 msgstr "Bascule désactivée"
 
+msgid "Discard"
+msgstr "Abandonner"
+
+msgctxt "keys typed in a terminal"
 msgid "Discard"
 msgstr "Abandonner"
 
@@ -9751,6 +9785,9 @@ msgstr "Filtrer ou nommer un groupe"
 msgid "Filter pages"
 msgstr "Filtrer les pages"
 
+msgid "Filter private pages on this Mac"
+msgstr "Filtrer les pages privées sur ce Mac"
+
 msgid "Filter projects"
 msgstr "Filtrer les projets"
 
@@ -10448,11 +10485,20 @@ msgstr "Aller à l'accueil"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "Refaites les étapes du premier lancement. Vos projets et réglages restent inchangés."
 
+msgid "Go to {name}"
+msgstr "Aller à {name}"
+
 msgid "Go to Archived"
 msgstr "Aller aux archivés"
 
 msgid "Go to home"
 msgstr "Aller à l'accueil"
+
+msgid "Go to its chat"
+msgstr "Aller à son chat"
+
+msgid "Go to its workspace"
+msgstr "Aller à son espace de travail"
 
 msgid "Go to next page"
 msgstr "Aller à la page suivante"
@@ -11927,6 +11973,9 @@ msgstr "Dernière activité de l'agent {0}"
 msgid "Last agent message"
 msgstr "Dernier message de l’agent"
 
+msgid "Last checked {ago}"
+msgstr "Dernière vérification : {ago}"
+
 msgid "Last day of each month"
 msgstr "Dernier jour de chaque mois"
 
@@ -12901,6 +12950,9 @@ msgstr "Effort de raisonnement maximal"
 msgid "Maximum size is 256 KB."
 msgstr "La taille maximale est de 256 Ko."
 
+msgid "May not have arrived: “{keys}”"
+msgstr "Peut-être pas arrivé : « {keys} »"
+
 msgid "MCP"
 msgstr "MCP"
 
@@ -13846,6 +13898,9 @@ msgstr "Aucun agent pour l'instant"
 msgid "No agents yet."
 msgstr "Aucun agent pour l'instant."
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "Aucun agent pour l'instant. Les agents lancés ici, et ceux qu'ils lancent sur d'autres Mac, apparaissent dans cette liste."
+
 msgid "No API keys yet."
 msgstr "Aucune clé API pour l'instant."
 
@@ -14177,6 +14232,10 @@ msgstr "Aucun simulateur mobile disponible ici. Il faut un simulateur EAS dans u
 
 msgid "No name on file"
 msgstr "Aucun nom enregistré"
+
+msgctxt "agent status"
+msgid "No news"
+msgstr "Sans nouvelles"
 
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "Personne n’a encore ajouté de compte d’agent ni fait d’appel d’agent."
@@ -14630,6 +14689,9 @@ msgstr "Non revues par vous"
 msgid "Not sent"
 msgstr "Non envoyé"
 
+msgid "Not sent, the screen may have changed: “{keys}”"
+msgstr "Non envoyé, l'écran a peut-être changé : « {keys} »"
+
 msgid "not set up"
 msgstr "non configuré"
 
@@ -14800,6 +14862,10 @@ msgstr "Quota officiel · actualisé toutes les 5 min"
 msgid "offline"
 msgstr "hors ligne"
 
+msgid "Offline"
+msgstr "Hors ligne"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "Hors ligne"
 
@@ -16411,6 +16477,9 @@ msgstr "Choisissez un son ou ajoutez le vôtre. Les sons personnalisés accepten
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "Choisissez un thème ou suivez l'apparence de votre système. Parcourez la <0>marketplace<1/></0> ou la <2>documentation<3/></2>."
 
+msgid "Pick an agent to read along or reply."
+msgstr "Choisissez un agent pour le suivre ou lui répondre."
+
 msgid "Pick an environment"
 msgstr "Choisir un environnement"
 
@@ -16846,6 +16915,15 @@ msgstr "Politique de confidentialité"
 msgid "Private"
 msgstr "Privé"
 
+msgid "Private page"
+msgstr "Page privée"
+
+msgid "Private pages"
+msgstr "Pages privées"
+
+msgid "Private pages are off on this Mac"
+msgstr "Les pages privées sont désactivées sur ce Mac"
+
 msgid "Private. It reads this only in your chat with it."
 msgstr "Privé. Il ne lit ceci que dans votre chat avec lui."
 
@@ -17209,6 +17287,9 @@ msgstr "En file · {position}"
 msgid "Queued messages"
 msgstr "Messages en file d'attente"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "En file d'attente sur ce Mac, sans numéro de version pour le moment"
+
 msgid "Queued to Merge"
 msgstr "En file d'attente pour la fusion"
 
@@ -17517,6 +17598,10 @@ msgstr "Lecture de l'activité de l'espace de travail"
 
 msgid "Reading your local usage…"
 msgstr "Lecture de votre utilisation locale…"
+
+msgctxt "agent status"
+msgid "Ready"
+msgstr "Prêt"
 
 msgid "Ready for review"
 msgstr "Prêt pour la revue"
@@ -19314,6 +19399,9 @@ msgstr "Rechercher des modèles"
 msgid "Search pages"
 msgstr "Rechercher des pages"
 
+msgid "Search Paradev pages"
+msgstr "Rechercher dans les pages Paradev"
+
 msgid "Search people..."
 msgstr "Rechercher des personnes..."
 
@@ -19681,6 +19769,10 @@ msgstr "Actions sur la sélection"
 msgid "Self-hosted"
 msgstr "Auto-hébergé"
 
+msgid "Send"
+msgstr "Envoyer"
+
+msgctxt "keys typed in a terminal"
 msgid "Send"
 msgstr "Envoyer"
 
@@ -20130,6 +20222,9 @@ msgstr "Afficher"
 #. placeholder {0}: formatNumber(moreCount)
 msgid "Show {0} more"
 msgstr "Afficher {0} de plus"
+
+msgid "Show {hidden} more"
+msgstr "Afficher {hidden} de plus"
 
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "Afficher une boîte de dialogue de confirmation à la fermeture de l'application"
@@ -21106,6 +21201,10 @@ msgstr "L'a commencée"
 msgid "starting"
 msgstr "démarrage"
 
+msgid "Starting"
+msgstr "Démarrage"
+
+msgctxt "agent status"
 msgid "Starting"
 msgstr "Démarrage"
 
@@ -22562,11 +22661,17 @@ msgstr "Cet agent ne peut pas s'exécuter dans un espace de travail cloud"
 msgid "This agent doesn't let you message its subagents."
 msgstr "Cet agent ne vous permet pas d'envoyer des messages à ses sous-agents."
 
+msgid "This agent has finished."
+msgstr "Cet agent a terminé."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "Cet agent n'existe plus sur l'appareil sélectionné (ses agents ont peut-être été réinitialisés). Les exécutions échoueront tant que vous n'en aurez pas choisi un nouveau."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "Cet agent affiche uniquement les discussions enregistrées dans Paradev."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "Cet agent s'exécute dans un chat. Lisez-le et répondez-lui là-bas."
 
 msgid "This also:"
 msgstr "Cela va aussi :"
@@ -22772,6 +22877,9 @@ msgstr "Cette machine"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "Cette taille de machine n’est pas disponible pour votre organisation. Choisissez une autre taille"
 
+msgid "This may not be the newest version"
+msgstr "Ce n'est peut-être pas la version la plus récente"
+
 msgid "This message is too long"
 msgstr "Ce message est trop long"
 
@@ -22819,6 +22927,9 @@ msgstr "Cette page appartient à une autre organisation"
 
 msgid "This page isn't here"
 msgstr "Cette page n'est pas ici"
+
+msgid "This page isn't on this Mac yet"
+msgstr "Cette page n'est pas encore sur ce Mac"
 
 msgid "This page no longer exists"
 msgstr "Cette page n'existe plus"
@@ -22936,6 +23047,12 @@ msgstr "Ce sous-agent s'est arrêté"
 
 msgid "This subscription is already linked to another organization."
 msgstr "Cet abonnement est déjà lié à une autre organisation."
+
+msgid "this terminal ended"
+msgstr "ce terminal est terminé"
+
+msgid "This terminal ended."
+msgstr "Ce terminal est terminé."
 
 msgid "This terminal has no output to hand over yet."
 msgstr "Ce terminal n'a encore aucune sortie à transmettre."
@@ -24379,6 +24496,12 @@ msgstr "en attente de {0} et {1}…"
 msgid "Waiting for {account}"
 msgstr "En attente de {account}"
 
+msgid "waiting for {hostName}"
+msgstr "en attente de {hostName}"
+
+msgid "Waiting for {hostName}…"
+msgstr "En attente de {hostName}…"
+
 msgid "Waiting for {name}…"
 msgstr "En attente de {name}…"
 
@@ -24403,6 +24526,12 @@ msgstr "En attente de GitHub…"
 
 msgid "Waiting for it to connect…"
 msgstr "En attente de la connexion…"
+
+msgid "waiting for its Mac"
+msgstr "en attente de son Mac"
+
+msgid "Waiting for its Mac…"
+msgstr "En attente de son Mac…"
 
 msgid "Waiting for Review"
 msgstr "En attente de revue"

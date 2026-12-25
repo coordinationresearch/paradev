@@ -1,0 +1,141 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DashboardSidebarCollapsible } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarCollapsible";
+import { DashboardSidebarSectionHeader } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarSectionHeader";
+import { DashboardSidebarWorkspaceItem } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarWorkspaceItem";
+import type {
+	DashboardSidebarPinnedWorkspace,
+	DashboardSidebarProject,
+	DashboardSidebarWorkspace,
+} from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/types";
+import { useSidebarLaneOrderStore } from "renderer/stores/sidebar-lane-order";
+import { QUEUE_ROW_ATTRIBUTE } from "../../utils/activeRowScroll";
+import { holdRows } from "../../utils/holdSidebar";
+import { useOpenedFoldersStore } from "../../utils/openedFolders";
+import { filedStages, sidebarRows } from "../../utils/priorityRows";
+import { queueRows, useQueueRanks } from "../../utils/queueRows";
+import { QueueStageProvider } from "../../utils/queueStageContext";
+import { useCopyRows } from "../../utils/rowPlaces";
+import {
+	FLEET_FOLDER_LIMIT,
+	fleetFolderControl,
+} from "../../utils/sidebarLayout";
+import { useTierCollapseStore } from "../../utils/tierCollapse";
+
+/** Its key among the folders opened with "Show N more". */
+const QUEUE_FOLDER = "fleet-queue";
+/** A run turns late with no event to announce it. */
+const TICK_MS = 30_000;
+
+/**
+ * Every session in the order the launcher's queue has them, under Recent
+ *.
+ * Each is a second copy on one line, as Recent's are, with its stage before the
+ * name, since no folder here says it. The first 10 show, and
+ * the rest behind "Show N more". The order holds while `isHeld`, as Priority's
+ * does. Folded, the header counts the ones that wait on the user.
+ */
+export function FleetQueueSection({
+	pinnedWorkspaces,
+	projects,
+	folders,
+	sessionWorkspaces,
+	isHeld,
+	onWorkspaceHover,
+}: {
+	pinnedWorkspaces: DashboardSidebarPinnedWorkspace[];
+	projects: DashboardSidebarProject[];
+	/** Every project as it is now, for the rows' stages. */
+	folders: DashboardSidebarProject[];
+	sessionWorkspaces: DashboardSidebarWorkspace[];
+	isHeld: boolean;
+	onWorkspaceHover: (workspaceId: string) => void | Promise<void>;
+}) {
+	const ranks = useQueueRanks((state) => state.ranks);
+	const laneOrder = useSidebarLaneOrderStore((state) => state.order);
+	const [now, setNow] = useState(Date.now);
+	useEffect(() => {
+		const timer = setInterval(() => setNow(Date.now()), TICK_MS);
+		return () => clearInterval(timer);
+	}, []);
+	const sorted = useMemo(
+		() =>
+			queueRows(
+				sidebarRows(pinnedWorkspaces, projects, sessionWorkspaces, laneOrder),
+				filedStages(folders),
+				ranks,
+				now,
+			),
+		[
+			pinnedWorkspaces,
+			projects,
+			sessionWorkspaces,
+			laneOrder,
+			folders,
+			ranks,
+			now,
+		],
+	);
+	const last = useRef<DashboardSidebarPinnedWorkspace[] | null>(null);
+	const rows = useMemo(
+		() => (isHeld ? holdRows(last.current, sorted.rows) : sorted.rows),
+		[isHeld, sorted],
+	);
+	useLayoutEffect(() => {
+		last.current = rows;
+	}, [rows]);
+
+	const isFolded = useTierCollapseStore((state) => state.collapsed.queue);
+	const toggle = useTierCollapseStore((state) => state.toggle);
+	const isOpened = useOpenedFoldersStore((state) =>
+		state.ids.includes(QUEUE_FOLDER),
+	);
+	const toggleOpened = useOpenedFoldersStore((state) => state.toggle);
+	const shown = isOpened ? rows : rows.slice(0, FLEET_FOLDER_LIMIT);
+	useCopyRows("queue", isFolded ? null : shown);
+	if (rows.length === 0) return null;
+	const control = fleetFolderControl(
+		shown.length - 1,
+		rows.length,
+		isOpened,
+		false,
+	);
+	return (
+		<div
+			data-fleet-queue-section=""
+			className="[&_[data-fleet-row-name]]:-ml-0.5 [&_[data-fleet-row-prefix]]:hidden"
+		>
+			<div data-fleet-section="queue">
+				<DashboardSidebarSectionHeader
+					label={isFolded ? `Queue ${sorted.waiting}` : "Queue"}
+					isCollapsed={isFolded}
+					onToggle={() => toggle("queue")}
+				/>
+			</div>
+			<DashboardSidebarCollapsible isCollapsed={isFolded}>
+				{shown.map((workspace) => (
+					<div key={workspace.id} {...{ [QUEUE_ROW_ATTRIBUTE]: workspace.id }}>
+						<QueueStageProvider
+							value={sorted.stageOf.get(workspace.id) ?? null}
+						>
+							<DashboardSidebarWorkspaceItem
+								workspace={workspace}
+								indentation="top-level"
+								pinnedContext={workspace}
+								onHoverCardOpen={onWorkspaceHover}
+							/>
+						</QueueStageProvider>
+					</div>
+				))}
+				{control && (
+					<button
+						type="button"
+						className="flex h-[22px] w-full items-center pl-[30px] text-left text-xs text-muted-foreground hover:text-foreground"
+						onClick={() => toggleOpened(QUEUE_FOLDER)}
+					>
+						{control.label}
+					</button>
+				)}
+			</DashboardSidebarCollapsible>
+		</div>
+	);
+}

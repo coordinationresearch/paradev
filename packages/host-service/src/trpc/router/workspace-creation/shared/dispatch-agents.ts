@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordStartedBy } from "../../../../fleet-agent-lineage";
 import type { HostServiceContext } from "../../../../types";
 import { type AgentRunResult, runAgentInWorkspace } from "../../agents";
 import { firstLaunchSettled } from "../utils/workspace-naming-job";
@@ -41,6 +42,7 @@ export async function dispatchSugarAgents(
 				mode: entry.mode,
 				surface: entry.surface,
 			});
+			recordStartedBy(ctx, workspaceId, result); // Fleet
 			return { ok: true as const, ...result };
 		} catch (err) {
 			return {

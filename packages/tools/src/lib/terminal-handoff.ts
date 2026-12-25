@@ -16,6 +16,7 @@ export async function buildHandoffPromptFromTerminal(
 	// someone to check the terminal id when the host was unreachable points
 	// them at the one thing that was right.
 	let transcript: string;
+	let readable = false;
 	try {
 		const result = await client.terminal.transcript.query({
 			workspaceId: input.workspaceId,
@@ -23,6 +24,7 @@ export async function buildHandoffPromptFromTerminal(
 			...(input.maxChars === undefined ? {} : { maxChars: input.maxChars }),
 		});
 		transcript = result.text;
+		readable = result.source === "harness";
 	} catch (error) {
 		throw new ToolError(
 			`Couldn't read terminal ${input.terminalId}`,
@@ -41,6 +43,7 @@ export async function buildHandoffPromptFromTerminal(
 		transcript,
 		...(sourceAgentLabel ? { sourceAgentLabel } : {}),
 		sourceTerminalId: input.terminalId,
+		...(readable ? { readableInWorkspaceId: input.workspaceId } : {}),
 	});
 }
 

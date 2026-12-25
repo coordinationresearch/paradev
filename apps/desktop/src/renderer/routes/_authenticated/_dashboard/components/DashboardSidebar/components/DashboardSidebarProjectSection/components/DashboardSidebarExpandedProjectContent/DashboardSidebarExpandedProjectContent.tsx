@@ -1,6 +1,12 @@
 import { SortableContext } from "@dnd-kit/sortable";
 import { useLingui } from "@lingui/react/macro";
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useOpenedFoldersStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/openedFolders";
+import {
+	fleetFolderControl,
+	fleetFoldsRow,
+	fleetHidesFolder,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import {
 	dropZoneId,
 	parseId,
@@ -70,6 +76,7 @@ export function DashboardSidebarExpandedProjectContent({
 		projectItems,
 		sessionItems,
 		getContainerSortingStrategy,
+		activeId,
 		activeSectionId,
 		activeWorkspaceHome,
 		groupInfo,
@@ -86,6 +93,44 @@ export function DashboardSidebarExpandedProjectContent({
 		[projectItems, sessionItems, containerId],
 	);
 	const sortingStrategy = getContainerSortingStrategy(containerId);
+	const dragging = activeId !== null;
+	// Fleet: folders opened past their first rows with "Show N more".
+	const openedIds = useOpenedFoldersStore((state) => state.ids);
+	const toggleOpened = useOpenedFoldersStore((state) => state.toggle);
+	const openedSectionIds = useMemo(() => new Set(openedIds), [openedIds]);
+	// Each row's place in its folder, in the order shown.
+	const folderPlace = useMemo(() => {
+		const places = new Map<string, { index: number; total: number }>();
+		const seen = new Map<string, number>();
+		for (const id of flatItems) {
+			const parsed = parseId(id);
+			if (!parsed || parsed.type !== "workspace") continue;
+			const group = groupInfo.get(parsed.realId);
+			if (!group) continue;
+			const index = seen.get(group.sectionId) ?? 0;
+			seen.set(group.sectionId, index + 1);
+			places.set(parsed.realId, { index, total: 0 });
+		}
+		for (const [workspaceId, place] of places) {
+			const group = groupInfo.get(workspaceId);
+			if (group) place.total = seen.get(group.sectionId) ?? 0;
+		}
+		return places;
+	}, [flatItems, groupInfo]);
+	const isFolded = useCallback(
+		(workspaceId: string) => {
+			const place = folderPlace.get(workspaceId);
+			const group = groupInfo.get(workspaceId);
+			if (!place || !group) return false;
+			return fleetFoldsRow(
+				place.index,
+				place.total,
+				openedSectionIds.has(group.sectionId),
+				dragging,
+			);
+		},
+		[folderPlace, groupInfo, openedSectionIds, dragging],
+	);
 	const { isWorkspaceSelected, selectWorkspaceFromEvent } =
 		useDashboardSidebarSelection();
 
@@ -103,9 +148,10 @@ export function DashboardSidebarExpandedProjectContent({
 				if (!workspace || !isBulkSelectable(workspace)) return [];
 				const group = groupInfo.get(parsed.realId);
 				if (group && collapsedSectionIds.has(group.sectionId)) return [];
+				if (isFolded(parsed.realId)) return [];
 				return [parsed.realId];
 			}),
-		[flatItems, workspacesById, groupInfo, collapsedSectionIds],
+		[flatItems, workspacesById, groupInfo, collapsedSectionIds, isFolded],
 	);
 	// Rows memoize on this prop, so it must not change when the list does.
 	const selectableWorkspaceIdsRef = useRef(selectableWorkspaceIds);
@@ -137,6 +183,8 @@ export function DashboardSidebarExpandedProjectContent({
 						if (parsed.type === "section") {
 							const section = sectionsById.get(parsed.realId);
 							if (!section) return null;
+							if (fleetHidesFolder(section.workspaces.length, dragging))
+								return null;
 							return (
 								<SortableSectionHeader
 									key={String(id)}
@@ -156,6 +204,17 @@ export function DashboardSidebarExpandedProjectContent({
 						const isInSection = !!group;
 						const isInCollapsedSection =
 							isInSection && collapsedSectionIds.has(group.sectionId);
+						const folded = isFolded(parsed.realId);
+						const place = folderPlace.get(parsed.realId);
+						const control =
+							isInSection && place && !isInCollapsedSection
+								? fleetFolderControl(
+										place.index,
+										place.total,
+										openedSectionIds.has(group.sectionId),
+										dragging,
+									)
+								: null;
 						const inDraggedSection =
 							isInSection && group.sectionId === activeSectionId;
 						const canBulkSelect = isBulkSelectable(workspace);
@@ -166,27 +225,39 @@ export function DashboardSidebarExpandedProjectContent({
 						// out of view mid-drag. Rows stay mounted and full-height
 						// during a section drag: the group travels as a block.
 						return (
-							<SortableWorkspaceItem
-								key={String(id)}
-								sortableId={String(id)}
-								workspace={workspace}
-								accentColor={group?.color}
-								isInSection={isInSection}
-								indentation={
-									isInSection ? groupedIndentation : topLevelIndentation
-								}
-								onHoverCardOpen={onWorkspaceHover}
-								shortcutLabel={workspaceShortcutLabels.get(parsed.realId)}
-								isSelected={canBulkSelect && isWorkspaceSelected(parsed.realId)}
-								onSelectionClick={
-									canBulkSelect ? handleSelectionClick : undefined
-								}
-								collapsed={isInCollapsedSection}
-								isDragPlaceholder={
-									inDraggedSection || dragFollowerIds.has(parsed.realId)
-								}
-								disabled={isInCollapsedSection}
-							/>
+							<Fragment key={String(id)}>
+								<SortableWorkspaceItem
+									sortableId={String(id)}
+									workspace={workspace}
+									accentColor={group?.color}
+									isInSection={isInSection}
+									indentation={
+										isInSection ? groupedIndentation : topLevelIndentation
+									}
+									onHoverCardOpen={onWorkspaceHover}
+									shortcutLabel={workspaceShortcutLabels.get(parsed.realId)}
+									isSelected={
+										canBulkSelect && isWorkspaceSelected(parsed.realId)
+									}
+									onSelectionClick={
+										canBulkSelect ? handleSelectionClick : undefined
+									}
+									collapsed={isInCollapsedSection || folded}
+									isDragPlaceholder={
+										inDraggedSection || dragFollowerIds.has(parsed.realId)
+									}
+									disabled={isInCollapsedSection || folded}
+								/>
+								{control && group && (
+									<button
+										type="button"
+										className="flex h-[22px] w-full items-center pl-[46px] text-left text-xs text-muted-foreground hover:text-foreground"
+										onClick={() => toggleOpened(group.sectionId)}
+									>
+										{control.label}
+									</button>
+								)}
+							</Fragment>
 						);
 					})}
 				</SortableContext>

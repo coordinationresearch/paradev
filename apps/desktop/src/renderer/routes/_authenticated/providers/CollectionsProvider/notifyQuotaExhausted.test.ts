@@ -33,9 +33,7 @@ afterAll(() => {
 	toast.success = realSuccess;
 });
 
-const { describeClearedSnapshots, notifyQuotaExhausted } = await import(
-	"./notifyQuotaExhausted"
-);
+const { notifyQuotaExhausted } = await import("./notifyQuotaExhausted");
 
 /** Silences the deduped warning so assertions read only the toast behaviour. */
 function withSilencedWarnings(run: () => void): string[] {
@@ -80,7 +78,7 @@ describe("notifyQuotaExhausted", () => {
 		expect(toastCalls).toHaveLength(0);
 	});
 
-	it("explains the consequence in notify mode, without an action", () => {
+	it("explains the consequence in notify mode", () => {
 		reset();
 
 		withSilencedWarnings(() => notifyQuotaExhausted("notify-key", "notify"));
@@ -104,36 +102,5 @@ describe("notifyQuotaExhausted", () => {
 		expect(toastCalls[1]?.options?.id).toBe(
 			toastCalls[0]?.options?.id as string,
 		);
-	});
-
-	it("offers the reclaim action only in offer-reclaim mode", () => {
-		reset();
-
-		withSilencedWarnings(() =>
-			notifyQuotaExhausted("offer-key", "offer-reclaim"),
-		);
-
-		expect(toastCalls[0]?.options?.action?.label).toBe("Free up space");
-	});
-});
-
-describe("describeClearedSnapshots", () => {
-	it("says so plainly when there was nothing to clear", () => {
-		expect(describeClearedSnapshots(0)).toBe(
-			"No saved terminal scrollback left to clear",
-		);
-	});
-
-	// The count is storage entries, not terminals: each terminal persists a
-	// buffer and a dimensions key, so calling 2 entries "2 terminals" would
-	// report double the real number.
-	it("counts storage entries rather than terminals", () => {
-		expect(describeClearedSnapshots(2)).toContain("2 saved terminal entries");
-		expect(describeClearedSnapshots(2)).not.toContain("terminals");
-	});
-
-	it("singularises a single entry", () => {
-		expect(describeClearedSnapshots(1)).toContain("1 saved terminal entry");
-		expect(describeClearedSnapshots(1)).not.toContain("entries");
 	});
 });

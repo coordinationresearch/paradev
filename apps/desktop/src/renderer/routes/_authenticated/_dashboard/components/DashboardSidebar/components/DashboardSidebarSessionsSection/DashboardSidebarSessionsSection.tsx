@@ -1,14 +1,24 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
-import { LuPlus } from "react-icons/lu";
+import { cn } from "@superset/ui/utils";
+import { useMemo } from "react";
+import { HiMiniPlus } from "react-icons/hi2";
 import { useOpenNewSession } from "renderer/hooks/useOpenNewWorkspace";
+import { FleetSectionLabel } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSectionLabel";
+import { fleetSectionRowClass } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
+import { stageCounts } from "renderer/routes/_authenticated/_dashboard/fleet/utils/stageCounts";
 import { useSidebarSectionsCollapseStore } from "renderer/stores/sidebar-sections-collapse";
+import { useHidesActiveWorkspace } from "../../hooks/useHidesActiveWorkspace";
 import {
 	dropZoneId,
 	SESSIONS_CONTAINER,
 	useDashboardSidebarDnd,
 } from "../../hooks/useSidebarDnd";
-import type { DashboardSidebarWorkspace } from "../../types";
+import type {
+	DashboardSidebarProjectChild,
+	DashboardSidebarWorkspace,
+} from "../../types";
+import { getProjectChildrenWorkspaces } from "../../utils/projectChildren";
 import { DashboardSidebarLaneBody } from "../DashboardSidebarLaneBody";
 import { DashboardSidebarExpandedProjectContent } from "../DashboardSidebarProjectSection/components/DashboardSidebarExpandedProjectContent";
 import { DashboardSidebarSectionHeader } from "../DashboardSidebarSectionHeader";
@@ -18,6 +28,8 @@ import { SidebarDropZone } from "../SidebarDropZone";
 interface DashboardSidebarSessionsSectionProps {
 	/** Every session in render order; only the collapsed rail reads it. */
 	sessionWorkspaces: DashboardSidebarWorkspace[];
+	/** The rows and folders the lane lists, for the header's counts. */
+	sessionChildren: DashboardSidebarProjectChild[];
 	isCollapsed?: boolean;
 	workspaceShortcutLabels?: Map<string, string>;
 	onWorkspaceHover: (workspaceId: string) => void | Promise<void>;
@@ -38,6 +50,7 @@ interface DashboardSidebarSessionsSectionProps {
  */
 export function DashboardSidebarSessionsSection({
 	sessionWorkspaces,
+	sessionChildren,
 	isCollapsed = false,
 	workspaceShortcutLabels = new Map(),
 	onWorkspaceHover,
@@ -50,6 +63,11 @@ export function DashboardSidebarSessionsSection({
 	const { sessionItems, activeWorkspaceHome } = useDashboardSidebarDnd();
 	const isSectionCollapsed = useSidebarSectionsCollapseStore(
 		(s) => s.collapsed.sessions,
+	);
+	const counts = useMemo(() => stageCounts(sessionChildren), [sessionChildren]);
+	const hidesActiveWorkspace = useHidesActiveWorkspace(
+		isSectionCollapsed,
+		getProjectChildrenWorkspaces(sessionChildren),
 	);
 	// The expanded list owns its own drop zone; a collapsed section still
 	// needs one so a pinned session can always land back home.
@@ -75,42 +93,51 @@ export function DashboardSidebarSessionsSection({
 		);
 	}
 
+	const label = t({ message: "Sessions" });
 	return (
 		<>
 			<DashboardSidebarSectionHeader
-				label={t({
-					message: "Sessions",
-				})}
+				label={label}
 				section="sessions"
+				className={cn(fleetSectionRowClass(hidesActiveWorkspace), "mt-3")}
+				fleetLabel={(chevron) => (
+					<FleetSectionLabel
+						section="sessions"
+						label={label}
+						// Open, its stage folders say the same, as in an open project.
+						counts={isSectionCollapsed ? counts : undefined}
+						hoverIcon={chevron}
+					/>
+				)}
 			>
-				<Tooltip delayDuration={700}>
-					<TooltipTrigger asChild>
-						<button
-							type="button"
-							aria-label={t({
-								message: "New session",
-							})}
-							onClick={(event) => {
-								event.stopPropagation();
-								openNewSession();
-							}}
-							onKeyDown={(event) => event.stopPropagation()}
-							className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
-						>
-							<LuPlus className="size-3.5" />
-						</button>
-					</TooltipTrigger>
-					<TooltipContent side="bottom">
-						<Trans>New session</Trans>
-					</TooltipContent>
-				</Tooltip>
+				<div className="ml-1 flex size-6 shrink-0 items-center justify-center">
+					<Tooltip delayDuration={500}>
+						<TooltipTrigger asChild>
+							<button
+								type="button"
+								aria-label={t({
+									message: "New session",
+								})}
+								onClick={(event) => {
+									event.stopPropagation();
+									openNewSession();
+								}}
+								onKeyDown={(event) => event.stopPropagation()}
+								className="flex size-full items-center justify-center rounded opacity-0 transition-[opacity,background-color] hover:bg-fill-hover focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
+							>
+								<HiMiniPlus className="size-4 text-muted-foreground" />
+							</button>
+						</TooltipTrigger>
+						<TooltipContent side="bottom">
+							<Trans>New session</Trans>
+						</TooltipContent>
+					</Tooltip>
+				</div>
 			</DashboardSidebarSectionHeader>
 			<DashboardSidebarLaneBody isCollapsed={isSectionCollapsed}>
 				<DashboardSidebarExpandedProjectContent
 					containerId={SESSIONS_CONTAINER}
 					projectId={null}
-					topLevelIndentation="top-level"
-					groupedIndentation="workspace"
 					workspaceShortcutLabels={workspaceShortcutLabels}
 					onWorkspaceHover={onWorkspaceHover}
 					onDeleteSection={onDeleteSection}

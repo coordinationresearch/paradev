@@ -1,5 +1,5 @@
-import { cn } from "@superset/ui/utils";
 import { type ReactNode, useState } from "react";
+import { fleetContentClass } from "renderer/routes/_authenticated/_dashboard/fleet/utils/flatShell";
 import { useTitleBarSlots } from "../../providers/TitleBarSlotsProvider";
 import { RoundedClip } from "../RoundedClip";
 import { BareContentCardContext } from "./context";
@@ -9,28 +9,18 @@ import { BareContentCardContext } from "./context";
  * A bare card's clip stays square: a rounded clip around the screen's own rounded clip costs a pane-sized GPU buffer per frame in flight.
  */
 export function ContentCard({
-	joinsSidebar,
 	children,
 }: {
+	/** Unused while Fleet draws the shell flat; upstream rounds the joined edge. */
 	joinsSidebar: boolean;
 	children: ReactNode;
 }) {
 	const [isBare, setIsBare] = useState(false);
 	const { setContentCard } = useTitleBarSlots();
 	return (
-		<div
-			ref={setContentCard}
-			className={cn(
-				"relative mr-1.5 mb-1.5 flex min-h-0 min-w-0 flex-1 rounded-[10px]",
-				joinsSidebar && "rounded-l-none",
-				isBare ? "bg-shell-frame" : "border border-border bg-background",
-			)}
-		>
+		<div ref={setContentCard} className={fleetContentClass(isBare)}>
 			<BareContentCardContext.Provider value={setIsBare}>
-				<RoundedClip
-					squareLeft={joinsSidebar}
-					radiusClassName={isBare ? "" : "rounded-[9px]"}
-				>
+				<RoundedClip squareLeft={false} radiusClassName="">
 					{children}
 				</RoundedClip>
 			</BareContentCardContext.Provider>

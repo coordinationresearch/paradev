@@ -27,6 +27,7 @@ const NO_WORKSPACES: ComponentProps<
 		resolveHostUrl: () => null,
 		isSandboxHost: () => false,
 		upsertWorkspace: () => {},
+		holdWorkspace: () => () => {},
 		removeWorkspace: () => {},
 		invalidateHost: () => {},
 		hasLiveTargets: false,

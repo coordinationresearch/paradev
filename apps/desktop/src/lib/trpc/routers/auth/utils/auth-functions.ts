@@ -39,9 +39,9 @@ type InspectedTokenStorage =
 	| { status: "invalid"; reason: string };
 
 function getTokenFile(): string {
-	return join(
-		process.env.SUPERSET_HOME_DIR || SUPERSET_HOME_DIR,
-		TOKEN_FILE_NAME,
+	return (
+		process.env.HOST_AUTH_TOKEN_PATH ||
+		join(process.env.SUPERSET_HOME_DIR || SUPERSET_HOME_DIR, TOKEN_FILE_NAME)
 	);
 }
 

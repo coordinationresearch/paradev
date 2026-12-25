@@ -1,0 +1,151 @@
+import { describe, expect, test } from "bun:test";
+import { type QueueWorkspace, rankWorkspaces, readName } from "./queue";
+
+const NOW = new Date(2026, 11, 14, 13, 46).getTime();
+
+function ws(
+	id: string,
+	name: string,
+	tags?: string[],
+	minutesAgo = 10,
+): QueueWorkspace {
+	const at = NOW - minutesAgo * 60_000;
+	return {
+		id,
+		hostId: "mac",
+		name,
+		tags,
+		updatedAt: new Date(at),
+		lastActivityAt: at,
+		hostReachable: true,
+	};
+}
+const ids = (list: QueueWorkspace[]) =>
+	rankWorkspaces(list, NOW).map((item) => item.id);
+
+describe("readName", () => {
+	test.each([
+		["📝 Sample article 🟢 12m · done ~3:30", "📝 Sample article", "🟢 12m · done ~3:30"],
+		["📝 Sample article 🟠 4m", "📝 Sample article", "🟠 4m"],
+		["📝 Sample article 🔴 8m late", "📝 Sample article", "🔴 8m late"],
+		["📝 Sample article 🔴 due now", "📝 Sample article", "🔴 due now"],
+		["📝 Sample article 🟢 1h15m", "📝 Sample article", "🟢 1h15m"],
+		["📝 Sample article ⏳ 1.5h", "📝 Sample article", "⏳ 1.5h"],
+		["📝 Sample article ⚠️ limit", "📝 Sample article", "⚠️ limit"],
+		["📝 Sample article 2:10", "📝 Sample article", "2:10"],
+		["📝 Sample article", "📝 Sample article", ""],
+	])("splits the hook's tag off %s", (name, title, tag) => {
+		expect(readName(name)).toMatchObject({ title, tag });
+	});
+
+	test("reads the mark and the stage icon before an emoji", () => {
+		expect(readName("🚨 👀 📝 Sample article ⏳ 2h")).toEqual({
+			priority: "urgent",
+			stage: "review",
+			title: "📝 Sample article",
+			tag: "⏳ 2h",
+		});
+		expect(readName("⭐️ ✋ 📝 Draft").priority).toBe("high");
+		expect(readName("👀 🚨 📝 Draft").priority).toBe("urgent");
+	});
+
+	test("leaves a name's own emoji alone", () => {
+		expect(readName("🚨 Alarm fix")).toMatchObject({
+			priority: null,
+			title: "🚨 Alarm fix",
+		});
+		expect(readName("🚨 東京").priority).toBeNull();
+		expect(readName("🔥 Hot path")).toMatchObject({
+			stage: null,
+			title: "🔥 Hot path",
+		});
+	});
+
+	test("reads a stage icon before a plain name when the hook's tag ends it", () => {
+		expect(readName("✋ Status check ⏳ 6h")).toMatchObject({
+			stage: "quick",
+			title: "Status check",
+			tag: "⏳ 6h",
+		});
+		expect(readName("🏃 Daily build 🟢 50m · done ~8:00").stage).toBe(
+			"running",
+		);
+		expect(readName("⭐ 🔥 Queue design ⏳ 5m")).toMatchObject({
+			priority: "high",
+			stage: "grill",
+			title: "Queue design",
+		});
+	});
+});
+
+describe("rankWorkspaces", () => {
+	test("questions by ease, then peek, overdue, running and done", () => {
+		expect(
+			ids([
+				ws("done", "🚢 Shipped", ["✅ done"]),
+				ws("run", "🔨 Build 🟢 12m", ["🏃 running"]),
+				ws("late", "🔨 Slow build 🔴 8m late", ["🏃 running"]),
+				ws("peek", "🎨 Mocks 🟢 5m", ["🔍 peek"]),
+				ws("grill", "🧠 Design", ["🔥 grill"]),
+				ws("review", "📄 Page", ["👀 review"]),
+				ws("quick", "❓ One-liner", ["✋ quick"]),
+				ws("later", "🅿️ Parked", ["💤 later"]),
+				ws("standby", "🚚 Delivery", ["⏸ standby"]),
+				ws("plain", "local"),
+			]),
+		).toEqual(["quick", "review", "grill", "peek", "late", "run", "done"]);
+	});
+
+	test("reads the stage folder among other tags, before the name's icon", () => {
+		const [item] = rankWorkspaces(
+			[ws("a", "🔥 🧠 Pricing", ["📌 pinned", "✋ quick"])],
+			NOW,
+		);
+		expect(item?.stage).toBe("quick");
+	});
+
+	test("a marked row that waits on the user goes above everything", () => {
+		expect(
+			ids([
+				ws("quick", "❓ A", ["✋ quick"]),
+				ws("high", "⭐ ✅ 🚢 B"),
+				ws("urgent", "🚨 🔥 🧠 C"),
+				ws("markedRun", "🚨 🏃 🔨 D"),
+			]),
+		).toEqual(["urgent", "high", "quick", "markedRun"]);
+	});
+
+	test("the longest wait goes first on a tie, read from the tag", () => {
+		expect(
+			ids([
+				ws("new", "❓ New ⏳ 5m", ["✋ quick"], 1),
+				ws("old", "❓ Old ⏳ 1.5h", ["✋ quick"], 1),
+				ws("mid", "❓ Mid", ["✋ quick"], 30),
+			]),
+		).toEqual(["old", "mid", "new"]);
+	});
+
+	test("the newest done goes first", () => {
+		expect(
+			ids([
+				ws("old", "🚢 Old", ["✅ done"], 90),
+				ws("new", "🚢 New", ["✅ done"], 5),
+			]),
+		).toEqual(["new", "old"]);
+	});
+
+	test("an older name's clock is overdue 10 minutes after it passes", () => {
+		const level = (clock: string) =>
+			rankWorkspaces([ws("a", `🔨 Build ${clock}`, ["🏃 running"])], NOW)[0]
+				?.level;
+		expect(level("1:30")).toBe(3);
+		expect(level("1:40")).toBe(4);
+		expect(level("2:30")).toBe(4);
+	});
+
+	test("leaves out archived workspaces", () => {
+		expect(
+			ids([{ ...ws("a", "❓ A", ["✋ quick"]), archivedAt: NOW }]),
+		).toEqual([]);
+	});
+});

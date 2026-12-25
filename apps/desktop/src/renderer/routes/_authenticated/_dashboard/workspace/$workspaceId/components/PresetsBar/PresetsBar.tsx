@@ -26,6 +26,7 @@ import { useUserPreferences } from "renderer/hooks/useUserPreferences";
 import type { HotkeyId } from "renderer/hotkeys";
 import { posthog } from "renderer/lib/posthog";
 import { resolvePresetIcon } from "renderer/lib/preset-icon";
+import { FleetSessionName } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSessionName";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";
 import type { TerminalPresetRow } from "renderer/routes/_authenticated/providers/CollectionsProvider/dashboardSidebarLocal";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
@@ -239,6 +240,8 @@ export function PresetsBar({
 			)}
 			style={{ scrollbarWidth: "none" }}
 		>
+			{/* Fleet: the session's name, first in the bar; a click renames it. */}
+			<FleetSessionName />
 			<DropdownMenu>
 				<Tooltip delayDuration={1000} disableHoverableContent>
 					<TooltipTrigger asChild>
