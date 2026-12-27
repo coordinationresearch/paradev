@@ -31,6 +31,11 @@ import {
 	type ConnectionState,
 	terminalRuntimeRegistry,
 } from "renderer/lib/terminal/terminal-runtime-registry";
+import { useHeldPane } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetLivePane/heldPane";
+import { FleetSuggestionStrip } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSuggestionStrip";
+import { useFleetHost } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetHost";
+import { useFleetTerminalWsUrl } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetTerminalWsUrl";
+import { notConnectedToast } from "renderer/routes/_authenticated/_dashboard/fleet/utils/notConnectedToast";
 import { usePaneHotkeyEnabled } from "renderer/routes/_authenticated/_dashboard/hooks/usePaneHotkeyEnabled";
 import { useOpenInExternalEditor } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useOpenInExternalEditor";
 import { useRevealInFinder } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useRevealInFinder";
@@ -39,7 +44,6 @@ import type {
 	PaneViewerData,
 	TerminalPaneData,
 } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
-import { useWorkspaceWsUrl } from "renderer/routes/_authenticated/_dashboard/workspace/providers/WorkspaceTrpcProvider/WorkspaceTrpcProvider";
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { ScrollToBottomButton } from "renderer/screens/main/components/WorkspaceView/ContentView/TabsContent/Terminal/ScrollToBottomButton";
@@ -116,6 +120,9 @@ export function TerminalPane({
 	const { terminalId } = paneData;
 	const terminalInstanceId = ctx.pane.id;
 	const containerRef = useRef<HTMLDivElement | null>(null);
+	const held = useHeldPane();
+	const heldRef = useRef(held);
+	heldRef.current = held;
 	// Link actions are fired from event handlers (xterm clicks, context-menu
 	// selections) that outlive the render they were registered in, so the deps
 	// are read through a ref.
@@ -155,7 +162,7 @@ export function TerminalPane({
 	const themeType = resolveTerminalThemeType({
 		activeThemeType: activeTheme?.type,
 	});
-	const baseWebsocketUrl = useWorkspaceWsUrl(`/terminal/${terminalId}`);
+	const baseWebsocketUrl = useFleetTerminalWsUrl(terminalId);
 	const themedUrl = new URL(baseWebsocketUrl);
 	themedUrl.searchParams.set("workspaceId", workspaceId);
 	themedUrl.searchParams.set("themeType", themeType);
@@ -244,18 +251,22 @@ export function TerminalPane({
 			container,
 			appearanceRef.current,
 			terminalInstanceId,
-		);
-
-		terminalRuntimeRegistry.connect(
-			terminalId,
-			websocketUrlRef.current,
-			terminalInstanceId,
+			{ held: heldRef.current },
 		);
 
 		return () => {
 			terminalRuntimeRegistry.detach(terminalId, terminalInstanceId);
 		};
 	}, [terminalId, terminalInstanceId]);
+
+	useEffect(() => {
+		if (held) return;
+		terminalRuntimeRegistry.connect(
+			terminalId,
+			websocketUrlRef.current,
+			terminalInstanceId,
+		);
+	}, [held, terminalId, terminalInstanceId]);
 
 	usePaneFocus(() => {
 		if (isRichInputOpen) return;
@@ -437,6 +448,8 @@ export function TerminalPane({
 		Boolean(machineId) &&
 		workspaceHostId !== machineId;
 
+	const fleetHost = useFleetHost(workspaceHostId ?? "");
+
 	const sendAttachments = useSendAttachments(workspaceId);
 
 	// Fire-and-forget: ship files to the workspace, then paste the paths.
@@ -470,7 +483,7 @@ export function TerminalPane({
 	);
 
 	useEffect(() => {
-		if (!isRemoteHost) return;
+		if (!isRemoteHost || held) return;
 
 		terminalRuntimeRegistry.setImagePasteOverride(
 			terminalId,
@@ -484,7 +497,7 @@ export function TerminalPane({
 				terminalInstanceId,
 			);
 		};
-	}, [terminalId, terminalInstanceId, isRemoteHost, uploadAndPasteFiles]);
+	}, [terminalId, terminalInstanceId, isRemoteHost, held, uploadAndPasteFiles]);
 
 	useTerminalInterruptClear({
 		terminalId,
@@ -530,18 +543,34 @@ export function TerminalPane({
 			?.focus();
 	}, [terminalId, terminalInstanceId]);
 
+	// Fleet: a saved copy has a terminal before anything connects.
+	const showsCopy = useSyncExternalStore(
+		useCallback(
+			(listener: () => void) =>
+				terminalRuntimeRegistry.onSavedCopyChange(
+					terminalId,
+					listener,
+					terminalInstanceId,
+				),
+			[terminalId, terminalInstanceId],
+		),
+		() =>
+			terminalRuntimeRegistry.getSavedCopy(terminalId, terminalInstanceId) !==
+			null,
+	);
+
 	// connectionState in deps ensures terminal ref re-derives after connect/disconnect
-	// biome-ignore lint/correctness/useExhaustiveDependencies: connectionState is intentionally included to trigger re-derive
+	// biome-ignore lint/correctness/useExhaustiveDependencies: connectionState and showsCopy are intentionally included to trigger re-derive
 	const terminal = useMemo(
 		() => terminalRuntimeRegistry.getTerminal(terminalId, terminalInstanceId),
-		[terminalId, terminalInstanceId, connectionState],
+		[terminalId, terminalInstanceId, connectionState, showsCopy],
 	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: connectionState is intentionally included to trigger re-derive
 	const searchAddon = useMemo(
 		() =>
 			terminalRuntimeRegistry.getSearchAddon(terminalId, terminalInstanceId),
-		[terminalId, terminalInstanceId, connectionState],
+		[terminalId, terminalInstanceId, connectionState, showsCopy],
 	);
 
 	const [isDropActive, setIsDropActive] = useState(false);
@@ -583,7 +612,14 @@ export function TerminalPane({
 		event.preventDefault();
 		dragCounterRef.current = 0;
 		setIsDropActive(false);
-		if (connectionState === "closed") return;
+		// Fleet: a file can't wait for its Mac, so say that it wasn't added.
+		const isLateFile =
+			event.dataTransfer.files.length > 0 &&
+			(showsCopy || connectionState !== "open");
+		if (connectionState === "closed" || held || isLateFile) {
+			notConnectedToast(fleetHost?.name);
+			return;
+		}
 
 		// Dropped OS paths are local paths — meaningless on the machine a
 		// remote workspace's PTY runs on. When every dropped entry is a plain
@@ -643,14 +679,27 @@ export function TerminalPane({
 				/>
 				<ScrollToBottomButton terminal={terminal} />
 				<TerminalCopiedIndicator terminalInstanceId={terminalInstanceId} />
-				<TerminalAgentAutoResume
+				{!held && (
+					<TerminalAgentAutoResume
+						key={terminalId}
+						workspaceId={workspaceId}
+						terminalId={terminalId}
+						connectionState={connectionState}
+						ctx={ctx}
+					/>
+				)}
+			</div>
+			{/* Fleet: the agent's recommendation, one key from sent. */}
+			{!held && (
+				<FleetSuggestionStrip
 					key={terminalId}
+					hostId={workspaceHostId ?? null}
 					workspaceId={workspaceId}
 					terminalId={terminalId}
-					connectionState={connectionState}
-					ctx={ctx}
+					terminal={terminal}
+					surfaceRef={containerRef}
 				/>
-			</div>
+			)}
 			<TerminalRichInput
 				workspaceId={workspaceId}
 				terminalId={terminalId}

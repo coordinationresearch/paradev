@@ -15,10 +15,17 @@ const workspace = getWorkspaceName();
 export const PROTOCOL_SCHEME = workspace
 	? `${PROTOCOL_SCHEMES.PROD}-${workspace}`
 	: LINK_PROTOCOL_SCHEME;
+/**
+ * Paradev Fleet stands in for the official app, so it takes the official app's links too: with only
+ * its own scheme, every paradev:// link a CLI or page opened relaunched the official app.
+ */
+export const TAKES_OFFICIAL_LINKS = workspace === "fleet";
 /** A dev build claims only its own scheme so it never takes links from the installed app. */
-export const REGISTERED_PROTOCOL_SCHEMES: readonly string[] = workspace
-	? [PROTOCOL_SCHEME]
-	: ACCEPTED_PROTOCOL_SCHEMES;
+export const REGISTERED_PROTOCOL_SCHEMES: readonly string[] = !workspace
+	? ACCEPTED_PROTOCOL_SCHEMES
+	: TAKES_OFFICIAL_LINKS
+		? [PROTOCOL_SCHEME, ...ACCEPTED_PROTOCOL_SCHEMES]
+		: [PROTOCOL_SCHEME];
 export const DEEP_LINK_SCHEMES: readonly string[] = [
 	...new Set([PROTOCOL_SCHEME, ...ACCEPTED_PROTOCOL_SCHEMES]),
 ];

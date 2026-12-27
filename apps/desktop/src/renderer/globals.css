@@ -454,3 +454,51 @@ html[data-pointer-passthrough] iframe,
 html[data-pointer-passthrough] [data-pointer-passthrough-target] {
 	pointer-events: none;
 }
+
+/* Fleet: where the user is in the sidebar (fleet/utils/openMark). The text tokens are
+   set on the row, so its icons, counts and buttons follow. */
+:root {
+	--fleet-here: #0a7bff;
+	--fleet-here-text: #ffffff;
+	--fleet-here-detail: #dcebff;
+	--fleet-holds: color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+
+:root.light {
+	--fleet-holds: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+[data-fleet-open="here"] {
+	--foreground: var(--fleet-here-text);
+	--muted-foreground: var(--fleet-here-detail);
+	--muted: color-mix(in oklab, var(--fleet-here-text) 14%, var(--fleet-here));
+	--fill-hover: color-mix(in oklab, var(--fleet-here-text) 12%, transparent);
+	background-color: var(--fleet-here);
+	color: var(--fleet-here-text);
+
+	& [data-fleet-row-name] {
+		font-weight: 600;
+	}
+
+	& [data-fleet-detail] {
+		font-weight: 400;
+	}
+
+	/* The countdown's green, amber and red don't read on the blue. */
+	& [data-fleet-tone]:not([data-fleet-tone="waited"]) {
+		color: var(--fleet-here-text);
+	}
+
+	& [data-lead] > * {
+		opacity: 1;
+	}
+}
+
+[data-fleet-open="holds"] {
+	background-color: var(--fleet-holds);
+}
+
+/* The status and Mac colors are picked for the sidebar's own background. */
+[data-fleet-open="here"] :is([data-lead], [data-fleet-mac]) {
+	filter: contrast(0.4) brightness(1.7);
+}

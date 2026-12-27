@@ -92,9 +92,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+1"),
 			linux: L("ctrl+shift+1"),
 		},
-		label: msg({
-			message: "Switch to Workspace 1",
-		}),
+		label: { id: "Switch to Project 1", message: "Switch to Project 1" },
 		category: "Workspace",
 	},
 	JUMP_TO_WORKSPACE_2: {
@@ -103,9 +101,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+2"),
 			linux: L("ctrl+shift+2"),
 		},
-		label: msg({
-			message: "Switch to Workspace 2",
-		}),
+		label: { id: "Switch to Project 2", message: "Switch to Project 2" },
 		category: "Workspace",
 	},
 	JUMP_TO_WORKSPACE_3: {
@@ -114,9 +110,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+3"),
 			linux: L("ctrl+shift+3"),
 		},
-		label: msg({
-			message: "Switch to Workspace 3",
-		}),
+		label: { id: "Switch to Project 3", message: "Switch to Project 3" },
 		category: "Workspace",
 	},
 	JUMP_TO_WORKSPACE_4: {
@@ -125,9 +119,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+4"),
 			linux: L("ctrl+shift+4"),
 		},
-		label: msg({
-			message: "Switch to Workspace 4",
-		}),
+		label: { id: "Switch to Project 4", message: "Switch to Project 4" },
 		category: "Workspace",
 	},
 	JUMP_TO_WORKSPACE_5: {
@@ -136,9 +128,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+5"),
 			linux: L("ctrl+shift+5"),
 		},
-		label: msg({
-			message: "Switch to Workspace 5",
-		}),
+		label: { id: "Switch to Project 5", message: "Switch to Project 5" },
 		category: "Workspace",
 	},
 	JUMP_TO_WORKSPACE_6: {
@@ -147,9 +137,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+6"),
 			linux: L("ctrl+shift+6"),
 		},
-		label: msg({
-			message: "Switch to Workspace 6",
-		}),
+		label: { id: "Switch to Project 6", message: "Switch to Project 6" },
 		category: "Workspace",
 	},
 	JUMP_TO_WORKSPACE_7: {
@@ -158,9 +146,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+7"),
 			linux: L("ctrl+shift+7"),
 		},
-		label: msg({
-			message: "Switch to Workspace 7",
-		}),
+		label: { id: "Switch to Project 7", message: "Switch to Project 7" },
 		category: "Workspace",
 	},
 	JUMP_TO_WORKSPACE_8: {
@@ -169,9 +155,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+8"),
 			linux: L("ctrl+shift+8"),
 		},
-		label: msg({
-			message: "Switch to Workspace 8",
-		}),
+		label: { id: "Switch to Project 8", message: "Switch to Project 8" },
 		category: "Workspace",
 	},
 	JUMP_TO_WORKSPACE_9: {
@@ -180,9 +164,7 @@ export const HOTKEYS_REGISTRY = {
 			windows: L("ctrl+shift+9"),
 			linux: L("ctrl+shift+9"),
 		},
-		label: msg({
-			message: "Switch to Workspace 9",
-		}),
+		label: { id: "Switch to Project 9", message: "Switch to Project 9" },
 		category: "Workspace",
 	},
 	PREV_WORKSPACE: {
@@ -212,6 +194,26 @@ export const HOTKEYS_REGISTRY = {
 		description: msg({
 			message: "Navigate to the next workspace in the sidebar",
 		}),
+	},
+	// Fleet: jumps between projects. Plain descriptors, not msg(), so the
+	// fork adds nothing to the translation catalogs.
+	PREV_PROJECT: {
+		key: { mac: "meta+shift+up", windows: null, linux: null },
+		label: { id: "Previous Project", message: "Previous Project" },
+		category: "Workspace",
+		description: {
+			id: "Open the last-used workspace in the previous open project",
+			message: "Open the last-used workspace in the previous open project",
+		},
+	},
+	NEXT_PROJECT: {
+		key: { mac: "meta+shift+down", windows: null, linux: null },
+		label: { id: "Next Project", message: "Next Project" },
+		category: "Workspace",
+		description: {
+			id: "Open the last-used workspace in the next open project",
+			message: "Open the last-used workspace in the next open project",
+		},
 	},
 	OPEN_WORKSPACE_LIST: {
 		key: {
@@ -643,7 +645,8 @@ export const HOTKEYS_REGISTRY = {
 	},
 	SCROLL_TO_BOTTOM: {
 		key: {
-			mac: "meta+shift+down",
+			// Fleet: ⌘⇧↓ is Next Project, so this takes ⌘End (fn ⌘→).
+			mac: "meta+end",
 			windows: "ctrl+end",
 			linux: "ctrl+end",
 		},
@@ -1059,6 +1062,23 @@ export const HOTKEYS_REGISTRY = {
 		description: msg({
 			message: "Open the resource usage view in the command palette",
 		}),
+	},
+
+	// Fleet: plain descriptors, so upstream's translation catalogs don't change.
+	FLEET_URGENT: {
+		key: { mac: L("ctrl+alt+u"), windows: null, linux: null },
+		label: { id: "fleet.urgent", message: "Mark Urgent" },
+		category: "Workspace",
+	},
+	FLEET_HIGH: {
+		key: { mac: L("ctrl+alt+i"), windows: null, linux: null },
+		label: { id: "fleet.high", message: "Mark Important" },
+		category: "Workspace",
+	},
+	FLEET_PINNED: {
+		key: { mac: L("ctrl+alt+p"), windows: null, linux: null },
+		label: { id: "fleet.pinned", message: "Move to Pinned" },
+		category: "Workspace",
 	},
 } as const satisfies Record<string, HotkeyRegistryDefinition>;
 

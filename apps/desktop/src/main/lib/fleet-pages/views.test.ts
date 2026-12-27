@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import type { FleetPages, PageFrame } from "./fleet-pages";
+import { PINCH_SCRIPT } from "./pinch-script";
+import {
+	ORIGIN,
+	PAGE,
+	PATHS,
+	useStandIn,
+	versionUrl,
+	WORKSPACE,
+} from "./stand-in.test-support";
+
+let frames: PageFrame[];
+const owner = {
+	id: 7,
+	url: "file:///Applications/App.app/index.html#/",
+	frames: () => frames,
+};
+const ref = { workspaceId: WORKSPACE, page: PAGE };
+const inPane = { ...ref, paneId: "pane-1" };
+
+describe.each(PATHS)("by %s", (path) => {
+	const standIn = useStandIn(path);
+	let pages: FleetPages;
+	beforeEach(() => {
+		frames = [];
+		pages = standIn().pages();
+	});
+
+	describe("allowsNavigation", () => {
+		const own = versionUrl(2);
+
+		test("a page stays inside its own version", async () => {
+			await pages.open(owner, inPane);
+			const allows = (target: string) =>
+				pages.allowsNavigation(owner.id, [own], target);
+			expect(allows(`${own}other.html`)).toBe(true);
+			expect(allows(versionUrl(1))).toBe(false);
+			expect(allows(`${ORIGIN}/latest/~invented/`)).toBe(false);
+			expect(allows("http://127.0.0.1:49153/versions/2/~invented/")).toBe(
+				false,
+			);
+			expect(allows("https://example.com/")).toBe(false);
+			expect(allows("about:blank")).toBe(false);
+			expect(allows("file:///etc/hosts")).toBe(false);
+		});
+
+		test("still holds after the reader ended, and for a frame inside the page", () => {
+			expect(pages.allowsNavigation(owner.id, [own], versionUrl(1))).toBe(
+				false,
+			);
+			expect(
+				pages.allowsNavigation(owner.id, ["", own], "https://example.com/"),
+			).toBe(false);
+		});
+
+		test("an empty frame opens only the view its own window was given", async () => {
+			await pages.open(owner, inPane);
+			expect(pages.allowsNavigation(owner.id, [""], own)).toBe(true);
+			expect(pages.allowsNavigation(owner.id, [""], versionUrl(1))).toBe(false);
+			expect(pages.allowsNavigation(8, [""], own)).toBe(false);
+		});
+
+		test("leaves every other frame alone", () => {
+			expect(
+				pages.allowsNavigation(
+					owner.id,
+					["https://a.example/"],
+					"https://b.example/",
+				),
+			).toBe(true);
+		});
+	});
+
+	describe("scroll", () => {
+		test("a reopened version returns to where it was read, another starts at the top", async () => {
+			const ran: string[] = [];
+			const frameAt = (url: string): PageFrame => ({
+				url,
+				executeJavaScript: async (code) => {
+					if (code !== PINCH_SCRIPT) ran.push(code);
+					return [0, 640];
+				},
+			});
+			frames = [frameAt(versionUrl(2))];
+			const first = await pages.open(owner, inPane);
+			if (!first.ok) throw new Error(first.code);
+			await pages.keepScroll();
+			expect(ran).toEqual([]);
+			await pages.loaded(owner.id, first.value.view.id);
+			await pages.keepScroll();
+			pages.release(owner.id, inPane.paneId);
+
+			const again = await pages.open(owner, inPane);
+			if (!again.ok) throw new Error(again.code);
+			await pages.loaded(owner.id, again.value.view.id);
+			expect(ran).toEqual([
+				"[scrollX, scrollY]",
+				'scrollTo({ left: 0, top: 640, behavior: "instant" })',
+			]);
+
+			frames = [frameAt(versionUrl(1))];
+			const old = await pages.open(owner, { ...inPane, revision: 1 });
+			if (!old.ok) throw new Error(old.code);
+			await pages.loaded(owner.id, old.value.view.id);
+			expect(ran).toHaveLength(2);
+		});
+	});
+
+	describe("pinch", () => {
+		test("each load of a page's frame gets the app's pinch code", async () => {
+			const ran: string[] = [];
+			frames = [
+				{ url: versionUrl(1), executeJavaScript: async () => {} },
+				{
+					url: versionUrl(2),
+					executeJavaScript: async (code) => ran.push(code),
+				},
+			];
+			const opened = await pages.open(owner, inPane);
+			if (!opened.ok) throw new Error(opened.code);
+			await pages.loaded(owner.id, opened.value.view.id);
+			await pages.loaded(owner.id, opened.value.view.id);
+			expect(ran).toEqual([PINCH_SCRIPT, PINCH_SCRIPT]);
+		});
+	});
+});

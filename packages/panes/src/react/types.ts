@@ -100,9 +100,10 @@ export interface PaneDefinition<TData> {
 	 * Keep this pane mounted, hidden, after its tab is left, so returning to it
 	 * does not rebuild it (`WorkspaceProps.keepAliveTabs`). A tab is kept only
 	 * when every pane in it opts in. Opt in only when the pane is idle while
-	 * hidden: pause its polling with `useIsTabVisible()`.
+	 * hidden: pause its polling with `useIsTabVisible()`. A function decides by
+	 * what the pane holds.
 	 */
-	keepAlive?: boolean;
+	keepAlive?: boolean | ((pane: Pane<TData>) => boolean);
 	/**
 	 * The pane keeps its body full width under the aside and makes room itself
 	 * with `var(--pane-aside-inset)`, so its scrollbars stay at the pane edge.
@@ -205,4 +206,9 @@ export interface WorkspaceProps<TData> {
 	 * one. The least recently shown is unmounted past this. Defaults to 0.
 	 */
 	keepAliveTabs?: number;
+	/**
+	 * Tabs to mount hidden before they're first shown, so the first click finds
+	 * them loaded. They only take the `keepAliveTabs` slots shown tabs leave.
+	 */
+	preloadTabIds?: readonly string[];
 }

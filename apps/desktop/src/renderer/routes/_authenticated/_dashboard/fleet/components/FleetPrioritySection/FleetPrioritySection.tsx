@@ -1,0 +1,151 @@
+import { cn } from "@superset/ui/utils";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { DashboardSidebarCollapsible } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarCollapsible";
+import { DashboardSidebarSectionHeader } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarSectionHeader";
+import { DashboardSidebarWorkspaceItem } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarWorkspaceItem";
+import type {
+	DashboardSidebarPinnedWorkspace,
+	DashboardSidebarProject,
+	DashboardSidebarWorkspace,
+} from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/types";
+import { useSidebarLaneOrderStore } from "renderer/stores/sidebar-lane-order";
+import { PRIORITY_ROW_ATTRIBUTE } from "../../utils/activeRowScroll";
+import { holdRows } from "../../utils/holdSidebar";
+import { useOpenedFoldersStore } from "../../utils/openedFolders";
+import { CopySectionProvider, useHeaderOpenMark } from "../../utils/openMark";
+import { PriorityRowProvider } from "../../utils/priorityRowContext";
+import {
+	askingRows,
+	foldRunning,
+	type PriorityRow,
+	priorityRows,
+} from "../../utils/priorityRows";
+import { useCopyRows } from "../../utils/rowPlaces";
+import { ShownStageProvider } from "../../utils/shownStageContext";
+import { fleetSectionRowClass } from "../../utils/sidebarLayout";
+import { rowStageCounts } from "../../utils/stageCounts";
+import { useTierCollapseStore } from "../../utils/tierCollapse";
+import { FleetSectionLabel } from "../FleetSectionLabel";
+import { FleetShowMoreButton } from "../FleetShowMoreButton";
+
+/** Its running rows' key among the folders opened with "Show N more". */
+const RUNNING_FOLDER = "fleet-priority-running";
+
+/**
+ * The sessions marked 🚨 or ⭐, above every lane. Each is a
+ * second copy: its own row stays in its project, and only that one drags and
+ * selects. Gone when nothing is marked.
+ * A row is one line, as Recent's and Queue's are, with its mark on its project's icon.
+ * The running ones stay behind "Show N running" until the user opens them,
+ * and then take their places by mark and stage.
+ * The rows keep their places while `isHeld`, as the lanes below do.
+ */
+export function FleetPrioritySection({
+	pinnedWorkspaces,
+	projects,
+	folders,
+	sessionWorkspaces,
+	isHeld,
+	onWorkspaceHover,
+}: {
+	pinnedWorkspaces: DashboardSidebarPinnedWorkspace[];
+	projects: DashboardSidebarProject[];
+	/** Every project as it is now, for the rows' stages. */
+	folders: DashboardSidebarProject[];
+	sessionWorkspaces: DashboardSidebarWorkspace[];
+	isHeld: boolean;
+	onWorkspaceHover: (workspaceId: string) => void | Promise<void>;
+}) {
+	const isFolded = useTierCollapseStore((state) => state.collapsed.priority);
+	const toggle = useTierCollapseStore((state) => state.toggle);
+	const laneOrder = useSidebarLaneOrderStore((state) => state.order);
+	const sorted = useMemo(
+		() =>
+			priorityRows(
+				pinnedWorkspaces,
+				projects,
+				sessionWorkspaces,
+				laneOrder,
+				folders,
+			),
+		[pinnedWorkspaces, projects, sessionWorkspaces, laneOrder, folders],
+	);
+	const isOpened = useOpenedFoldersStore((state) =>
+		state.ids.includes(RUNNING_FOLDER),
+	);
+	const toggleOpened = useOpenedFoldersStore((state) => state.toggle);
+	const last = useRef<PriorityRow[] | null>(null);
+	const rows = useMemo(() => {
+		const held = isHeld ? last.current : null;
+		return holdRows(
+			held,
+			isOpened ? sorted : foldRunning(sorted, held ?? undefined),
+		);
+	}, [isHeld, isOpened, sorted]);
+	useLayoutEffect(() => {
+		last.current = rows;
+	}, [rows]);
+	const counts = useMemo(() => rowStageCounts(sorted), [sorted]);
+	const asking = useMemo(() => askingRows(sorted), [sorted]);
+	useCopyRows("priority", isFolded ? null : rows, asking);
+	const openMark = useHeaderOpenMark(isFolded, rows, "priority");
+	if (sorted.length === 0) return null;
+	const folded = sorted.length - rows.length;
+	const canFold = isOpened && sorted.some(({ stage }) => stage === "running");
+	const toggleRunning = () => {
+		// The user's click folds them even with the pointer still on the sidebar.
+		if (isOpened && last.current) last.current = foldRunning(last.current);
+		toggleOpened(RUNNING_FOLDER);
+	};
+	return (
+		<div
+			data-fleet-priority-section=""
+			className={cn("[&_[data-fleet-row-prefix]]:hidden", isFolded && "mb-2")}
+		>
+			<div data-fleet-section="priority">
+				<DashboardSidebarSectionHeader
+					label="Priority"
+					className={fleetSectionRowClass(openMark !== undefined)}
+					fleetOpen={openMark}
+					fleetLabel={(chevron) => (
+						<FleetSectionLabel
+							section="priority"
+							label="Priority"
+							counts={counts}
+							hoverIcon={chevron}
+						/>
+					)}
+					isCollapsed={isFolded}
+					onToggle={() => toggle("priority")}
+				/>
+			</div>
+			<DashboardSidebarCollapsible isCollapsed={isFolded}>
+				{rows.map((workspace) => (
+					<div
+						key={workspace.id}
+						{...{ [PRIORITY_ROW_ATTRIBUTE]: workspace.id }}
+					>
+						<CopySectionProvider value="priority">
+							<PriorityRowProvider value={workspace}>
+								<ShownStageProvider value={workspace.stage}>
+									<DashboardSidebarWorkspaceItem
+										workspace={workspace}
+										indentation="top-level"
+										pinnedContext={workspace}
+										onHoverCardOpen={onWorkspaceHover}
+									/>
+								</ShownStageProvider>
+							</PriorityRowProvider>
+						</CopySectionProvider>
+					</div>
+				))}
+				{(folded > 0 || canFold) && (
+					<FleetShowMoreButton
+						label={folded > 0 ? `Show ${folded} running` : "Hide running"}
+						onClick={toggleRunning}
+					/>
+				)}
+			</DashboardSidebarCollapsible>
+		</div>
+	);
+}

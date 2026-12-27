@@ -191,6 +191,9 @@ const RECONNECT_BASE_MS = 1_000;
 // forced retry can abort a healthy relay handshake, which may take up to
 // DIAL_TIMEOUT_MS. Backoff runs only after an attempt finishes or fails.
 const RECONNECT_MAX_MS = 5_000;
+// The cap early in an outage while someone is looking at that host's workspace.
+const WATCHED_RECONNECT_MAX_MS = 1_000;
+const WATCHED_FAST_RETRY_WINDOW_MS = 2 * 60_000;
 // Definitive access denial (preflight 403): the relay will keep saying no, so
 // exponential 1-30s retries just hammer it. Poll slowly instead of stopping
 // outright so access granted later (host sharing) is picked up eventually.
@@ -199,6 +202,8 @@ const ACCESS_DENIED_RETRY_MS = 5 * 60_000;
 // open for every host so its state is presence, which makes this the cadence
 // at which an offline host is re-probed: one cheap relay request per window.
 const HOST_OFFLINE_RETRY_MS = 30_000;
+// The same probe while someone is looking at that host's workspace.
+const WATCHED_HOST_OFFLINE_RETRY_MS = 5_000;
 // Longer than a host's worst-case time to notice a silently dead tunnel.
 const RECENTLY_OPEN_GRACE_MS = 60_000;
 
@@ -208,6 +213,9 @@ const RECENTLY_OPEN_GRACE_MS = 60_000;
 // host has answered a pong; older hosts never answer. The latch outlives a
 // reconnect, because a path that dies before its first pong is still dead.
 const livenessTiming = { pingIntervalMs: 15_000, pongTimeoutMs: 20_000 };
+// A ping tick this late means the machine slept, and its sockets did not survive.
+// Chromium runs a hidden window's timers once a minute, so stay above that.
+const SUSPEND_GAP_MS = 60_000;
 
 /** Test hook: shorten the heartbeat. Returns a restore function. */
 export function setEventBusLivenessTiming(
@@ -228,6 +236,8 @@ export interface HostConnectionStatus {
 	state: HostConnectionState;
 	/** Timestamp of the last transition into `state`. */
 	since: number;
+	/** When the connection was lost or first dialed; null while it is open. */
+	downSince: number | null;
 	/**
 	 * Last `_whoowns` preflight result: 503 host not connected to the relay,
 	 * 401/403 unauthorized, null for a direct (non-relay) host URL or when the
@@ -241,6 +251,8 @@ type ConnectionStatusListener = (status: HostConnectionStatus) => void;
 interface ConnectionState {
 	socket: RelaySocket;
 	refCount: number;
+	/** Holders showing this host right now, which want it back sooner. */
+	watchers: number;
 	listeners: Set<ListenerEntry>;
 	fsWatchedWorkspaces: Map<string, number>;
 	/** Refcounted per-file watches, keyed `${workspaceId}\0${absolutePath}`. */
@@ -255,6 +267,8 @@ interface ConnectionState {
 	/** Fires when the outstanding ping goes unanswered; any inbound frame clears it. */
 	pongDeadline: ReturnType<typeof setTimeout> | null;
 	livenessTimer: ReturnType<typeof setInterval>;
+	lastLivenessTick: number;
+	stopResuming?: () => void;
 }
 
 function fileWatchKey(workspaceId: string, absolutePath: string): string {
@@ -288,6 +302,7 @@ function setConnectionStatus(
 	state.status = {
 		state: nextState,
 		since: nextState === current.state ? current.since : Date.now(),
+		downSince: nextState === "open" ? null : (current.downSince ?? Date.now()),
 		// Keep the old probe object when only the state moved, so subscribers
 		// keying on probe identity don't re-derive from an equal value.
 		probe: probesEqual(nextProbe, current.probe) ? current.probe : nextProbe,
@@ -296,6 +311,51 @@ function setConnectionStatus(
 }
 
 const connections = new Map<string, ConnectionState>();
+
+/** The page this runs in. Tests and other non-browser hosts have neither part. */
+const page = globalThis as {
+	window?: EventTarget;
+	document?: EventTarget & { visibilityState: string };
+};
+
+function isPageVisible(): boolean {
+	return page.document?.visibilityState !== "hidden";
+}
+
+export function maxReconnectDelay(
+	{ watchers, status }: Pick<ConnectionState, "watchers" | "status">,
+	now = Date.now(),
+): number {
+	const downForMs = now - (status.downSince ?? now);
+	return watchers > 0 &&
+		isPageVisible() &&
+		downForMs < WATCHED_FAST_RETRY_WINDOW_MS
+		? WATCHED_RECONNECT_MAX_MS
+		: RECONNECT_MAX_MS;
+}
+
+/**
+ * When the network or the user comes back, retry a waiting socket now, and ping
+ * an open one so a silently dead one is found without waiting for the next tick.
+ * The user coming back retries only a host on screen: every known host has a
+ * connection, and the offline ones keep their slow cadence.
+ */
+function resumeWithPage(state: ConnectionState): () => void {
+	const { window, document } = page;
+	const resume = (event: Event) => {
+		if (!isPageVisible()) return;
+		if (event.type === "online" || state.watchers > 0) state.socket.retryNow();
+		sendPing(state);
+	};
+	window?.addEventListener?.("online", resume);
+	window?.addEventListener?.("focus", resume);
+	document?.addEventListener?.("visibilitychange", resume);
+	return () => {
+		window?.removeEventListener?.("online", resume);
+		window?.removeEventListener?.("focus", resume);
+		document?.removeEventListener?.("visibilitychange", resume);
+	};
+}
 
 function sendCommand(state: ConnectionState, message: ClientMessage): void {
 	if (state.socket.readyState === WebSocket.OPEN) {
@@ -320,6 +380,22 @@ function sendPing(state: ConnectionState): void {
 		state.socket.reconnect(4000, "heartbeat timeout");
 		setConnectionStatus(state, { state: "connecting" });
 	}, livenessTiming.pongTimeoutMs);
+}
+
+function checkLiveness(state: ConnectionState): void {
+	const now = Date.now();
+	const gap = now - state.lastLivenessTick;
+	state.lastLivenessTick = now;
+	if (
+		gap > livenessTiming.pingIntervalMs + SUSPEND_GAP_MS &&
+		state.socket.readyState === WebSocket.OPEN
+	) {
+		clearPongDeadline(state);
+		state.socket.reconnect(4000, "resumed from sleep");
+		setConnectionStatus(state, { state: "connecting" });
+		return;
+	}
+	sendPing(state);
 }
 
 function handleMessage(state: ConnectionState, data: unknown): void {
@@ -486,10 +562,13 @@ function getOrCreateConnection(
 		},
 		getToken: getWsToken,
 		accessDeniedRetryMs: ACCESS_DENIED_RETRY_MS,
-		hostOfflineRetryMs: HOST_OFFLINE_RETRY_MS,
+		hostOfflineRetryMs: () =>
+			state.watchers > 0 && isPageVisible()
+				? WATCHED_HOST_OFFLINE_RETRY_MS
+				: HOST_OFFLINE_RETRY_MS,
 		recentlyOpenGraceMs: RECENTLY_OPEN_GRACE_MS,
 		minReconnectionDelay: RECONNECT_BASE_MS,
-		maxReconnectionDelay: RECONNECT_MAX_MS,
+		maxReconnectionDelay: () => maxReconnectDelay(state),
 		// Relay upgrades wait for the host's dial-back (DIAL_TIMEOUT_MS);
 		// partysocket's 4s default gave up on attempts the host was answering.
 		connectionTimeout: DIAL_TIMEOUT_MS + 2_000,
@@ -514,18 +593,25 @@ function getOrCreateConnection(
 	const state: ConnectionState = {
 		socket,
 		refCount: 0,
+		watchers: 0,
 		listeners: new Set(),
 		fsWatchedWorkspaces: new Map(),
 		fsWatchedFiles: new Map(),
 		gitWatchedWorkspaces: new Map(),
-		status: { state: "connecting", since: Date.now(), probe: null },
+		status: {
+			state: "connecting",
+			since: Date.now(),
+			downSince: Date.now(),
+			probe: null,
+		},
 		statusListeners: new Set(),
 		pongSeen: false,
 		pongDeadline: null,
 		livenessTimer: setInterval(
-			() => sendPing(state),
+			() => checkLiveness(state),
 			livenessTiming.pingIntervalMs,
 		),
+		lastLivenessTick: Date.now(),
 	};
 
 	socket.addEventListener("close", () => {
@@ -566,6 +652,7 @@ function getOrCreateConnection(
 		handleMessage(state, event.data);
 	});
 
+	state.stopResuming = resumeWithPage(state);
 	connections.set(key, state);
 	return state;
 }
@@ -619,6 +706,7 @@ function maybeCleanupConnection(hostUrl: string): void {
 	}
 
 	clearInterval(state.livenessTimer);
+	state.stopResuming?.();
 	clearPongDeadline(state);
 	state.socket.close(1000, "No more subscribers");
 	connections.delete(key);
@@ -650,6 +738,8 @@ export interface EventBusHandle {
 	watchGit(workspaceId: string): void;
 	unwatchGit(workspaceId: string): void;
 	retain(): () => void;
+	/** `retain()` for a host on screen: while offline it is probed more often. */
+	watchHost(): () => void;
 	/** Live reachability of this host, as observed on the real data path. */
 	getConnectionStatus(): HostConnectionStatus;
 	subscribeConnectionStatus(listener: ConnectionStatusListener): () => void;
@@ -796,6 +886,18 @@ export function getEventBus(
 			state.refCount++;
 			return () => {
 				state.refCount = Math.max(0, state.refCount - 1);
+				maybeCleanupConnection(hostUrl);
+			};
+		},
+
+		watchHost(): () => void {
+			const state = live();
+			state.refCount++;
+			state.watchers++;
+			state.socket.retryNow();
+			return () => {
+				state.refCount = Math.max(0, state.refCount - 1);
+				state.watchers = Math.max(0, state.watchers - 1);
 				maybeCleanupConnection(hostUrl);
 			};
 		},

@@ -1,0 +1,76 @@
+import { describe, expect, test } from "bun:test";
+import type { QueueItem } from "../queue";
+import { type Holds, trackHolds } from "./trackHolds";
+
+const item = (stage: QueueItem["stage"], reachable = true): QueueItem => ({
+	id: "a",
+	hostId: "mac",
+	reachable,
+	stage,
+	priority: null,
+	title: "a",
+	tag: "",
+	level: 1,
+	score: 0,
+	since: null,
+});
+
+function run(
+	steps: { at: number; item?: QueueItem; focused?: boolean }[],
+): boolean {
+	let holds: Holds = new Map();
+	let held = new Set<string>();
+	for (const step of steps) {
+		({ holds, held } = trackHolds({
+			holds,
+			shown: ["a"],
+			items: new Map(step.item ? [["a", step.item]] : []),
+			focusedId: step.focused ? "a" : null,
+			now: step.at,
+		}));
+	}
+	return held.has("a");
+}
+
+describe("trackHolds", () => {
+	test("holds while focused and for 20 s after", () => {
+		const quick = item("quick");
+		expect(run([{ at: 0, item: quick }])).toBe(false);
+		expect(run([{ at: 0, item: quick, focused: true }])).toBe(true);
+		expect(
+			run([
+				{ at: 0, item: quick, focused: true },
+				{ at: 19_000, item: quick },
+			]),
+		).toBe(true);
+		expect(
+			run([
+				{ at: 0, item: quick, focused: true },
+				{ at: 20_000, item: quick },
+			]),
+		).toBe(false);
+	});
+
+	test("holds for 20 s after the user answers", () => {
+		const asked = { at: 0, item: item("quick") };
+		const running = item("running");
+		expect(run([asked, { at: 1_000, item: running }])).toBe(true);
+		expect(
+			run([asked, { at: 1_000, item: running }, { at: 20_000, item: running }]),
+		).toBe(true);
+		expect(
+			run([asked, { at: 1_000, item: running }, { at: 21_000, item: running }]),
+		).toBe(false);
+	});
+
+	test("holds an unreachable Mac's tile for a minute, focused or not", () => {
+		const gone = item("quick", false);
+		expect(run([{ at: 0, item: gone }])).toBe(true);
+		expect(
+			run([
+				{ at: 0, item: gone },
+				{ at: 60_000, item: gone, focused: true },
+			]),
+		).toBe(false);
+	});
+});

@@ -22,7 +22,7 @@ import type { Tab } from "../../../../../../../types";
 import { usePaneAppearance } from "../../../../../../hooks/usePaneAppearance";
 import { usePaneAreaFocused } from "../../../../../../hooks/usePaneAreaFocused";
 import type { PaneRegistry } from "../../../../../../types";
-import { useTabTitle } from "../../../../utils/useTabTitle";
+import { useNarrowTabTitle, useTabTitle } from "../../../../utils/useTabTitle";
 import { PANE_DRAG_TYPE } from "../../../Tab/components/Pane/components/PaneHeader";
 import { TabRenameInput } from "./components/TabRenameInput";
 
@@ -71,6 +71,7 @@ function TabItemContent<TData>({
 	const [isEditing, setIsEditing] = useState(false);
 	const [editValue, setEditValue] = useState("");
 	const title = useTabTitle(tab, tabs, registry);
+	const narrowTitle = useNarrowTabTitle(title, tab, tabs, registry);
 	const { runAfterClose, onCloseAutoFocus } = useRunAfterMenuClose();
 
 	const startEditing = () => {
@@ -177,7 +178,7 @@ function TabItemContent<TData>({
 									{/* biome-ignore lint/a11y/noStaticElementInteractions: tab selection is handled by the wrapper's mousedown; this title element is intentionally a non-focusable div so clicking a tab never steals focus from the active pane (issue #4967) */}
 									<div
 										className={cn(
-											"flex h-full min-w-0 flex-1 items-center gap-1.5 pr-1 text-left text-xs transition-colors",
+											"@container flex h-full min-w-0 flex-1 items-center gap-1.5 pr-1 text-left text-xs transition-colors",
 											isCards ? "pl-2.5" : "pl-3",
 										)}
 										onAuxClick={(event) => {
@@ -192,7 +193,16 @@ function TabItemContent<TData>({
 										<OverflowFadeText
 											className={cn("flex-1", isPreview && "italic")}
 										>
-											{title}
+											{narrowTitle === title ? (
+												title
+											) : (
+												<>
+													<span className="@max-[7rem]:hidden">{title}</span>
+													<span className="@min-[7rem]:hidden">
+														{narrowTitle}
+													</span>
+												</>
+											)}
 										</OverflowFadeText>
 									</div>
 								</TooltipTrigger>

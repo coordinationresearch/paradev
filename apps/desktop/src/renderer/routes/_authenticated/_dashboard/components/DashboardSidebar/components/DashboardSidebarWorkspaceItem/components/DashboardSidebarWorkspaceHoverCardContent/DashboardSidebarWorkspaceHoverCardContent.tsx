@@ -1,17 +1,14 @@
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { Button } from "@superset/ui/button";
 import { Kbd, KbdGroup } from "@superset/ui/kbd";
-import { formatDistanceToNow } from "date-fns";
 import type { ReactNode } from "react";
 import { FaGithub } from "react-icons/fa";
-import {
-	LuExternalLink,
-	LuGlobe,
-	LuPencil,
-	LuTriangleAlert,
-} from "react-icons/lu";
+import { LuGlobe, LuTriangleAlert } from "react-icons/lu";
 import type { DiffStats } from "renderer/hooks/host-service/useDiffStats";
 import { useHotkeyDisplay } from "renderer/hotkeys";
+import { FleetHoverBranch } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetHoverBranch";
+import { FleetHoverSaid } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetHoverSaid";
+import type { FleetSaid } from "shared/types/fleet-said";
 import type { DashboardSidebarWorkspace } from "../../../../types";
 import { BoxResourcesSection } from "./components/BoxResourcesSection";
 import { ChecksList } from "./components/ChecksList";
@@ -25,6 +22,7 @@ interface DashboardSidebarWorkspaceHoverCardContentProps {
 	diffStats: DiffStats | null;
 	onEditBranchClick?: (branchName: string) => void;
 	devChatLink?: ReactNode;
+	said?: FleetSaid | null;
 }
 
 export function DashboardSidebarWorkspaceHoverCardContent({
@@ -32,10 +30,9 @@ export function DashboardSidebarWorkspaceHoverCardContent({
 	diffStats,
 	onEditBranchClick,
 	devChatLink,
+	said,
 }: DashboardSidebarWorkspaceHoverCardContentProps) {
-	const { t } = useLingui();
 	const {
-		name,
 		branch,
 		pullRequest,
 		repoUrl,
@@ -43,14 +40,12 @@ export function DashboardSidebarWorkspaceHoverCardContent({
 		previewUrl,
 		needsRebase,
 		behindCount,
-		createdAt,
 		taskId,
 	} = workspace;
 	const { keys: openPRDisplay } = useHotkeyDisplay("OPEN_PR");
 	const hasOpenPRShortcut = !(
 		openPRDisplay.length === 1 && openPRDisplay[0] === "Unassigned"
 	);
-	const hasCustomAlias = !!name && name !== branch;
 
 	const previewButton = previewUrl ? (
 		<Button
@@ -68,59 +63,7 @@ export function DashboardSidebarWorkspaceHoverCardContent({
 
 	return (
 		<div className="space-y-3">
-			<div className="space-y-1.5">
-				{hasCustomAlias && (
-					<div
-						className="text-sm font-medium break-words line-clamp-2"
-						title={name}
-					>
-						{name}
-					</div>
-				)}
-				<div className="space-y-0.5">
-					<span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-						<Trans>Branch</Trans>
-					</span>
-					<div className="flex items-center gap-1.5">
-						{onEditBranchClick ? (
-							<button
-								type="button"
-								onClick={() => onEditBranchClick(branch)}
-								className={`group/branch flex min-w-0 flex-1 items-center gap-1 font-mono break-all text-left hover:text-foreground hover:underline ${hasCustomAlias ? "text-xs" : "text-sm"}`}
-								title={t({
-									message: "Rename branch",
-								})}
-							>
-								<span className="break-all">{branch}</span>
-								<LuPencil className="size-3 shrink-0 opacity-0 group-hover/branch:opacity-100 transition-opacity" />
-							</button>
-						) : (
-							<code
-								className={`font-mono break-all block min-w-0 flex-1 ${hasCustomAlias ? "text-xs" : "text-sm"}`}
-							>
-								{branch}
-							</code>
-						)}
-						{repoUrl && branchExistsOnRemote && (
-							<a
-								href={`${repoUrl}/tree/${branch}`}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="shrink-0 text-muted-foreground hover:text-foreground"
-								title={t({
-									message: "Open branch on GitHub",
-								})}
-								onClick={(e) => e.stopPropagation()}
-							>
-								<LuExternalLink className="size-3" />
-							</a>
-						)}
-					</div>
-				</div>
-				<span className="text-xs text-muted-foreground block">
-					{formatDistanceToNow(createdAt, { addSuffix: true })}
-				</span>
-			</div>
+			{said && <FleetHoverSaid said={said} />}
 
 			{devChatLink}
 
@@ -221,32 +164,17 @@ export function DashboardSidebarWorkspaceHoverCardContent({
 					</Button>
 					{previewButton}
 				</div>
-			) : repoUrl ? (
-				<div className="pt-2 border-t border-border space-y-2">
-					<div className="text-xs text-muted-foreground">
-						<Trans>No PR for this branch</Trans>
-					</div>
-					{previewButton}
-				</div>
 			) : previewButton ? (
-				<div className="pt-2 border-t border-border">
-					<Button
-						variant="outline"
-						size="sm"
-						className="w-full h-7 text-xs gap-1.5"
-						asChild
-					>
-						<a
-							href={previewUrl ?? undefined}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<LuGlobe className="size-3" />
-							<Trans>Open Preview</Trans>
-						</a>
-					</Button>
-				</div>
+				<div className="pt-2 border-t border-border">{previewButton}</div>
 			) : null}
+
+			<FleetHoverBranch
+				branch={branch}
+				githubUrl={
+					repoUrl && branchExistsOnRemote ? `${repoUrl}/tree/${branch}` : null
+				}
+				onEdit={onEditBranchClick}
+			/>
 		</div>
 	);
 }

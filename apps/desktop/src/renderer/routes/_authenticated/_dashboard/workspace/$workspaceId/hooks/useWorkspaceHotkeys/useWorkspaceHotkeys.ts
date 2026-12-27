@@ -145,8 +145,7 @@ export function useWorkspaceHotkeys({
 		}
 	});
 
-	useHotkey("PREV_TAB", () => cycleActiveTab(store, -1));
-	useHotkey("NEXT_TAB", () => cycleActiveTab(store, 1));
+	// Fleet: PREV_TAB and NEXT_TAB are useTabWalk's.
 	useHotkey("PREV_TAB_ALT", () => cycleActiveTab(store, -1));
 	useHotkey("NEXT_TAB_ALT", () => cycleActiveTab(store, 1));
 

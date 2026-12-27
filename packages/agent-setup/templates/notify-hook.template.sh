@@ -53,6 +53,12 @@ elif [ -n "$SUPERSET_HOOK_HARNESS" ] && [ "$SUPERSET_HOOK_HARNESS" != "$AGENT_ID
   exit 0
 fi
 
+# Anything a Claude's Bash tool runs is the same case: a `claude -p`, or a
+# `claude --cloud` under `script`, would take the terminal's binding with its
+# SessionStart and end it with its SessionEnd. Only the outer Claude's shell sets
+# CLAUDE_CODE_EXECPATH: its own hooks don't have it, and new terminals drop it.
+[ -n "$CLAUDE_CODE_EXECPATH" ] && exit 0
+
 # Claude Code and Codex set agent_id only when the hook fires inside a
 # subagent (Task tool / spawn_agent). Subagent activity must not drive
 # terminal-level agent status, notifications, or the session id binding —
@@ -92,6 +98,12 @@ if [ -z "$SESSION_ID" ]; then
   # Codex's legacy notify callback (agent-turn-complete) carries the
   # resumable id as thread-id — the same id `codex resume` takes.
   SESSION_ID=$(json_field thread-id thread_id)
+fi
+# The codex wrapper says goodbye after any codex command, even `codex --version`,
+# naming no harness and no session. In a Codex's shell, which sets
+# CODEX_THREAD_ID, that would end the Codex that ran the command.
+if [ -z "$SUPERSET_HOOK_HARNESS$SESSION_ID" ] && [ -n "$CODEX_THREAD_ID" ]; then
+  exit 0
 fi
 
 # Claude/Mastra/Droid/Kimi use "hook_event_name"; Grok uses camelCase

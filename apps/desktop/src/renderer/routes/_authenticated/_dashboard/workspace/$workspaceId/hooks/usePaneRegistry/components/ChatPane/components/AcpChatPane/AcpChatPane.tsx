@@ -25,6 +25,7 @@ import { useAgentModelCatalog } from "renderer/hooks/useAgentModelCatalog";
 import { useHostChatPresets } from "renderer/hooks/useHostChatSupport";
 import { readPresetChoice } from "renderer/hooks/usePresetChoice";
 import { electronTrpc } from "renderer/lib/electron-trpc";
+import { useRecentSessionsStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/recentSessions";
 import {
 	isCodingAgentId,
 	useAgentInstallRunning,
@@ -1252,7 +1253,11 @@ export function AcpChatPane({
 				onRestartAndContinue={harness ? restartAndContinue : undefined}
 				onSessionGone={sessionGone.onSessionGone}
 				onStartNewChat={harness ? startNewChat : undefined}
-				onUserPrompt={agent ? () => saveLastChatAgent(agent.id) : undefined}
+				onUserPrompt={() => {
+					if (agent) saveLastChatAgent(agent.id);
+					// Fleet: the user's message puts the session first in Recent.
+					useRecentSessionsStore.getState().remember(workspaceId);
+				}}
 				onSwitchAccount={switchAccount}
 				sessionAccount={sessionAccount}
 				openDiff={onOpenDiff}

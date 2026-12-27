@@ -1,3 +1,5 @@
+import { FleetSwapFooter } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSwapFooter";
+import { useGridSwapStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridSwap";
 import { WorkspaceSwitcherFooter } from "./components/WorkspaceSwitcherFooter";
 import {
 	type SwitcherCycle,
@@ -13,10 +15,15 @@ export function WorkspaceSwitcherView({
 	query,
 	cycle,
 }: WorkspaceSwitcherViewProps) {
+	const swapSlot = useGridSwapStore((state) => state.slot);
 	return (
 		<>
 			<WorkspaceSwitcherList query={query} cycle={cycle} />
-			<WorkspaceSwitcherFooter />
+			{swapSlot === null ? (
+				<WorkspaceSwitcherFooter />
+			) : (
+				<FleetSwapFooter slot={swapSlot} />
+			)}
 		</>
 	);
 }

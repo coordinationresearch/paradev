@@ -10,6 +10,7 @@ import { createAppRouter } from "lib/trpc/routers";
 import { getProductDisplayName } from "main/lib/app-display-name";
 import { resolveDevWorkspaceName } from "main/lib/dev-workspace-name";
 import { getIconPath } from "main/lib/dock-icon";
+import { pageAddress } from "main/lib/fleet-pages/contract";
 import { forwardFramePresses } from "main/lib/frame-press";
 import { isExpectedRendererExit } from "main/lib/renderer-exit";
 import {
@@ -27,6 +28,7 @@ import { browserManager } from "../lib/browser/browser-manager";
 import { attachEditContextMenu } from "../lib/edit-context-menu";
 import { createApplicationMenu } from "../lib/menu";
 import { menuEmitter } from "../lib/menu-events";
+import { NOTIFICATIONS_PORT } from "../lib/named-install/this-install";
 import { notificationsApp } from "../lib/notifications/server";
 import {
 	getAllWindows,
@@ -140,11 +142,11 @@ function startSharedServices(): void {
 	if (notificationsServer) return;
 
 	notificationsServer = notificationsApp.listen(
-		env.DESKTOP_NOTIFICATIONS_PORT,
+		NOTIFICATIONS_PORT,
 		"127.0.0.1",
 		() => {
 			console.log(
-				`[notifications] Listening on http://127.0.0.1:${env.DESKTOP_NOTIFICATIONS_PORT}`,
+				`[notifications] Listening on http://127.0.0.1:${NOTIFICATIONS_PORT}`,
 			);
 		},
 	);
@@ -302,7 +304,7 @@ export async function createPlatformWindow({
 		// on every screen, sign-in included, and the renderer keeps its top
 		// strip clear of them through the titlebar-area CSS variables.
 		...(PLATFORM.IS_MAC
-			? { frame: false, trafficLightPosition: { x: 16, y: 16 } }
+			? { frame: false, trafficLightPosition: { x: 16, y: 13 } } // Fleet: centered in the 40px title bar
 			: { titleBarOverlay: titleBarOverlayColors(), icon: getIconPath() }),
 		webPreferences: {
 			preload: join(__dirname, "../preload/index.js"),
@@ -444,6 +446,8 @@ export async function createPlatformWindow({
 	window.webContents.on(
 		"did-fail-load",
 		(_event, errorCode, errorDescription, validatedURL) => {
+			// Fleet: a private page's address is a credential.
+			if (pageAddress(validatedURL)) return;
 			console.error("[main-window] Failed to load renderer:");
 			console.error(`  Error code: ${errorCode}`);
 			console.error(`  Description: ${errorDescription}`);

@@ -9,11 +9,21 @@ import {
 	type HarnessStartOptions,
 } from "@superset/chat-runtime";
 import { createTestRuntime, waitFor } from "@superset/chat-runtime/testing";
+import {
+	encodeStartedBy,
+	FLEET_STARTED_BY_HEADER,
+} from "@superset/shared/fleet-agent-lineage";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
+import { Hono } from "hono";
 import type { HostDb } from "../../../db";
 import * as schema from "../../../db/schema";
+import {
+	readStartedBy,
+	requireLineage,
+	startAgentLineage,
+} from "../../../fleet-agent-lineage";
 import { TerminalAgentStore } from "../../../terminal-agents";
 import type { HostServiceContext } from "../../../types";
 import { createChatSessionInWorkspace } from "./session-service";
@@ -123,6 +133,75 @@ afterEach(async () => {
 });
 
 describe("sessions router", () => {
+	test("only a chat another agent began is its child, not one it prompted, replayed or resumed", async () => {
+		const stop = startAgentLineage({
+			db,
+			eventBus: {
+				onTerminalLifecycle: () => () => {},
+				broadcastAgentBindingsChanged() {},
+			},
+			terminalAgentStore: ctx.terminalAgentStore,
+		});
+		const byLead = async (input: Parameters<typeof caller.create>[0]) => {
+			const app = new Hono().use("*", readStartedBy);
+			app.post("/", async (c) => c.json(await caller.create(input)));
+			const response = await app.request("/", {
+				method: "POST",
+				headers: {
+					[FLEET_STARTED_BY_HEADER]: encodeStartedBy({
+						hostId: "lead-mac",
+						workspaceId: "lead-workspace",
+						terminalId: "lead-terminal",
+					}),
+				},
+			});
+			return (await response.json()) as Awaited<
+				ReturnType<typeof caller.create>
+			>;
+		};
+		const ownCommandId = crypto.randomUUID();
+		const own = await caller.create({
+			workspaceId: WORKSPACE,
+			agent: "claude",
+			commandId: ownCommandId,
+		});
+		await waitFor(() => runtime.sessions.get(own.sessionId)?.status === "idle");
+		const replayed = await byLead({
+			workspaceId: WORKSPACE,
+			agent: "claude",
+			commandId: ownCommandId,
+		});
+		expect(replayed.sessionId).toBe(own.sessionId);
+		await byLead({
+			workspaceId: WORKSPACE,
+			agent: "claude",
+			resumeSessionId: "a-persons-conversation",
+		});
+		const continued = await byLead({
+			workspaceId: WORKSPACE,
+			agent: "claude",
+			continueSessionId: own.sessionId,
+			prompt: "Continue",
+		});
+		expect(continued.sessionId).toBe(own.sessionId);
+		expect(requireLineage(ctx).snapshot().rows).toEqual([]);
+		await caller.close({ workspaceId: WORKSPACE, sessionId: own.sessionId });
+		const child = await byLead({
+			workspaceId: WORKSPACE,
+			agent: "claude",
+			continueSessionId: own.sessionId,
+		});
+		expect(child.sessionId).not.toBe(own.sessionId);
+		expect(requireLineage(ctx).snapshot().rows).toMatchObject([
+			{
+				id: child.terminalId,
+				chatSessionId: child.sessionId,
+				parentTerminalId: "lead-terminal",
+			},
+		]);
+		stop();
+	});
+
 	test("continues the same conversation for a second config of the provider", async () => {
 		db.insert(schema.hostAgentConfigs)
 			.values({

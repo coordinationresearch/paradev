@@ -23,6 +23,7 @@ import { type KeptTabEntry, nextKeptTabs } from "./utils/nextKeptTabs";
 import { notifyClosedPanes } from "./utils/notifyClosedPanes";
 
 const NO_KEPT_TABS: readonly KeptTabEntry[] = [];
+const NO_TAB_IDS: readonly string[] = [];
 
 export function Workspace<TData>({
 	appearance = "default",
@@ -54,6 +55,7 @@ export function Workspace<TData>({
 	contextMenuActions,
 	onPaneError,
 	keepAliveTabs = 0,
+	preloadTabIds = NO_TAB_IDS,
 }: WorkspaceProps<TData>) {
 	const tabs = useStore(store, (s) => s.tabs);
 	const activeTabId = useStore(store, (s) => s.activeTabId);
@@ -89,9 +91,12 @@ export function Workspace<TData>({
 		return new Set(
 			tabs
 				.filter((tab) =>
-					Object.values(tab.panes).every(
-						(pane) => registry[pane.kind]?.keepAlive === true,
-					),
+					Object.values(tab.panes).every((pane) => {
+						const keepAlive = registry[pane.kind]?.keepAlive;
+						return typeof keepAlive === "function"
+							? keepAlive(pane)
+							: keepAlive === true;
+					}),
 				)
 				.map((tab) => tab.id),
 		);
@@ -103,6 +108,7 @@ export function Workspace<TData>({
 				activeTabId,
 				isKeepable: (tabId) => keepableTabIds.has(tabId),
 				maxHidden: keepAliveTabs,
+				preloadTabIds,
 			})
 		: NO_KEPT_TABS;
 	if (nextKept !== keptTabs) setKeptTabs(nextKept);

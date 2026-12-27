@@ -1,0 +1,1 @@
+export { useTileSlots } from "./useTileSlots";

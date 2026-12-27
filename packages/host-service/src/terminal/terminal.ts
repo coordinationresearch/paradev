@@ -47,6 +47,7 @@ import { isProcessAlive, readPtyDaemonManifest } from "../daemon/manifest.ts";
 import type { HostDb } from "../db/index.ts";
 import { terminalSessions, workspaces } from "../db/schema.ts";
 import type { EventBus } from "../events/index.ts";
+import { noteRelayedTerminalCreate } from "../fleet-relayed-calls/index.ts";
 import { chatPortTerminalIds, portManager } from "../ports/port-manager.ts";
 import { getProjectIncludingDeleted } from "../projects/local-project-store.ts";
 import { waitForAgentIntegrations } from "../runtime/agent-integrations-ready.ts";
@@ -58,7 +59,7 @@ import { awaitSandboxCheckout } from "../runtime/sandbox-checkout";
 import { issueAttributionToken } from "../terminal-agents/attribution-token.ts";
 import { sweepAgentBindingsAfterDaemonLoss } from "../terminal-agents/daemon-loss-sweep.ts";
 import { terminalHarnessSession } from "../terminal-agents/harness-session-ref.ts";
-import { readHarnessTranscriptOffLoop } from "../terminal-agents/harness-sessions/read-off-loop.ts";
+import { readHarnessHandoffOffLoop } from "../terminal-agents/harness-sessions/read-off-loop.ts";
 import { matchesAgentBinding } from "../terminal-agents/matches-agent-binding.ts";
 import { markTerminalAgentBindingEnded } from "../terminal-agents/persistence.ts";
 import type { TerminalAgentStore } from "../terminal-agents/store.ts";
@@ -1473,12 +1474,12 @@ export async function transcriptSession({
 	const bound = terminalHarnessSession(db, terminalId);
 	const harness =
 		bound && !bound.endedAt
-			? await readHarnessTranscriptOffLoop(bound.ref, budget)
+			? await readHarnessHandoffOffLoop(bound.ref, budget)
 			: null;
 	if (harness) {
 		return {
 			success: true,
-			text: boundTranscriptText(harness.text, budget),
+			text: harness.text,
 			source: "harness",
 			streamBytes: 0,
 		};
@@ -2221,8 +2222,11 @@ function cancelShellReady(session: TerminalSession): void {
  * that window skips both paths and leaves the prompt-bearing file behind.
  * Sweep stale ones at boot — age-gated so a concurrently-running instance's
  * just-staged script is never touched.
+ *
+ * Fleet: over a day, since Fleet's upkeep keeps an unrun script that long: it
+ * may be the only copy of a prompt.
  */
-const LAUNCH_SCRIPT_STALE_MS = 60 * 60 * 1000;
+const LAUNCH_SCRIPT_STALE_MS = 25 * 60 * 60 * 1000;
 void (async () => {
 	try {
 		const dir = tmpdir();
@@ -2634,6 +2638,7 @@ const FISH_PROMPT_STAGE_FAILED_NOTICE = new TextEncoder().encode(
 function queueInitialCommand(
 	session: TerminalSession,
 	initialCommand: string,
+	alwaysStage: boolean,
 ): void {
 	if (session.initialCommandQueued || session.exited) return;
 	session.initialCommandQueued = true;
@@ -2684,8 +2689,9 @@ function queueInitialCommand(
 		// to disk; only a short source line is typed.
 		let typedText = effectiveCommand;
 		if (
+			alwaysStage ||
 			Buffer.byteLength(effectiveCommand, "utf8") >
-			MAX_TYPED_INITIAL_COMMAND_BYTES
+				MAX_TYPED_INITIAL_COMMAND_BYTES
 		) {
 			const staged = stageInitialCommandScript(session, effectiveCommand);
 			if (staged) {
@@ -3137,6 +3143,12 @@ interface CreateTerminalSessionOptions {
 	db: HostDb;
 	eventBus?: EventBus;
 	initialCommand?: string;
+	/**
+	 * Fleet: stage initialCommand as a launch script whatever its length. An
+	 * agent launch carries the user's prompt, and a script the shell never ran
+	 * is the only copy left of one whose typing was lost; Fleet's upkeep runs it.
+	 */
+	stageInitialCommand?: boolean;
 	trackCommandCompletion?: boolean;
 	cwd?: string;
 	/** Hidden sessions are process-internal and should not appear in user pickers. */
@@ -3220,6 +3232,7 @@ async function createTerminalSessionUnlocked({
 	db,
 	eventBus,
 	initialCommand,
+	stageInitialCommand = false,
 	trackCommandCompletion = false,
 	cwd: cwdOverride,
 	listed = true,
@@ -3255,7 +3268,8 @@ async function createTerminalSessionUnlocked({
 			existing.listed = true;
 			announceListed(existing);
 		}
-		if (initialCommand) queueInitialCommand(existing, initialCommand);
+		if (initialCommand)
+			queueInitialCommand(existing, initialCommand, stageInitialCommand);
 		return existing;
 	}
 
@@ -3413,6 +3427,7 @@ async function createTerminalSessionUnlocked({
 					env: ptyEnv,
 					colors,
 				});
+				noteRelayedTerminalCreate(); // Fleet
 			} catch (err) {
 				// After host-service restart the daemon may already own this
 				// session. Adopt it instead of looping forever on "session already
@@ -3758,7 +3773,7 @@ async function createTerminalSessionUnlocked({
 			: Promise.resolve();
 
 	if (initialCommand) {
-		queueInitialCommand(session, initialCommand);
+		queueInitialCommand(session, initialCommand, stageInitialCommand);
 	}
 
 	return session;

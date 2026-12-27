@@ -2,6 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import { CommandGroup, CommandItem } from "@superset/ui/command";
 import { TbStack2 } from "react-icons/tb";
 import { useHotkeyDisplay } from "renderer/hotkeys";
+import { FleetSwapNewRow } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSwapNewRow";
+import { useGridSwapStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridSwap";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
 import { openWorkspaceList } from "../../../../modules/navigation/commands";
 import { KeyCaps } from "../../../KeyCaps";
@@ -21,6 +23,7 @@ export function RootWorkspacesSection({
 	const { t } = useLingui();
 	const switchTo = useSwitchToWorkspace("palette");
 	const switcher = useHotkeyDisplay("OPEN_WORKSPACE_LIST");
+	const swapSlot = useGridSwapStore((state) => state.slot);
 	return (
 		<CommandGroup heading={t({ message: "Workspaces" })}>
 			{rows.map((row, index) => (
@@ -29,11 +32,13 @@ export function RootWorkspacesSection({
 					workspace={row.workspace}
 					isCurrent={row.isCurrent}
 					query={query}
+					said={row.said}
 					onSelect={() =>
 						switchTo(row, index, { searched: query.length > 0, hold: false })
 					}
 				/>
 			))}
+			{swapSlot !== null && <FleetSwapNewRow slot={swapSlot} />}
 			<CommandItem
 				value="workspaces.all"
 				onSelect={() => openWorkspaceList({ via: "command" })}

@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
 import {
 	getEventBus,
 	type HostConnectionState,
+	maxReconnectDelay,
 	peekEventBusConnectionStatus,
 	reconnectEventBusIfDown,
 	setEventBusLivenessTiming,
@@ -275,6 +276,91 @@ describe("eventBus", () => {
 		expect(peekEventBusConnectionStatus(host.hostUrl)?.state).toBe("open");
 	});
 
+	it("retries at once when the network comes back", async () => {
+		const scope = globalThis as { window?: EventTarget };
+		const previousWindow = scope.window;
+		const page = new EventTarget();
+		scope.window = page;
+		cleanups.push(() => {
+			scope.window = previousWindow;
+		});
+		const host = makeHostServer();
+		const port = host.server.port;
+		const bus = getEventBus(host.hostUrl, () => "tok");
+		cleanups.push(() => host.server.stop(true));
+		cleanups.push(bus.retain());
+		await waitFor(() => host.clientCount() === 1);
+
+		host.server.stop(true);
+		await waitFor(() => bus.getConnectionStatus().state !== "open");
+		// The first redial fails, which leaves a 1.3s backoff to skip.
+		await Bun.sleep(1_200);
+		const revived = makeHostServer(port);
+		cleanups.push(() => revived.server.stop(true));
+
+		page.dispatchEvent(new Event("focus"));
+		await Bun.sleep(100);
+		expect(bus.getConnectionStatus().state).not.toBe("open");
+
+		page.dispatchEvent(new Event("online"));
+		await waitFor(() => bus.getConnectionStatus().state === "open", 500);
+	});
+
+	it("retries a host on screen when the window gets focus", async () => {
+		const scope = globalThis as { window?: EventTarget };
+		const previousWindow = scope.window;
+		const page = new EventTarget();
+		scope.window = page;
+		cleanups.push(() => {
+			scope.window = previousWindow;
+		});
+		const host = makeHostServer();
+		const port = host.server.port;
+		const bus = getEventBus(host.hostUrl, () => "tok");
+		cleanups.push(() => host.server.stop(true));
+		cleanups.push(bus.watchHost());
+		await waitFor(() => host.clientCount() === 1);
+
+		host.server.stop(true);
+		await waitFor(() => bus.getConnectionStatus().state !== "open");
+		await Bun.sleep(1_200);
+		const revived = makeHostServer(port);
+		cleanups.push(() => revived.server.stop(true));
+
+		page.dispatchEvent(new Event("focus"));
+		await waitFor(() => bus.getConnectionStatus().state === "open", 500);
+	});
+
+	it("keeps downSince through every retry and clears it once open", async () => {
+		const host = makeHostServer();
+		const port = host.server.port;
+		const bus = getEventBus(host.hostUrl, () => "tok");
+		const downSince = new Set<number | null>();
+		cleanups.push(() => host.server.stop(true));
+		cleanups.push(bus.retain());
+		await waitFor(() => host.clientCount() === 1);
+		await waitFor(() => bus.getConnectionStatus().downSince === null);
+		cleanups.push(
+			bus.subscribeConnectionStatus((s) => {
+				if (s.state !== "open") downSince.add(s.downSince);
+			}),
+		);
+
+		host.server.stop(true);
+		await waitFor(() => bus.getConnectionStatus().state === "reconnecting");
+		await Bun.sleep(20);
+		bus.reconnect();
+		await waitFor(() => bus.getConnectionStatus().state === "reconnecting");
+		expect(downSince.size).toBe(1);
+		expect(downSince.has(null)).toBe(false);
+
+		const revived = makeHostServer(port);
+		cleanups.push(() => revived.server.stop(true));
+		bus.reconnect();
+		await waitFor(() => bus.getConnectionStatus().state === "open");
+		expect(bus.getConnectionStatus().downSince).toBeNull();
+	});
+
 	it("reconnectEventBusIfDown leaves an open connection alone", async () => {
 		const host = makeHostServer();
 		const bus = getEventBus(host.hostUrl, () => "tok");
@@ -485,6 +571,24 @@ describe("eventBus", () => {
 			expect(Date.now() - pingedAt).toBeLessThan(500);
 		});
 
+		it("redials an open connection after the machine slept", async () => {
+			cleanups.push(
+				setEventBusLivenessTiming({
+					pingIntervalMs: 40,
+					pongTimeoutMs: 60_000,
+				}),
+			);
+			cleanups.push(() => setSystemTime());
+			const host = makeHostServer();
+			const bus = getEventBus(host.hostUrl, () => "tok");
+			cleanups.push(bus.retain());
+			cleanups.push(() => host.server.stop(true));
+			await waitFor(() => host.clientCount() === 1);
+
+			setSystemTime(new Date(Date.now() + 5 * 60_000));
+			await waitFor(() => host.upgrades.length === 2);
+		});
+
 		it("never redials a host that does not answer pings", async () => {
 			fastHeartbeat();
 			const host = makeHostServer();
@@ -498,5 +602,22 @@ describe("eventBus", () => {
 			expect(host.upgrades.length).toBe(1);
 			expect(bus.getConnectionStatus().state).toBe("open");
 		});
+	});
+});
+
+describe("maxReconnectDelay", () => {
+	const at = (watchers: number, downForMs: number) =>
+		maxReconnectDelay(
+			{
+				watchers,
+				status: { state: "closed", since: 0, downSince: 0, probe: null },
+			},
+			downForMs,
+		);
+
+	it("retries every second only early in an outage of a host on screen", () => {
+		expect(at(1, 30_000)).toBe(1_000);
+		expect(at(1, 120_000)).toBe(5_000);
+		expect(at(0, 30_000)).toBe(5_000);
 	});
 });

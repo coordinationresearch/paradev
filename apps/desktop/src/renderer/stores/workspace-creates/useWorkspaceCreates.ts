@@ -15,12 +15,13 @@ import {
 } from "renderer/lib/host-service-client";
 import { getHostServiceUnavailableMessage } from "renderer/lib/host-service-unavailable";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { useRecentSessionsStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/recentSessions";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";
 import type {
 	WorkspacesCreateAnyInput,
 	WorkspacesCreateInput,
 } from "renderer/routes/_authenticated/providers/CollectionsProvider/dashboardSidebarLocal";
-import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
+import { useHostWorkspacesSelector } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { queueWorkspaceCreationPresets } from "./queueWorkspaceCreationPresets";
 import { recoverAgentLaunches } from "./recoverAgentLaunches";
@@ -237,7 +238,8 @@ export function useWorkspaceCreates(): UseWorkspaceCreatesApi {
 	const organizationId = useActiveOrganizationId();
 	const userId = session?.user?.id ?? null;
 	const collections = useCollections();
-	const { cache: hostWorkspacesCache } = useHostWorkspaces();
+	// Fleet: only the cache, which outlives list changes; each sidebar section calls this.
+	const hostWorkspacesCache = useHostWorkspacesSelector((value) => value.cache);
 	const relayUrl = useRelayUrl();
 	const trackWorkspaceTransaction = useWorkspaceTransactionsStore(
 		(state) => state.track,
@@ -250,6 +252,8 @@ export function useWorkspaceCreates(): UseWorkspaceCreatesApi {
 			if (!workspaceId) {
 				throw new Error("workspaces.create requires `id`");
 			}
+			// Fleet: one the user starts goes first in Recent.
+			useRecentSessionsStore.getState().remember(workspaceId);
 
 			const recordFailure = (error: string) => {
 				if (collections.failedWorkspaceCreates.get(workspaceId)) {

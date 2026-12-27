@@ -436,6 +436,38 @@ describe("TerminalAgentStore", () => {
 		expect(store.listByWorkspace(WORKSPACE)).toHaveLength(0);
 	});
 
+	it("keeps the agent when another session in its terminal says goodbye", () => {
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Attached",
+			agentId: "claude",
+			agentSessionId: "s1",
+			occurredAt: 100,
+		});
+		// `claude mcp list` run by the agent: a SessionEnd with an id of its
+		// own and no SessionStart before it.
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Detached",
+			agentId: "claude",
+			agentSessionId: "other",
+			occurredAt: 200,
+		});
+		expect(store.get("t1")?.agentSessionId).toBe("s1");
+
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Detached",
+			agentId: "claude",
+			agentSessionId: "s1",
+			occurredAt: 300,
+		});
+		expect(store.get("t1")).toBeUndefined();
+	});
+
 	it("records a Failed event on the binding instead of deleting it", () => {
 		store.recordEvent({
 			terminalId: "t1",

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { FLEET_INACTIVE } from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectTiers";
 import {
 	expect,
 	fireEvent,
@@ -9,6 +10,7 @@ import {
 } from "storybook/test";
 import {
 	GROUPED_PROJECTS,
+	HIDDEN_PROJECTS,
 	PINNED_WORKSPACE,
 	PROJECT_GROUPS,
 	PROJECTS,
@@ -92,9 +94,10 @@ export const CollapsingTheSessionsLaneHidesItsRows: Story = {
 				canvas.queryByText("Summarize the Tuesday incident"),
 			).not.toBeInTheDocument(),
 		);
-		await expect(
-			canvas.getByRole("button", { name: "New session" }),
-		).toBeVisible();
+		// Fleet: as on a project row, it shows under the pointer or with focus.
+		const newSession = canvas.getByRole("button", { name: "New session" });
+		newSession.focus();
+		await waitFor(() => expect(newSession).toBeVisible());
 	},
 };
 
@@ -168,6 +171,176 @@ export const DraggingAProjectOntoAnEmptySectionHeaderMovesItThere: Story = {
 			expect(project).toBeGreaterThan(top(canvas.getByText("Archive")));
 			expect(project).toBeLessThan(top(laneHeader(canvasElement, "Projects")));
 		});
+	},
+};
+
+const TIERED = {
+	projects: PROJECTS.map((project) =>
+		project.name === "Mobile app"
+			? { ...project, groupId: FLEET_INACTIVE }
+			: project,
+	),
+	hiddenProjects: HIDDEN_PROJECTS,
+};
+
+function tier(canvasElement: HTMLElement, name: "inactive" | "hidden") {
+	const element = canvasElement.querySelector<HTMLElement>(
+		`[data-fleet-tier="${name}"]`,
+	);
+	if (!element) throw new Error(`The ${name} tier is not shown.`);
+	return within(element);
+}
+
+export const FleetTiers: Story = { args: TIERED };
+
+function projectOpacity(canvasElement: HTMLElement, name: string) {
+	const box = within(canvasElement)
+		.getByText(name)
+		.closest("[data-fleet-project]")?.firstElementChild;
+	if (!box) throw new Error(`${name} is not in the sidebar.`);
+	return getComputedStyle(box).opacity;
+}
+
+export const FleetAProjectWithNothingOngoingIsFaded: Story = {
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(projectOpacity(canvasElement, "Documentation site")).toBe("0.5"),
+		);
+		await expect(projectOpacity(canvasElement, "Billing service")).toBe("1");
+	},
+};
+
+export const FleetABusyAgentKeepsItsProjectBright: Story = {
+	args: { agentStatuses: { "workspace-docs-main": "working" } },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(projectOpacity(canvasElement, "Mobile app")).toBe("0.5"),
+		);
+		await expect(projectOpacity(canvasElement, "Documentation site")).toBe("1");
+	},
+};
+
+export const FleetTiersWithHiddenOpen: Story = {
+	args: TIERED,
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.queryByText("Legacy API")).not.toBeInTheDocument();
+		await userEvent.click(canvas.getByRole("button", { name: "Hidden 2" }));
+		await userEvent.click(await canvas.findByText("Legacy API"));
+		await expect(args.onShowHiddenProject).toHaveBeenCalledWith(
+			"project-legacy-api",
+		);
+	},
+};
+
+export const FleetDraggingAProjectIntoInactive: Story = {
+	args: { hiddenProjects: HIDDEN_PROJECTS },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await dragWithMouse(canvas.getByText("Documentation site"), {
+			ghostText: "Documentation site",
+			travel: (ghostTop) => top(canvas.getByText("Inactive")) - ghostTop,
+		});
+		await waitFor(() =>
+			expect(
+				tier(canvasElement, "inactive").getByText("Documentation site"),
+			).toBeVisible(),
+		);
+	},
+};
+
+export const FleetDraggingAnInactiveProjectBackToProjects: Story = {
+	args: TIERED,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await dragWithMouse(
+			tier(canvasElement, "inactive").getByText("Mobile app"),
+			{
+				ghostText: "Mobile app",
+				travel: (ghostTop) =>
+					top(laneHeader(canvasElement, "Projects")) - ghostTop,
+			},
+		);
+		await waitFor(() =>
+			expect(
+				tier(canvasElement, "inactive").queryByText("Mobile app"),
+			).not.toBeInTheDocument(),
+		);
+		await expect(canvas.getByText("Mobile app")).toBeVisible();
+	},
+};
+
+export const FleetADroppedProjectStaysWhereItWasLetGo: Story = {
+	args: {
+		projects: [
+			...["one", "two", "three", "four", "five"].map((name) => ({
+				...PROJECTS[0],
+				id: `project-long-${name}`,
+				name: `Long ${name}`,
+			})),
+			{ ...PROJECTS[1], children: [] },
+			...Array.from({ length: 16 }, (_, index) => ({
+				...PROJECTS[2],
+				id: `project-inactive-${index}`,
+				name: `Inactive ${index}`,
+				groupId: FLEET_INACTIVE,
+			})),
+		],
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const docs = () => canvas.getByText("Documentation site");
+		docs().scrollIntoView({ block: "center" });
+		let droppedAt = 0;
+		await dragWithMouse(docs(), {
+			ghostText: "Documentation site",
+			travel: (ghostTop) => {
+				droppedAt = top(canvas.getByText("Inactive"));
+				return droppedAt - ghostTop;
+			},
+		});
+		await waitFor(() => {
+			expect(
+				tier(canvasElement, "inactive").getByText("Documentation site"),
+			).toBeVisible();
+			expect(canvas.getAllByText("Long one")).toHaveLength(1);
+		});
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		const twoRows = 2 * 26;
+		await expect(Math.abs(top(docs()) - droppedAt)).toBeLessThan(twoRows);
+	},
+};
+
+export const FleetDraggingAProjectIntoFoldedHidden: Story = {
+	args: TIERED,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await dragWithMouse(canvas.getByText("Mobile app"), {
+			ghostText: "Mobile app",
+			travel: (ghostTop) => top(canvas.getByText("Hidden 2")) - ghostTop,
+		});
+		await expect(await canvas.findByText("Hidden 3")).toBeVisible();
+		await waitFor(() =>
+			expect(canvas.queryByText("Mobile app")).not.toBeInTheDocument(),
+		);
+	},
+};
+
+export const FleetDraggingAHiddenProjectIntoInactive: Story = {
+	args: TIERED,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Hidden 2" }));
+		await waitFor(() => expect(canvas.getByText("Legacy API")).toBeVisible());
+		await dragWithMouse(canvas.getByText("Legacy API"), {
+			ghostText: "Legacy API",
+			travel: (ghostTop) => top(canvas.getByText("Mobile app")) - ghostTop,
+		});
+		await waitFor(() =>
+			expect(
+				tier(canvasElement, "inactive").getByText("Legacy API"),
+			).toBeVisible(),
+		);
 	},
 };
 

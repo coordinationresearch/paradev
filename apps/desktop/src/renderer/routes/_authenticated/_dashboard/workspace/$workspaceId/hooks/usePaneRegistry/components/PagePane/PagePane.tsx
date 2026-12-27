@@ -1,4 +1,4 @@
-import type { RendererContext } from "@superset/panes";
+import { type RendererContext, useIsTabVisible } from "@superset/panes";
 import { useCallback, useRef } from "react";
 import { useUrlLinkAction } from "renderer/lib/clickPolicy";
 import { PageViewer } from "renderer/routes/_authenticated/_dashboard/components/PageViewer";
@@ -31,6 +31,7 @@ export function PagePane({
 }: PagePaneProps) {
 	const getUrlAction = useUrlLinkAction("4-tier");
 	const rightPane = useRightPaneLinkTarget();
+	const isShown = useIsTabVisible();
 	const {
 		commentsEnabled,
 		setCommentsEnabled,
@@ -68,7 +69,8 @@ export function PagePane({
 			onCommentsEnabledChange={setCommentsEnabled}
 			onResolved={handleResolved}
 			onFramePointerDown={onFocus}
-			findActive={isActive}
+			findActive={isActive && isShown}
+			isShown={isShown}
 			onLinkClick={(click) => {
 				const action = /^(mailto:|tel:)/i.test(click.url)
 					? "external"

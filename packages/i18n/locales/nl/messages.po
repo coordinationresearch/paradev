@@ -1172,6 +1172,9 @@ msgstr "{hidden, plural, one {# reactie tonen} other {# reacties tonen}}"
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, one {# reactie meer weergeven} other {# reacties meer weergeven}}"
 
+msgid "{hidden} more not shown"
+msgstr "Nog {hidden} niet getoond"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Nog # bestand tonen} other {Nog # bestanden tonen}}"
 
@@ -1183,6 +1186,12 @@ msgstr "Nog {hiddenLabel}. Typ om de lijst te verfijnen."
 
 msgid "{hostName} is offline"
 msgstr "{hostName} is offline"
+
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} is offline. Deze agent verschijnt zodra de host terug is."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName} heeft een update nodig voordat de agents hier verschijnen."
 
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText} om te verbergen"
@@ -5607,6 +5616,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "Samenstelbare formulierlay-out — combineert met @superset/ui/form voor react-hook-form"
 
+msgid "Computer"
+msgstr "Computer"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Conductor-chatgeschiedenis. Exporteer die in Conductor onder Settings → Account"
 
@@ -6631,6 +6643,9 @@ msgstr "Kan de trigger niet wijzigen"
 
 msgid "Couldn't check"
 msgstr "Kon niet controleren"
+
+msgid "Couldn't check for a newer version"
+msgstr "Kan niet controleren op een nieuwere versie"
 
 msgid "Couldn't check the move"
 msgstr "Kan het verplaatsen niet controleren"
@@ -9734,6 +9749,9 @@ msgstr "Groep filteren of benoemen"
 msgid "Filter pages"
 msgstr "Pagina's filteren"
 
+msgid "Filter private pages on this Mac"
+msgstr "Privépagina's op deze Mac filteren"
+
 msgid "Filter projects"
 msgstr "Projecten filteren"
 
@@ -10431,11 +10449,20 @@ msgstr "Naar home"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "Doorloop de stappen van de eerste start opnieuw. Je projecten en instellingen blijven zoals ze zijn."
 
+msgid "Go to {name}"
+msgstr "Naar {name}"
+
 msgid "Go to Archived"
 msgstr "Naar Gearchiveerd"
 
 msgid "Go to home"
 msgstr "Naar home"
+
+msgid "Go to its chat"
+msgstr "Naar de chat"
+
+msgid "Go to its workspace"
+msgstr "Naar de werkruimte"
 
 msgid "Go to next page"
 msgstr "Naar de volgende pagina"
@@ -11907,6 +11934,9 @@ msgstr "Laatste agentactiviteit {0}"
 msgid "Last agent message"
 msgstr "Laatste agentbericht"
 
+msgid "Last checked {ago}"
+msgstr "Laatst gecontroleerd: {ago}"
+
 msgid "Last day of each month"
 msgstr "Laatste dag van elke maand"
 
@@ -11915,6 +11945,9 @@ msgstr "Laatste dag van elke maand om {time}"
 
 msgid "Last hour"
 msgstr "Afgelopen uur"
+
+msgid "Last reply"
+msgstr "Laatste antwoord"
 
 msgid "Last run"
 msgstr "Laatste run"
@@ -13832,6 +13865,9 @@ msgstr "Nog geen agents"
 msgid "No agents yet."
 msgstr "Nog geen agents."
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "Nog geen agents. Agents die hier zijn gestart, en agents die zij op andere Macs starten, verschijnen in deze lijst."
+
 msgid "No API keys yet."
 msgstr "Nog geen API-sleutels."
 
@@ -14164,6 +14200,10 @@ msgstr "Hier is geen mobiele simulator beschikbaar. Hiervoor is een EAS-simulato
 msgid "No name on file"
 msgstr "Geen naam bekend"
 
+msgctxt "agent status"
+msgid "No news"
+msgstr "Geen nieuws"
+
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "Niemand heeft nog een agentaccount toegevoegd of een agent-aanroep gedaan."
 
@@ -14236,9 +14276,6 @@ msgstr "Nog geen poorten. Start een server in een terminal in deze werkruimte en
 
 msgid "No posts yet."
 msgstr "Nog geen berichten."
-
-msgid "No PR for this branch"
-msgstr "Geen PR voor deze branch"
 
 msgid "No prefix"
 msgstr "Geen prefix"
@@ -14789,6 +14826,10 @@ msgstr "Officieel quotum · ververst elke 5 min"
 msgid "offline"
 msgstr "offline"
 
+msgid "Offline"
+msgstr "Offline"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "Offline"
 
@@ -16400,6 +16441,9 @@ msgstr "Kies een geluid of voeg je eigen toe. Eigen audio ondersteunt .mp3, .wav
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "Kies een thema of volg het uiterlijk van je systeem. Bekijk de <0>marketplace<1/></0> of de <2>docs<3/></2>."
 
+msgid "Pick an agent to read along or reply."
+msgstr "Kies een agent om mee te lezen of te antwoorden."
+
 msgid "Pick an environment"
 msgstr "Kies een omgeving"
 
@@ -16838,6 +16882,15 @@ msgstr "Privacybeleid"
 msgid "Private"
 msgstr "Privé"
 
+msgid "Private page"
+msgstr "Privépagina"
+
+msgid "Private pages"
+msgstr "Privépagina's"
+
+msgid "Private pages are off on this Mac"
+msgstr "Privépagina's zijn uitgeschakeld op deze Mac"
+
 msgid "Private. It reads this only in your chat with it."
 msgstr "Privé. Het leest dit alleen in jouw chat ermee."
 
@@ -17201,6 +17254,9 @@ msgstr "In wachtrij · {position}"
 msgid "Queued messages"
 msgstr "Berichten in wachtrij"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "In wachtrij op deze Mac, nog zonder versienummer"
+
 msgid "Queued to Merge"
 msgstr "In wachtrij om te mergen"
 
@@ -17510,6 +17566,10 @@ msgstr "Werkruimteactiviteit lezen"
 msgid "Reading your local usage…"
 msgstr "Je lokale gebruik wordt gelezen…"
 
+msgid "Ready"
+msgstr "Klaar"
+
+msgctxt "agent status"
 msgid "Ready"
 msgstr "Klaar"
 
@@ -19312,6 +19372,9 @@ msgstr "Modellen zoeken"
 msgid "Search pages"
 msgstr "Pagina's zoeken"
 
+msgid "Search Paradev pages"
+msgstr "Paradev-pagina's zoeken"
+
 msgid "Search people..."
 msgstr "Personen zoeken..."
 
@@ -20128,6 +20191,9 @@ msgstr "Tonen"
 #. placeholder {0}: formatNumber(moreCount)
 msgid "Show {0} more"
 msgstr "Nog {0} tonen"
+
+msgid "Show {hidden} more"
+msgstr "Nog {hidden} tonen"
 
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "Toon een bevestiging bij het afsluiten van de app"
@@ -21107,6 +21173,10 @@ msgstr "starten"
 msgid "Starting"
 msgstr "Starten"
 
+msgctxt "agent status"
+msgid "Starting"
+msgstr "Starten"
+
 msgid "Starting {agentLabel}"
 msgstr "{agentLabel} starten"
 
@@ -21274,6 +21344,9 @@ msgstr "Gestopt door de gebruikslimiet"
 
 msgid "Stopped moving {name}"
 msgstr "Verplaatsen van {name} gestopt"
+
+msgid "Stopped on an API error"
+msgstr "Gestopt door een API-fout"
 
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
@@ -21502,33 +21575,6 @@ msgstr "Naar tabblad 8"
 
 msgid "Switch to Tab 9"
 msgstr "Naar tabblad 9"
-
-msgid "Switch to Workspace 1"
-msgstr "Naar werkruimte 1"
-
-msgid "Switch to Workspace 2"
-msgstr "Naar werkruimte 2"
-
-msgid "Switch to Workspace 3"
-msgstr "Naar werkruimte 3"
-
-msgid "Switch to Workspace 4"
-msgstr "Naar werkruimte 4"
-
-msgid "Switch to Workspace 5"
-msgstr "Naar werkruimte 5"
-
-msgid "Switch to Workspace 6"
-msgstr "Naar werkruimte 6"
-
-msgid "Switch to Workspace 7"
-msgstr "Naar werkruimte 7"
-
-msgid "Switch to Workspace 8"
-msgstr "Naar werkruimte 8"
-
-msgid "Switch to Workspace 9"
-msgstr "Naar werkruimte 9"
 
 msgid "Switch to…"
 msgstr "Wisselen naar…"
@@ -22548,11 +22594,17 @@ msgstr "Deze agent kan niet in een cloudwerkruimte draaien"
 msgid "This agent doesn't let you message its subagents."
 msgstr "Met deze agent kun je geen berichten naar subagents sturen."
 
+msgid "This agent has finished."
+msgstr "Deze agent is klaar."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "Deze agent bestaat niet meer op het gekozen apparaat (de agents zijn mogelijk gereset). Runs mislukken totdat je een nieuwe kiest."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "Deze agent toont alleen chats die in Paradev zijn opgeslagen."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "Deze agent draait in een chat. Lees en antwoord daar."
 
 msgid "This also:"
 msgstr "Dit doet ook het volgende:"
@@ -22758,6 +22810,9 @@ msgstr "Deze computer"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "Deze machinegrootte is niet beschikbaar voor je organisatie. Kies een andere grootte"
 
+msgid "This may not be the newest version"
+msgstr "Dit is mogelijk niet de nieuwste versie"
+
 msgid "This message is too long"
 msgstr "Dit bericht is te lang"
 
@@ -22805,6 +22860,9 @@ msgstr "Deze pagina hoort bij een andere organisatie"
 
 msgid "This page isn't here"
 msgstr "Deze pagina staat hier niet"
+
+msgid "This page isn't on this Mac yet"
+msgstr "Deze pagina staat nog niet op deze Mac"
 
 msgid "This page no longer exists"
 msgstr "Deze pagina bestaat niet meer"
@@ -24185,6 +24243,7 @@ msgid "Version"
 msgstr "Versie"
 
 #. placeholder {0}: entry.version
+#. placeholder {0}: shown.version
 msgid "Version {0}"
 msgstr "Versie {0}"
 
@@ -25258,6 +25317,10 @@ msgstr "Je hebt dit antwoord gestopt"
 
 msgid "You stopped this response at a tool call"
 msgstr "Je hebt dit antwoord gestopt bij een tool-aanroep"
+
+#. placeholder {0}: said.asked
+msgid "You: {0}"
+msgstr "Jij: {0}"
 
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total

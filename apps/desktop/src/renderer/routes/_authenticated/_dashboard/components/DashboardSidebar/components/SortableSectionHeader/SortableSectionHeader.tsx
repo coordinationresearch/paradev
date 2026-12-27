@@ -5,11 +5,13 @@ import { SESSIONS_TAG_SCOPE } from "@superset/shared/workspace-tags";
 import { useCallback, useEffect, useState } from "react";
 import { useUserPreferences } from "renderer/hooks/useUserPreferences";
 import { useDashboardSidebarSectionRename } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarSectionRenameContext";
+import { FleetFolderLabel } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetFolderLabel";
+import { useHeaderOpenMark } from "renderer/routes/_authenticated/_dashboard/fleet/utils/openMark";
+import { fleetFolderHeaderClass } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import { parseSidebarFolderKey } from "renderer/routes/_authenticated/utils/workspaceTagFolders";
 import { RenameInput } from "renderer/screens/main/components/WorkspaceSidebar/RenameInput";
 import { PROJECT_COLOR_DEFAULT } from "shared/constants/project-colors";
 import { getBlockedDragProps } from "../../hooks/useBlockedDragNotice";
-import { useHidesActiveWorkspace } from "../../hooks/useHidesActiveWorkspace";
 import { useDashboardSidebarDnd } from "../../hooks/useSidebarDnd";
 import { useDashboardSidebarActions } from "../../providers/DashboardSidebarActionsProvider";
 import type {
@@ -65,10 +67,7 @@ export function SortableSectionHeader({
 		isDragging,
 	} = useSortable({ id: sortableId, disabled: isChildDragDisabled });
 
-	const hidesActiveWorkspace = useHidesActiveWorkspace(
-		section.isCollapsed,
-		section.workspaces,
-	);
+	const openMark = useHeaderOpenMark(section.isCollapsed, section.workspaces);
 
 	const hasColor =
 		section.color != null && section.color !== PROJECT_COLOR_DEFAULT;
@@ -101,9 +100,7 @@ export function SortableSectionHeader({
 				transform: CSS.Translate.toString(transform),
 				transition,
 				opacity: isDragging ? 0.5 : undefined,
-				boxShadow: hasColor
-					? `inset 3px 0 ${section.color}`
-					: "inset 2px 0 var(--color-border)",
+				boxShadow: hasColor ? `inset 3px 0 ${section.color}` : undefined,
 			}}
 			{...getBlockedDragProps(isChildDragDisabled)}
 		>
@@ -129,14 +126,20 @@ export function SortableSectionHeader({
 								className="-ml-1 h-5 w-full min-w-0 border-none bg-transparent px-1 py-0 text-[13px] font-medium text-muted-foreground outline-none"
 							/>
 						) : (
-							<span className="truncate">{section.name}</span>
+							<FleetFolderLabel
+								name={section.name}
+								count={section.workspaces.length}
+								sectionId={section.id}
+							/>
 						)
 					}
 					isCollapsed={section.isCollapsed}
-					isActive={hidesActiveWorkspace}
+					isActive={openMark === "here"}
+					data-fleet-open={openMark === "here" ? openMark : undefined}
 					isEditing={isRenaming}
 					isDraggable={!isChildDragDisabled}
 					indentation={indentation}
+					className={fleetFolderHeaderClass(indentation)}
 					onToggleCollapse={() => onToggleCollapse(section.id)}
 					actions={
 						<DashboardSidebarSectionActionsDropdown

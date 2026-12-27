@@ -61,6 +61,12 @@ const { useDashboardSidebarShortcuts } = await import(
 const { useDeletingWorkspacesStore } = await import(
 	"renderer/routes/_authenticated/_dashboard/stores/deletingWorkspacesStore"
 );
+const { useRowPlacesStore } = await import(
+	"renderer/routes/_authenticated/_dashboard/fleet/utils/rowPlaces"
+);
+const { useSidebarLaneOrderStore } = await import(
+	"renderer/stores/sidebar-lane-order"
+);
 const { useSidebarSectionsCollapseStore } = await import(
 	"renderer/stores/sidebar-sections-collapse"
 );
@@ -133,6 +139,21 @@ beforeEach(() => {
 	expandProject.mockClear();
 	expandSection.mockClear();
 	useDeletingWorkspacesStore.setState({ deletingIds: new Set() });
+	useRowPlacesStore.setState({
+		copies: { priority: [], recent: [], queue: [] },
+		lanes: [],
+		asking: {
+			priority: new Set(),
+			recent: new Set(),
+			queue: new Set(),
+			lanes: new Set(),
+		},
+		openId: null,
+		places: [],
+	});
+	useSidebarLaneOrderStore.setState({
+		order: ["pinned", "workspaces", "sessions"],
+	});
 	useSidebarSectionsCollapseStore.setState({
 		collapsed: {
 			channels: false,
@@ -251,9 +272,9 @@ test("skips a pinned workspace being deleted", () => {
 	expectTarget("project-workspace");
 });
 
-test("pin changes update navigation without renumbering regular workspace shortcuts", async () => {
+test("pin changes update navigation", async () => {
 	currentWorkspaceId = "session";
-	const { result, rerender } = renderHook(
+	const { rerender } = renderHook(
 		({ pins }) =>
 			useDashboardSidebarShortcuts(groups, sessions, [], {
 				pinnedWorkspaces: pins,
@@ -262,9 +283,6 @@ test("pin changes update navigation without renumbering regular workspace shortc
 			initialProps: { pins: pinnedWorkspaces },
 		},
 	);
-	expect(result.current.get("session")).toBe("⌘2");
-	press("JUMP_TO_WORKSPACE_2");
-	expectTarget("session");
 	rerender({ pins: [pinnedWorkspaces[0]] });
 	press("NEXT_WORKSPACE");
 	expectTarget("pinned-project");
@@ -277,7 +295,6 @@ test("pin changes update navigation without renumbering regular workspace shortc
 });
 
 test.each([
-	"JUMP_TO_WORKSPACE_1",
 	"NEXT_WORKSPACE",
 	"PREV_WORKSPACE",
 ])("%s expands rather than toggles containers after navigation", async (key) => {
@@ -313,7 +330,6 @@ test.each([
 });
 
 test.each([
-	"JUMP_TO_WORKSPACE_1",
 	"PREV_WORKSPACE",
 	"NEXT_WORKSPACE",
 ])("%s preserves collapse preferences when reveal is disabled", async (key) => {
@@ -328,4 +344,115 @@ test.each([
 	await flushNavigationEffects();
 	expect(expandProject).not.toHaveBeenCalled();
 	expect(expandSection).not.toHaveBeenCalled();
+});
+
+test.each([
+	["NEXT_WORKSPACE", "pinned-project", "session"],
+	["PREV_WORKSPACE", "session", "pinned-project"],
+	["NEXT_WORKSPACE", "project-workspace", "session"],
+])("%s from %s passes over rows off screen and expands nothing", async (key, from, to) => {
+	currentWorkspaceId = from;
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], {
+			pinnedWorkspaces,
+			shownIds: new Set(["pinned-project", "session"]),
+		}),
+	);
+	press(key);
+	expectTarget(to);
+	await flushNavigationEffects();
+	expect(expandProject).not.toHaveBeenCalled();
+	expect(expandSection).not.toHaveBeenCalled();
+});
+
+const QUEUE = ["session", "pinned-session", "project-workspace"];
+
+test.each([
+	["NEXT_WORKSPACE", "session", "pinned-session"],
+	["NEXT_WORKSPACE", "pinned-session", "project-workspace"],
+	["PREV_WORKSPACE", "project-workspace", "pinned-session"],
+	["PREV_WORKSPACE", "pinned-session", "session"],
+])("%s from %s in Queue goes to Queue's %s", (key, from, to) => {
+	currentWorkspaceId = from;
+	useRowPlacesStore.getState().setCopies("queue", QUEUE);
+	useRowPlacesStore.getState().enter("queue", from);
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], { pinnedWorkspaces }),
+	);
+	press(key);
+	expectTarget(to);
+	expect(useRowPlacesStore.getState().places[0]).toMatchObject({
+		section: "queue",
+		id: to,
+	});
+});
+
+test("a session clicked in its project steps on from there, not from Queue", () => {
+	currentWorkspaceId = "project-workspace";
+	useRowPlacesStore.getState().setCopies("queue", QUEUE);
+	useRowPlacesStore.getState().enter("lanes", "project-workspace");
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], { pinnedWorkspaces }),
+	);
+	press("NEXT_WORKSPACE");
+	expectTarget("session");
+});
+
+test("a session answered into a closed folder steps on from where it was", () => {
+	currentWorkspaceId = "a";
+	const folder = (id: string, ids: string[], isCollapsed = false) => ({
+		type: "section" as const,
+		section: {
+			id,
+			projectId: "project",
+			createdAt: new Date(0),
+			tabOrder: 0,
+			color: null,
+			name: id,
+			isCollapsed,
+			workspaces: ids.map((row) => workspace(row, "project")),
+		},
+	});
+	const project = (quick: string[], running: string[]) => [
+		{
+			...groups[0],
+			isCollapsed: false,
+			children: [
+				folder("quick", quick),
+				folder("done", ["d"]),
+				folder("running", running, true),
+			],
+		},
+	];
+	const { rerender } = renderHook(
+		({ projects, shown }) =>
+			useDashboardSidebarShortcuts(projects, sessions, [], {
+				shownIds: new Set(shown),
+			}),
+		{
+			initialProps: {
+				projects: project(["a", "b"], []),
+				shown: ["a", "b", "d", "session"],
+			},
+		},
+	);
+	act(() => useRowPlacesStore.getState().enter("lanes", "a"));
+	rerender({
+		projects: project(["b"], ["a"]),
+		shown: ["b", "d", "session"],
+	});
+	press("NEXT_WORKSPACE");
+	expectTarget("b");
+});
+
+test("steps through the lanes in the order the user dragged them to", () => {
+	currentWorkspaceId = "session";
+	useSidebarLaneOrderStore.setState({
+		order: ["sessions", "pinned", "workspaces"],
+	});
+	renderHook(() =>
+		useDashboardSidebarShortcuts(groups, sessions, [], { pinnedWorkspaces }),
+	);
+	press("NEXT_WORKSPACE");
+	expectTarget("pinned-project");
 });

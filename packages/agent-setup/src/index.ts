@@ -132,6 +132,7 @@ export {
 	createManagedSkills,
 	type PluginSkillSource,
 } from "./managed-skills";
+export { updateNotifyScriptIn } from "./notify-hook";
 export { getBinDir, resolveAppHomeDir } from "./paths";
 export {
 	assertSafePluginSegment,

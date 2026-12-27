@@ -4,6 +4,8 @@ import { ZoomStable } from "renderer/components/ZoomStable";
 import { useZoomFactor } from "renderer/hooks/useZoomFactor";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { FleetGridButton } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetGridButton";
+import { FleetMenu } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMenu";
 import {
 	setTitleBarOverlayColor,
 	useResolvedTheme,
@@ -32,7 +34,8 @@ import { shellFrameColor } from "./utils/shellFrameColor";
 
 /** macOS draws the window buttons in the first 80 physical pixels, whatever the page zoom. */
 const TRAFFIC_LIGHTS_WIDTH = 80;
-const ROW_HEIGHT = 44;
+/** Fleet: the tab row's own 40px, since the flat shell has no card edge to sit 4px above. */
+const ROW_HEIGHT = 40;
 /** Shorter than the 8px gaps above and below the row's controls, so it covers none of them. */
 const EDGE_DRAG_HEIGHT = 6;
 
@@ -102,10 +105,10 @@ export function TitleBar() {
 
 	return (
 		<div
-			className="relative h-11 shrink-0"
+			className="relative h-10 shrink-0"
 			style={isMac ? { height: `${ROW_HEIGHT / zoomFactor}px` } : undefined}
 		>
-			<div className="hide-scrollbar flex h-full items-stretch overflow-x-auto [--header-tab-selected:var(--shell-tab-selected)]">
+			<div className="hide-scrollbar flex h-10 items-stretch overflow-x-auto [--header-tab-selected:var(--shell-tab-selected)]">
 				<div ref={leadingRef} className="flex min-w-min items-stretch">
 					{isMac ? (
 						<div
@@ -130,6 +133,8 @@ export function TitleBar() {
 						<ZoomStable enabled={isMac} className="flex items-center gap-0.5">
 							<NavigationControls />
 							<SidebarToggle />
+							<FleetMenu />
+							<FleetGridButton />
 							{isListPanelCollapsed && <WorkspaceSwitcherButton />}
 							{isListPanelCollapsed && <NewWorkspaceButton />}
 							<PortsDropdown align="start" />

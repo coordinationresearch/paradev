@@ -6,6 +6,11 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getSupervisor, waitForDaemonReady } from "../../../daemon";
 import { terminalSessions, workspaces } from "../../../db/schema";
+import { assertAgentTakesText } from "../../../fleet-agent-only";
+import {
+	sendWhileRead,
+	sendWhileReadSchema,
+} from "../../../fleet-waiting-message";
 import { PaneLayoutBridgeClient } from "../../../runtime/pane-layout-bridge/pane-layout-bridge-client";
 import { isRemoteUser } from "../../../terminal/remote-user";
 import {
@@ -199,16 +204,20 @@ export const terminalRouter = router({
 					workspaceId: z.string(),
 					text: z.string(),
 					submit: z.boolean().default(true),
+					// Fleet: an answer for the terminal's agent, never its shell.
+					onlyAgent: z.object({ sessionId: z.string().optional() }).optional(),
 				})
 				.refine((input) => input.submit || input.text.length > 0, {
 					message: "Nothing to send",
 				}),
 		)
 		.mutation(async ({ ctx, input }) => {
-			const message = { ...input, db: ctx.db, eventBus: ctx.eventBus };
+			const { onlyAgent, ...rest } = input;
+			const message = { ...rest, db: ctx.db, eventBus: ctx.eventBus };
 			const binding = ctx.terminalAgentStore.getChatOrTerminalAgent(
 				input.terminalId,
 			);
+			if (onlyAgent) assertAgentTakesText(binding, onlyAgent.sessionId);
 			const result =
 				binding && binding.endedAt === undefined
 					? await sendToAgent({
@@ -222,6 +231,13 @@ export const terminalRouter = router({
 			}
 			return { terminalId: input.terminalId, submitted: input.submit };
 		}),
+
+	// Fleet: a message that waited for this Mac to answer. The app asks first,
+	// so a Mac without the call is never handed one.
+	takesWaitingMessages: protectedProcedure.query(() => true),
+	sendWhileRead: protectedProcedure
+		.input(sendWhileReadSchema)
+		.mutation(({ ctx, input }) => sendWhileRead(input, ctx)),
 
 	// Non-destructive snapshot of the terminal's current screen + recent
 	// scrollback, read off the per-session headless emulator.

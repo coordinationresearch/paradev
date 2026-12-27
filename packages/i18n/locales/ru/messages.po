@@ -1172,6 +1172,9 @@ msgstr "{hidden, plural, one {Показать # ответ} few {Показат
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, one {Показать ещё # ответ} few {Показать ещё # ответа} many {Показать ещё # ответов} other {Показать ещё # ответа}}"
 
+msgid "{hidden} more not shown"
+msgstr "Ещё {hidden} не показано"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Показать ещё # файл} few {Показать ещё # файла} many {Показать ещё # файлов} other {Показать ещё # файла}}"
 
@@ -1183,6 +1186,12 @@ msgstr "Ещё {hiddenLabel}. Начните вводить текст, чтоб
 
 msgid "{hostName} is offline"
 msgstr "{hostName} офлайн"
+
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} офлайн. Этот агент появится, когда хост вернётся."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName} нужно обновить, чтобы его агенты появились здесь."
 
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText} — скрыть"
@@ -5607,6 +5616,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "Составная раскладка формы — сочетается с @superset/ui/form для react-hook-form"
 
+msgid "Computer"
+msgstr "Компьютер"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "История чатов Conductor. Экспортируйте её в Conductor: Settings → Account"
 
@@ -6631,6 +6643,9 @@ msgstr "Не удалось изменить триггер"
 
 msgid "Couldn't check"
 msgstr "Не удалось проверить"
+
+msgid "Couldn't check for a newer version"
+msgstr "Не удалось проверить наличие новой версии"
 
 msgid "Couldn't check the move"
 msgstr "Не удалось проверить перенос"
@@ -9734,6 +9749,9 @@ msgstr "Найти или назвать группу"
 msgid "Filter pages"
 msgstr "Фильтровать страницы"
 
+msgid "Filter private pages on this Mac"
+msgstr "Фильтровать приватные страницы на этом Mac"
+
 msgid "Filter projects"
 msgstr "Фильтровать проекты"
 
@@ -10431,11 +10449,20 @@ msgstr "На главную"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "Пройдите шаги первого запуска ещё раз. Проекты и настройки останутся без изменений."
 
+msgid "Go to {name}"
+msgstr "Перейти к {name}"
+
 msgid "Go to Archived"
 msgstr "Перейти в архив"
 
 msgid "Go to home"
 msgstr "На главную"
+
+msgid "Go to its chat"
+msgstr "Перейти в его чат"
+
+msgid "Go to its workspace"
+msgstr "Перейти в его рабочую область"
 
 msgid "Go to next page"
 msgstr "На следующую страницу"
@@ -11907,6 +11934,9 @@ msgstr "Последняя активность агента {0}"
 msgid "Last agent message"
 msgstr "Последнее сообщение агента"
 
+msgid "Last checked {ago}"
+msgstr "Последняя проверка: {ago}"
+
 msgid "Last day of each month"
 msgstr "В последний день каждого месяца"
 
@@ -11915,6 +11945,9 @@ msgstr "В последний день каждого месяца в {time}"
 
 msgid "Last hour"
 msgstr "Последний час"
+
+msgid "Last reply"
+msgstr "Последний ответ"
 
 msgid "Last run"
 msgstr "Последний запуск"
@@ -13832,6 +13865,9 @@ msgstr "Агентов пока нет"
 msgid "No agents yet."
 msgstr "Агентов пока нет."
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "Агентов пока нет. В этом списке появятся агенты, запущенные здесь, и те, кого они запустят на других Mac."
+
 msgid "No API keys yet."
 msgstr "Ключей API пока нет."
 
@@ -14164,6 +14200,10 @@ msgstr "Здесь нет доступного мобильного симуля
 msgid "No name on file"
 msgstr "Имя не указано"
 
+msgctxt "agent status"
+msgid "No news"
+msgstr "Нет новостей"
+
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "Пока никто не добавил аккаунт агента и не сделал ни одного вызова агента."
 
@@ -14236,9 +14276,6 @@ msgstr "Портов пока нет. Запустите сервер в тер�
 
 msgid "No posts yet."
 msgstr "Постов пока нет."
-
-msgid "No PR for this branch"
-msgstr "Для этой ветки нет PR"
 
 msgid "No prefix"
 msgstr "Без префикса"
@@ -14789,6 +14826,10 @@ msgstr "Официальная квота · обновляется каждые
 msgid "offline"
 msgstr "офлайн"
 
+msgid "Offline"
+msgstr "Офлайн"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "Офлайн"
 
@@ -16400,6 +16441,9 @@ msgstr "Выберите звук или добавьте свой. Поддер
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "Выберите тему или следуйте оформлению системы. Загляните в <0>маркетплейс<1/></0> или <2>документацию<3/></2>."
 
+msgid "Pick an agent to read along or reply."
+msgstr "Выберите агента, чтобы следить за ним или ответить ему."
+
 msgid "Pick an environment"
 msgstr "Выберите среду"
 
@@ -16838,6 +16882,15 @@ msgstr "Политика конфиденциальности"
 msgid "Private"
 msgstr "Приватный"
 
+msgid "Private page"
+msgstr "Приватная страница"
+
+msgid "Private pages"
+msgstr "Приватные страницы"
+
+msgid "Private pages are off on this Mac"
+msgstr "Приватные страницы отключены на этом Mac"
+
 msgid "Private. It reads this only in your chat with it."
 msgstr "Личное. Он читает это только в вашем чате с ним."
 
@@ -17201,6 +17254,9 @@ msgstr "В очереди · {position}"
 msgid "Queued messages"
 msgstr "Сообщения в очереди"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "В очереди на этом Mac, номера версии пока нет"
+
 msgid "Queued to Merge"
 msgstr "В очереди на слияние"
 
@@ -17512,6 +17568,10 @@ msgstr "Чтение локальной статистики…"
 
 msgid "Ready"
 msgstr "Готово"
+
+msgctxt "agent status"
+msgid "Ready"
+msgstr "Готов"
 
 msgid "Ready for review"
 msgstr "Готово к ревью"
@@ -19312,6 +19372,9 @@ msgstr "Поиск моделей"
 msgid "Search pages"
 msgstr "Поиск страниц"
 
+msgid "Search Paradev pages"
+msgstr "Поиск страниц Paradev"
+
 msgid "Search people..."
 msgstr "Поиск людей..."
 
@@ -20128,6 +20191,9 @@ msgstr "Показать"
 #. placeholder {0}: formatNumber(moreCount)
 msgid "Show {0} more"
 msgstr "Показать ещё {0}"
+
+msgid "Show {hidden} more"
+msgstr "Показать ещё {hidden}"
 
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "Показывать подтверждение при выходе из приложения"
@@ -21107,6 +21173,10 @@ msgstr "запускается"
 msgid "Starting"
 msgstr "Запуск"
 
+msgctxt "agent status"
+msgid "Starting"
+msgstr "Запуск"
+
 msgid "Starting {agentLabel}"
 msgstr "Запуск {agentLabel}"
 
@@ -21274,6 +21344,9 @@ msgstr "Остановлено лимитом использования"
 
 msgid "Stopped moving {name}"
 msgstr "Перенос {name} остановлен"
+
+msgid "Stopped on an API error"
+msgstr "Остановлено из-за ошибки API"
 
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
@@ -21502,33 +21575,6 @@ msgstr "Перейти на вкладку 8"
 
 msgid "Switch to Tab 9"
 msgstr "Перейти на вкладку 9"
-
-msgid "Switch to Workspace 1"
-msgstr "Перейти в рабочую область 1"
-
-msgid "Switch to Workspace 2"
-msgstr "Перейти в рабочую область 2"
-
-msgid "Switch to Workspace 3"
-msgstr "Перейти в рабочую область 3"
-
-msgid "Switch to Workspace 4"
-msgstr "Перейти в рабочую область 4"
-
-msgid "Switch to Workspace 5"
-msgstr "Перейти в рабочую область 5"
-
-msgid "Switch to Workspace 6"
-msgstr "Перейти в рабочую область 6"
-
-msgid "Switch to Workspace 7"
-msgstr "Перейти в рабочую область 7"
-
-msgid "Switch to Workspace 8"
-msgstr "Перейти в рабочую область 8"
-
-msgid "Switch to Workspace 9"
-msgstr "Перейти в рабочую область 9"
 
 msgid "Switch to…"
 msgstr "Перейти к…"
@@ -22548,11 +22594,17 @@ msgstr "Этот агент не может работать в облачной
 msgid "This agent doesn't let you message its subagents."
 msgstr "Этот агент не позволяет отправлять сообщения своим субагентам."
 
+msgid "This agent has finished."
+msgstr "Этот агент завершил работу."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "Этого агента больше нет на выбранном устройстве (возможно, его агенты были сброшены). Запуски будут падать, пока не выберете нового."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "Этот агент показывает только чаты, сохранённые в Paradev."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "Этот агент работает в чате. Читайте и отвечайте ему там."
 
 msgid "This also:"
 msgstr "Также:"
@@ -22758,6 +22810,9 @@ msgstr "Этот компьютер"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "Этот размер машины недоступен для вашей организации. Выберите другой размер"
 
+msgid "This may not be the newest version"
+msgstr "Возможно, это не самая новая версия"
+
 msgid "This message is too long"
 msgstr "Сообщение слишком длинное"
 
@@ -22805,6 +22860,9 @@ msgstr "Эта страница в другой организации"
 
 msgid "This page isn't here"
 msgstr "Этой страницы здесь нет"
+
+msgid "This page isn't on this Mac yet"
+msgstr "Этой страницы пока нет на этом Mac"
 
 msgid "This page no longer exists"
 msgstr "Этой страницы больше нет"
@@ -24185,6 +24243,7 @@ msgid "Version"
 msgstr "Версия"
 
 #. placeholder {0}: entry.version
+#. placeholder {0}: shown.version
 msgid "Version {0}"
 msgstr "Версия {0}"
 
@@ -25258,6 +25317,10 @@ msgstr "Вы остановили этот ответ"
 
 msgid "You stopped this response at a tool call"
 msgstr "Вы остановили этот ответ на вызове инструмента"
+
+#. placeholder {0}: said.asked
+msgid "You: {0}"
+msgstr "Вы: {0}"
 
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total
