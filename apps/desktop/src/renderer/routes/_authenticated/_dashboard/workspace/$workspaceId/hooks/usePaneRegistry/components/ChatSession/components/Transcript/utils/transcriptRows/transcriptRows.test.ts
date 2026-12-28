@@ -60,6 +60,32 @@ function publish(id: string, startedAtMs: number): ToolCall {
 }
 
 describe("transcriptRows", () => {
+	test("a finished turn's work is one run, with a published page and the replies in it", () => {
+		const tool = publish("publish-1", 3);
+		const reply: Item = {
+			id: "reply-1",
+			kind: "agent_message",
+			text: "Publishing it.",
+			startedAtMs: 2,
+		};
+		const steps = [reply, tool];
+		const rows = transcriptRows(
+			[
+				{
+					turnId: "turn-1",
+					turn: null,
+					entries: [{ kind: "tool_run", items: [tool], steps }],
+				},
+			],
+			[],
+			new Set(),
+			() => [],
+		);
+		const work = rows.filter((row) => row.kind === "tool_run");
+		expect(work).toMatchObject([{ items: [tool], steps }]);
+		expect(rows.some((row) => row.kind === "item")).toBe(false);
+	});
+
 	test("a failed turn's error is said once, by the status row", () => {
 		const message = "You've hit your usage limit.";
 		const rows = transcriptRows(

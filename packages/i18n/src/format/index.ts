@@ -230,6 +230,22 @@ const formatUnit = (
 		count,
 	);
 
+// One number of hours, never "1h 15m": 75 -> "1.2h", and whole hours from 10.
+// A countdown rounds up and an age rounds down.
+export function formatHours(
+	minutes: number,
+	round: "up" | "down" = "down",
+	locale = getActiveLocale(),
+): string {
+	const whole = round === "up" ? Math.ceil : Math.floor;
+	const tenths = whole(minutes / 6) / 10;
+	return formatNarrowUnit(
+		locale,
+		"hour",
+		tenths < 10 ? tenths : whole(minutes / 60),
+	);
+}
+
 // Days hand over to weeks at two weeks, so English never needs a third digit.
 export function formatAge(
 	date: Date | number,

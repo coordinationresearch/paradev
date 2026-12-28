@@ -3,6 +3,7 @@ import {
 	boundTranscriptText,
 	buildBoundedTerminalSessionTranscript,
 	buildTerminalSessionHandoffPrompt,
+	omitted,
 	TERMINAL_HANDOFF_MAX_CHARS,
 } from "./session-handoff";
 
@@ -100,6 +101,21 @@ describe("buildTerminalSessionHandoffPrompt", () => {
 		);
 		expect(prompt).toContain("files and git state");
 		expect(prompt).toContain("Source terminal: terminal-1");
+	});
+
+	it("says how to read omitted parts only when some were omitted", () => {
+		const promptFor = (transcript: string) =>
+			buildTerminalSessionHandoffPrompt({
+				transcript,
+				sourceTerminalId: "terminal-1",
+				readableInWorkspaceId: "workspace-1",
+			});
+		const command =
+			"paradev agents read --local --workspace workspace-1 --terminal terminal-1 --json";
+		expect(promptFor("User: hi")).not.toContain(command);
+		for (const what of ["earlier output", "middle of this message"]) {
+			expect(promptFor(`User: hi\n\n${omitted(what)}`)).toContain(command);
+		}
 	});
 
 	it("uses a safe fence when the transcript contains backticks", () => {

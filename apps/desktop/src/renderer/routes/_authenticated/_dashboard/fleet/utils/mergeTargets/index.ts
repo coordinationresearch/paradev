@@ -1,0 +1,1 @@
+export { mergeTargets } from "./mergeTargets";

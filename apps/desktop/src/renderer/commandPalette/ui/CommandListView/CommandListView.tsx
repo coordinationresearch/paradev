@@ -3,6 +3,12 @@ import { FEATURE_FLAGS } from "@superset/shared/constants";
 import { CommandEmpty, CommandGroup, CommandList } from "@superset/ui/command";
 import { useFeatureFlagEnabled } from "posthog-js/react";
 import { type ReactNode, useMemo } from "react";
+import {
+	FleetMessageNote,
+	READING_MESSAGES,
+} from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMessageNote";
+import type { FleetMessageHits } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetMessageHits";
+import { useGridSwapStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridSwap";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
 import { useCommandContext } from "../../core/ContextProvider";
 import { rankSections, scoreCommand } from "../../core/rankCommands";
@@ -12,6 +18,7 @@ import { WORKSPACES_COMMAND_ID } from "../../modules/navigation/commands";
 import { ChatSearchResults } from "../ChatSearchResults";
 import { CommandItemRow } from "../CommandItemRow/CommandItemRow";
 import { useSwitcherGroups } from "../WorkspaceList/hooks/useSwitcherGroups";
+import { addMessageHits } from "../WorkspaceList/utils/addMessageHits";
 import {
 	rankSwitcherRows,
 	type SwitcherRow,
@@ -40,33 +47,46 @@ interface RootWorkspaceRows {
 	text: string;
 	/** The query started with "#": it is about workspaces, not commands. */
 	workspacesOnly: boolean;
+	/** Fleet: what was said in the workspaces, and which Macs couldn't be read. */
+	messages: FleetMessageHits;
 }
 
 function useRootWorkspaceRows(
 	enabled: boolean,
 	query: string,
 ): RootWorkspaceRows {
-	const { groups, query: parsed } = useSwitcherGroups(query, enabled);
+	const { groups, query: parsed, messages } = useSwitcherGroups(query, enabled);
+	const isSwapping = useGridSwapStore((state) => state.isOn);
+	const onTiles = useGridSwapStore((state) => state.shown);
 	return useMemo(() => {
 		const text = parsed.text;
 		const workspacesOnly = parsed.scope === "all";
-		if (!enabled) return { workspaceRows: [], text, workspacesOnly };
+		if (!enabled) return { workspaceRows: [], text, workspacesOnly, messages };
 		if (text) {
 			return {
-				workspaceRows: rankSwitcherRows(groups, text).slice(
-					0,
-					MATCHED_WORKSPACES,
-				),
+				workspaceRows: addMessageHits(
+					rankSwitcherRows(groups, text),
+					groups,
+					text,
+					messages.byWorkspace,
+				).slice(0, MATCHED_WORKSPACES),
 				text,
 				workspacesOnly,
+				messages,
 			};
 		}
 		const workspaceRows = groups
 			.flatMap((group) => group.rows)
-			.filter((row) => !row.isCurrent)
-			.slice(0, workspacesOnly ? MATCHED_WORKSPACES : TOP_WORKSPACES);
-		return { workspaceRows, text, workspacesOnly };
-	}, [enabled, parsed, groups]);
+			.filter(
+				(row) =>
+					!row.isCurrent && !(isSwapping && onTiles.has(row.workspace.id)),
+			)
+			.slice(
+				0,
+				workspacesOnly || isSwapping ? MATCHED_WORKSPACES : TOP_WORKSPACES,
+			);
+		return { workspaceRows, text, workspacesOnly, messages };
+	}, [enabled, parsed, groups, messages, isSwapping, onTiles]);
 }
 
 export function CommandListView({ query, onSelect }: CommandListViewProps) {
@@ -81,10 +101,8 @@ export function CommandListView({ query, onSelect }: CommandListViewProps) {
 		() => rankSections(sections, parsed.query),
 		[sections, parsed.query],
 	);
-	const { workspaceRows, text, workspacesOnly } = useRootWorkspaceRows(
-		!parsed.commandsOnly,
-		trimmed,
-	);
+	const { workspaceRows, text, workspacesOnly, messages } =
+		useRootWorkspaceRows(!parsed.commandsOnly, trimmed);
 	const showsWorkspaces = !parsed.commandsOnly;
 	const showsWorkspaceSection =
 		showsWorkspaces && (workspaceRows.length > 0 || !text);
@@ -140,12 +158,13 @@ export function CommandListView({ query, onSelect }: CommandListViewProps) {
 	return (
 		<CommandList>
 			<CommandEmpty>
-				<Trans>No results</Trans>
+				{messages.reading ? READING_MESSAGES : <Trans>No results</Trans>}
 			</CommandEmpty>
 			{blocks.map((block) => block.node)}
 			{chatSearchEnabled && showsCommands && !parsed.commandsOnly && (
 				<ChatSearchResults query={parsed.query} />
 			)}
+			<FleetMessageNote messages={messages} />
 		</CommandList>
 	);
 }

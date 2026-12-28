@@ -3,6 +3,7 @@ import { useParams } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { replayForwardedKey } from "renderer/hotkeys";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { replayFromPane } from "renderer/routes/_authenticated/_dashboard/fleet/utils/keyPane";
 import type {
 	BrowserPaneData,
 	PaneViewerData,
@@ -128,7 +129,7 @@ export function usePersistentWebview({
 			{
 				onData: (key) =>
 					replayWithKeyboardHandOff({
-						replay: () => replayForwardedKey(key),
+						replay: () => replayFromPane(paneId, () => replayForwardedKey(key)),
 						focusHost: () => void electronTrpcClient.browser.focusHost.mutate(),
 					}),
 			},

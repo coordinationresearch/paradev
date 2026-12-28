@@ -132,7 +132,8 @@ export function titleBarTabBarProps(
 	tabBarDragGutter?: boolean;
 	renderTabBar?: (tabBar: ReactNode) => ReactNode;
 } {
-	if (slot === undefined) return {};
+	// Fleet: the bar's parts size by the bar (`cqw`), which the title bar's slot does there.
+	if (slot === undefined) return { tabBarClassName: "@container" };
 	return {
 		tabBarClassName: "h-full flex-1 shrink shadow-none",
 		tabBarDragGutter: true,

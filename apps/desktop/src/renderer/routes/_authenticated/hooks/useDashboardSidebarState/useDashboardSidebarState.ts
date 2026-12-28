@@ -11,6 +11,7 @@ import { useCallback } from "react";
 import { useHostProjects } from "renderer/hooks/host-projects/useHostProjects";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { terminalRuntimeRegistry } from "renderer/lib/terminal/terminal-runtime-registry";
+import { leaveInactive } from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectTiers";
 import { browserRuntimeRegistry } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/usePaneRegistry/components/BrowserPane/browserRuntimeRegistry";
 import {
 	extractPaneIds,
@@ -488,6 +489,9 @@ export function useDashboardSidebarState() {
 				ensureSidebarProjectRecord(collections, projectId, {
 					reveal: revealProject,
 				});
+			}
+			if (!collections.workspaceLocalState.get(workspaceId)) {
+				leaveInactive(collections, projectId);
 			}
 			ensureSidebarWorkspaceRecord(
 				collections,

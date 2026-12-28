@@ -1,7 +1,12 @@
 import "@sentry/electron/preload";
 
 import { contextBridge, ipcRenderer, webUtils } from "electron";
+import { IGNORE_WINDOW_USE_ARG } from "shared/ignore-window-use";
 import { TELEMETRY_ENABLED_CHANNEL } from "shared/telemetry-ipc";
+import {
+	type SavedTerminalCopy,
+	WRITE_COPY_NOW_CHANNEL,
+} from "shared/types/saved-copies";
 import { exposeElectronTRPC } from "trpc-electron/main";
 import { openWorkspaceVideo } from "./workspace-video";
 
@@ -24,6 +29,11 @@ const API = {
 	appVersion: __APP_VERSION__,
 	platform: process.platform,
 	telemetryEnabled: ipcRenderer.sendSync(TELEMETRY_ENABLED_CHANNEL) !== false,
+	/** Fleet: a script drives this window, so nothing in it counts as use. */
+	ignoreWindowUse: process.argv.includes(IGNORE_WINDOW_USE_ARG),
+	/** Fleet: blocks until main has written it, for a window that is closing. */
+	writeCopyNow: (copy: SavedTerminalCopy): boolean =>
+		ipcRenderer.sendSync(WRITE_COPY_NOW_CHANNEL, copy) === true,
 };
 
 // Store mapping of user listeners to wrapped listeners for proper cleanup

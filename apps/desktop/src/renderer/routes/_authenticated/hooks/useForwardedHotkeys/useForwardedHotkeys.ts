@@ -7,6 +7,7 @@ import {
 } from "renderer/hotkeys";
 import { useKeyboardLayoutStore } from "renderer/hotkeys/stores/keyboardLayoutStore";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { useGridShownStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridShortcuts";
 
 /**
  * Keeps hotkeys working while an embedded document has keyboard focus.
@@ -35,6 +36,7 @@ export function useForwardedHotkeys() {
 			useHotkeyOverridesStore.subscribe(push),
 			useKeyboardLayoutStore.subscribe(push),
 			useKeyboardPreferencesStore.subscribe(push),
+			useGridShownStore.subscribe(push),
 		];
 		return () => {
 			for (const unsub of unsubs) unsub();

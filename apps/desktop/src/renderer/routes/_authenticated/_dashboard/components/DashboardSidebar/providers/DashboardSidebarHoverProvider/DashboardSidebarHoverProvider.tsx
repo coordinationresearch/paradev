@@ -30,6 +30,10 @@ export interface DashboardSidebarHoverPayload {
 	workspace: DashboardSidebarWorkspace;
 	/** Absent when the branch can't be renamed from here (a cloud workspace). */
 	onEditBranchClick?: (branchName: string) => void;
+	/** Fleet: the card's Open button. */
+	onOpen?: () => void;
+	/** Fleet: the card's Archive button. */
+	onArchive?: () => void;
 }
 
 interface HoverState {
@@ -75,6 +79,8 @@ interface HoverContextValue {
 	 * cached at mount time can go stale before its transform settles.
 	 */
 	setCardElement: (element: HTMLElement | null) => void;
+	/** Fleet: while held, as the user types in the card, the pointer neither closes nor moves it. */
+	holdCard: (isHeld: boolean) => void;
 }
 
 const HoverContext = createContext<HoverContextValue | null>(null);
@@ -193,6 +199,8 @@ export function DashboardSidebarHoverProvider({
 		cardElementRef.current = element;
 	}, []);
 
+	const isHeldRef = useRef(false);
+
 	const scheduleClose = useCallback(() => {
 		clearCloseTimer();
 		closeTimerRef.current = setTimeout(() => {
@@ -251,6 +259,7 @@ export function DashboardSidebarHoverProvider({
 
 	const requestOpen = useCallback<HoverContextValue["requestOpen"]>(
 		(id, anchor, payload, enterPoint) => {
+			if (isHeldRef.current) return;
 			if (suppressedOpenRef.current && suppressedOpenRef.current.id !== id) {
 				cancelSuppressedOpen();
 			}
@@ -288,6 +297,7 @@ export function DashboardSidebarHoverProvider({
 
 	const requestClose = useCallback<HoverContextValue["requestClose"]>(
 		(id, leavePoint) => {
+			if (isHeldRef.current) return;
 			if (suppressedOpenRef.current?.id === id) {
 				// Left before the dwell fired — this row was just being cut
 				// through, not settled on.
@@ -345,7 +355,23 @@ export function DashboardSidebarHoverProvider({
 		cancelSuppressedOpen();
 	}, [cancelSuppressedOpen, clearCloseTimer, stopSafeTriangleTracking]);
 
+	const holdCard = useCallback(
+		(isHeld: boolean) => {
+			if (isHeldRef.current === isHeld) return;
+			isHeldRef.current = isHeld;
+			if (isHeld) cancelClose();
+			else if (
+				!cardElementRef.current?.matches(":hover") &&
+				// Tab reaches the reply box with the pointer still on the row.
+				!stateRef.current.anchorElement?.matches(":hover")
+			)
+				scheduleClose();
+		},
+		[cancelClose, scheduleClose],
+	);
+
 	const forceClose = useCallback(() => {
+		isHeldRef.current = false;
 		clearOpenTimer();
 		clearCloseTimer();
 		stopSafeTriangleTracking();
@@ -364,7 +390,9 @@ export function DashboardSidebarHoverProvider({
 				if (prev.hoveredId !== id) return prev;
 				if (
 					prev.payload?.workspace === payload.workspace &&
-					prev.payload.onEditBranchClick === payload.onEditBranchClick
+					prev.payload.onEditBranchClick === payload.onEditBranchClick &&
+					prev.payload.onOpen === payload.onOpen &&
+					prev.payload.onArchive === payload.onArchive
 				) {
 					return prev;
 				}
@@ -405,6 +433,7 @@ export function DashboardSidebarHoverProvider({
 			endHoverCardSuppression,
 			syncIfHovered,
 			setCardElement,
+			holdCard,
 		}),
 		[
 			state.hoveredId,
@@ -420,6 +449,7 @@ export function DashboardSidebarHoverProvider({
 			endHoverCardSuppression,
 			syncIfHovered,
 			setCardElement,
+			holdCard,
 		],
 	);
 

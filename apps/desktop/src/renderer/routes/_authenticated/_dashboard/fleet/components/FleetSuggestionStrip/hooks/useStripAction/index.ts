@@ -1,0 +1,1 @@
+export { useStripAction } from "./useStripAction";

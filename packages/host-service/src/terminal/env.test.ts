@@ -170,6 +170,14 @@ describe("stripTerminalRuntimeEnv", () => {
 		expect(result.SUPERSET_REFRESH_TOKEN).toBeUndefined();
 	});
 
+	test("a new terminal doesn't inherit the mark of a Claude that started the app", () => {
+		const result = stripTerminalRuntimeEnv({
+			CLAUDE_CODE_EXECPATH: "/usr/local/bin/claude",
+			CLAUDE_CONFIG_DIR: "/Users/me/.claude",
+		});
+		expect(result).toEqual({ CLAUDE_CONFIG_DIR: "/Users/me/.claude" });
+	});
+
 	test("HOST_* prefix is stripped, DESKTOP_* exact keys only", () => {
 		const env: Record<string, string> = {
 			// HOST_* prefix: all stripped (including HOST_CLIENT_ID, HOST_NAME)

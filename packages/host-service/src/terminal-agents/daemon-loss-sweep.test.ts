@@ -61,7 +61,9 @@ describe("sweepAgentBindingsAfterDaemonLoss", () => {
 		expect(findResumeCandidateBinding(db, "ws-1", "t-adopted")).toBeUndefined();
 	});
 
-	it("marks everything when no daemon ever answers", async () => {
+	// Fleet: on 2026-12-24 a host stalled for 34 s, its daemon dropped it, and
+	// 108 rows were marked ended while their agents ran on.
+	it("marks nothing when no daemon answers", async () => {
 		const db = createTestDb();
 		seed(db, "t1");
 
@@ -77,7 +79,13 @@ describe("sweepAgentBindingsAfterDaemonLoss", () => {
 		});
 
 		expect(calls).toBe(3);
-		expect(findResumeCandidateBinding(db, "ws-1", "t1")).toBeDefined();
+		expect(findResumeCandidateBinding(db, "ws-1", "t1")).toBeUndefined();
+		const row = db
+			.select({ endedAt: terminalAgentBindings.endedAt })
+			.from(terminalAgentBindings)
+			.where(eq(terminalAgentBindings.terminalId, "t1"))
+			.get();
+		expect(row?.endedAt).toBeNull();
 	});
 
 	it("skips a binding whose session changed during the sweep delay", async () => {
@@ -94,7 +102,7 @@ describe("sweepAgentBindingsAfterDaemonLoss", () => {
 					.set({ agentSessionId: "sess-new-agent" })
 					.where(eq(terminalAgentBindings.terminalId, "t1"))
 					.run();
-				return null;
+				return new Set<string>();
 			},
 			attempts: 1,
 			delayMs: 1,
@@ -135,7 +143,7 @@ describe("sweepAgentBindingsAfterDaemonLoss", () => {
 
 		await sweepAgentBindingsAfterDaemonLoss({
 			candidates: [{ terminalId: "t-anon", db }],
-			listAliveSessionIds: async () => null,
+			listAliveSessionIds: async () => new Set<string>(),
 			attempts: 1,
 			delayMs: 1,
 		});

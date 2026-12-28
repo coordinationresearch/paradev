@@ -126,6 +126,8 @@ function stripComments(source: string): string {
 }
 
 function isPersistedKeyWriter(source: string): boolean {
+	// Every rule below needs one of these, and tokenizing the whole renderer is slow.
+	if (!/localStorage|zustand\/middleware/.test(source)) return false;
 	const code = stripComments(source);
 	if (/localStorageCollectionOptions\s*\(/.test(code)) return true;
 	if (/\bpersistence\s*:\s*["']localStorage["']/.test(code)) return true;

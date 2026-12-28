@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ShownStageProvider } from "renderer/routes/_authenticated/_dashboard/fleet/utils/shownStageContext";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
 	CLOUD_MIGRATION,
@@ -166,5 +167,52 @@ export const DoubleClickStartsRename: Story = {
 		await userEvent.unhover(input);
 		await expect(input).toHaveValue("Fix tax rounding on refunds");
 		await waitFor(() => expect(input).toHaveFocus());
+	},
+};
+
+/** Fleet: the mark, stage icon and time stay out of the box, so typing over the name keeps them. */
+export const RenamingAMarkedSession: Story = {
+	args: {
+		workspace: storyWorkspace({
+			...WEBHOOK_RETRIES,
+			name: "🚨 ✋ Fix tax rounding on refunds ⏳ 3h",
+		}),
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.dblClick(canvas.getByText(/Fix tax rounding on refunds/));
+		const input = await canvas.findByRole("textbox", {
+			name: "Workspace name",
+		});
+		await expect(input).toHaveValue("Fix tax rounding on refunds");
+		await expect(canvasElement).toHaveTextContent(/🚨.*✋/u);
+	},
+};
+
+/** Fleet: a Priority row keeps its stage icon beside the box. */
+export const RenamingInPriority: Story = {
+	args: {
+		workspace: storyWorkspace({
+			...WEBHOOK_RETRIES,
+			name: "🏃 Fix tax rounding on refunds 🟢 3h",
+		}),
+		indentation: "top-level",
+		pinnedContext: { projectName: "Storefront", projectIconUrl: null },
+	},
+	decorators: [
+		(Story) => (
+			<ShownStageProvider value="running">
+				<Story />
+			</ShownStageProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.dblClick(canvas.getByText(/Fix tax rounding on refunds/));
+		const input = await canvas.findByRole("textbox", {
+			name: "Workspace name",
+		});
+		await expect(input).toHaveValue("Fix tax rounding on refunds");
+		await expect(canvasElement).toHaveTextContent("🏃");
 	},
 };

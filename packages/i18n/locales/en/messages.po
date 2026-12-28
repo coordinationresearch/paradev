@@ -1175,6 +1175,9 @@ msgstr "{hidden, plural, one {Show # reply} other {Show # replies}}"
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, one {View # more reply} other {View # more replies}}"
 
+msgid "{hidden} more not shown"
+msgstr "{hidden} more not shown"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 
@@ -1187,17 +1190,17 @@ msgstr "{hiddenLabel} more. Type to narrow the list."
 msgid "{hostName} is offline"
 msgstr "{hostName} is offline"
 
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} is offline. This agent shows when it's back."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName} needs an update before its agents show here."
+
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText} to hide"
 
 msgid "{hours} hours per seat each month"
 msgstr "{hours} hours per seat each month"
-
-msgid "{hours}h"
-msgstr "{hours}h"
-
-msgid "{hours}h {minutes}m"
-msgstr "{hours}h {minutes}m"
 
 msgid "{imported, plural, one {Imported # worktree as a workspace} other {Imported # worktrees as workspaces}}"
 msgstr "{imported, plural, one {Imported # worktree as a workspace} other {Imported # worktrees as workspaces}}"
@@ -2033,6 +2036,9 @@ msgstr "A majority of production changes merge without any human reading the dif
 
 msgid "A manifest and a few skill files. Paradev puts it where every agent looks."
 msgstr "A manifest and a few skill files. Paradev puts it where every agent looks."
+
+msgid "A menu is open in the terminal. Close it first."
+msgstr "A menu is open in the terminal. Close it first."
 
 msgid "A new version of Paradev is out. Reload to continue."
 msgstr "A new version of Paradev is out. Reload to continue."
@@ -3876,6 +3882,9 @@ msgstr "Back to the leaderboard"
 msgid "Back to triggers"
 msgstr "Back to triggers"
 
+msgid "Back to version {version}"
+msgstr "Back to version {version}"
+
 msgid "Backed by"
 msgstr "Backed by"
 
@@ -5655,6 +5664,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 
+msgid "Computer"
+msgstr "Computer"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Conductor chat history. Export it in Conductor under Settings → Account"
 
@@ -6683,6 +6695,9 @@ msgstr "Couldn't check"
 msgid "Couldn't check connected accounts."
 msgstr "Couldn't check connected accounts."
 
+msgid "Couldn't check for a newer version"
+msgstr "Couldn't check for a newer version"
+
 msgid "Couldn't check the move"
 msgstr "Couldn't check the move"
 
@@ -6914,6 +6929,9 @@ msgstr "Couldn't reach workspace"
 
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Couldn't read its notes. Try again in a moment."
+
+msgid "Couldn't read this session. Trying again."
+msgstr "Couldn't read this session. Trying again."
 
 msgid "Couldn't read this terminal's context."
 msgstr "Couldn't read this terminal's context."
@@ -9803,6 +9821,9 @@ msgstr "Filter or name a group"
 msgid "Filter pages"
 msgstr "Filter pages"
 
+msgid "Filter private pages on this Mac"
+msgstr "Filter private pages on this Mac"
+
 msgid "Filter projects"
 msgstr "Filter projects"
 
@@ -9937,6 +9958,9 @@ msgstr "Flag"
 
 msgid "Flame"
 msgstr "Flame"
+
+msgid "Fleet"
+msgstr "Fleet"
 
 msgid "Fleets of agents plan, implement, review, and test each other's work. Humans set direction, arbitrate exceptions, and own taste. The unit of human attention is no longer the pull request. It is the decision."
 msgstr "Fleets of agents plan, implement, review, and test each other's work. Humans set direction, arbitrate exceptions, and own taste. The unit of human attention is no longer the pull request. It is the decision."
@@ -10509,11 +10533,20 @@ msgstr "Go home"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "Go through the first-run steps again. Your projects and settings stay as they are."
 
+msgid "Go to {name}"
+msgstr "Go to {name}"
+
 msgid "Go to Archived"
 msgstr "Go to Archived"
 
 msgid "Go to home"
 msgstr "Go to home"
+
+msgid "Go to its chat"
+msgstr "Go to its chat"
+
+msgid "Go to its workspace"
+msgstr "Go to its workspace"
 
 msgid "Go to next page"
 msgstr "Go to next page"
@@ -11261,6 +11294,9 @@ msgstr "in this period"
 msgid "In under a year, more than 145,000 developers across 180 countries have run {productName} and created over 1.85 million agent workspaces."
 msgstr "In under a year, more than 145,000 developers across 180 countries have run {productName} and created over 1.85 million agent workspaces."
 
+msgid "In use in another window. Click to use it here."
+msgstr "In use in another window. Click to use it here."
+
 msgid "In your next chat"
 msgstr "In your next chat"
 
@@ -11994,6 +12030,9 @@ msgstr "Last agent activity {0}"
 msgid "Last agent message"
 msgstr "Last agent message"
 
+msgid "Last checked {ago}"
+msgstr "Last checked {ago}"
+
 msgid "Last day of each month"
 msgstr "Last day of each month"
 
@@ -12002,6 +12041,9 @@ msgstr "Last day of each month at {time}"
 
 msgid "Last hour"
 msgstr "Last hour"
+
+msgid "Last reply"
+msgstr "Last reply"
 
 msgid "Last run"
 msgstr "Last run"
@@ -13925,6 +13967,9 @@ msgstr "No agents yet"
 msgid "No agents yet."
 msgstr "No agents yet."
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+
 msgid "No API keys yet."
 msgstr "No API keys yet."
 
@@ -14257,6 +14302,10 @@ msgstr "No mobile simulator available here. This needs either an EAS simulator o
 msgid "No name on file"
 msgstr "No name on file"
 
+msgctxt "agent status"
+msgid "No news"
+msgstr "No news"
+
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "No one has added an agent account or made an agent call yet."
 
@@ -14329,9 +14378,6 @@ msgstr "No ports yet. Start a server in a terminal in this workspace, then click
 
 msgid "No posts yet."
 msgstr "No posts yet."
-
-msgid "No PR for this branch"
-msgstr "No PR for this branch"
 
 msgid "No prefix"
 msgstr "No prefix"
@@ -14879,6 +14925,10 @@ msgstr "Official quota · refreshes every 5 min"
 msgid "offline"
 msgstr "offline"
 
+msgid "Offline"
+msgstr "Offline"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "Offline"
 
@@ -16502,6 +16552,9 @@ msgstr "Pick a sound or add your own. Custom audio supports .mp3, .wav, and .ogg
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 
+msgid "Pick an agent to read along or reply."
+msgstr "Pick an agent to read along or reply."
+
 msgid "Pick an environment"
 msgstr "Pick an environment"
 
@@ -16705,9 +16758,6 @@ msgstr "Port number"
 
 msgid "Ports"
 msgstr "Ports"
-
-msgid "Ports in top bar dropdown"
-msgstr "Ports in top bar dropdown"
 
 msgid "Ports on remote hosts"
 msgstr "Ports on remote hosts"
@@ -16942,6 +16992,15 @@ msgstr "Privacy Policy"
 
 msgid "Private"
 msgstr "Private"
+
+msgid "Private page"
+msgstr "Private page"
+
+msgid "Private pages"
+msgstr "Private pages"
+
+msgid "Private pages are off on this Mac"
+msgstr "Private pages are off on this Mac"
 
 msgid "Private. It reads this only in your chat with it."
 msgstr "Private. It reads this only in your chat with it."
@@ -17306,6 +17365,9 @@ msgstr "Queued · {position}"
 msgid "Queued messages"
 msgstr "Queued messages"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "Queued on this Mac, with no version number yet"
+
 msgid "Queued to Merge"
 msgstr "Queued to Merge"
 
@@ -17615,6 +17677,10 @@ msgstr "Reading workspace activity"
 msgid "Reading your local usage…"
 msgstr "Reading your local usage…"
 
+msgid "Ready"
+msgstr "Ready"
+
+msgctxt "agent status"
 msgid "Ready"
 msgstr "Ready"
 
@@ -19430,6 +19496,9 @@ msgstr "Search models"
 msgid "Search pages"
 msgstr "Search pages"
 
+msgid "Search Paradev pages"
+msgstr "Search Paradev pages"
+
 msgid "Search people..."
 msgstr "Search people..."
 
@@ -19990,6 +20059,9 @@ msgstr "Session snapshots & revert"
 msgid "Session status"
 msgstr "Session status"
 
+msgid "Session view"
+msgstr "Session view"
+
 msgid "Sessions"
 msgstr "Sessions"
 
@@ -20253,6 +20325,9 @@ msgstr "Show"
 msgid "Show {0} more"
 msgstr "Show {0} more"
 
+msgid "Show {hidden} more"
+msgstr "Show {hidden} more"
+
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "Show a confirmation dialog when quitting the app"
 
@@ -20300,9 +20375,6 @@ msgstr "Show details"
 
 msgid "Show Details"
 msgstr "Show Details"
-
-msgid "Show detected ports as a dropdown in the top bar instead of a chip under each workspace in the sidebar."
-msgstr "Show detected ports as a dropdown in the top bar instead of a chip under each workspace in the sidebar."
 
 msgid "Show device toolbar"
 msgstr "Show device toolbar"
@@ -20408,6 +20480,9 @@ msgstr "Show status and send notifications for this agent."
 
 msgid "Show text"
 msgstr "Show text"
+
+msgid "Show the active terminal's agent as a chat, or as its terminal"
+msgstr "Show the active terminal's agent as a chat, or as its terminal"
 
 msgid "Show the next tab in the right sidebar without moving focus"
 msgstr "Show the next tab in the right sidebar without moving focus"
@@ -21231,6 +21306,10 @@ msgstr "starting"
 msgid "Starting"
 msgstr "Starting"
 
+msgctxt "agent status"
+msgid "Starting"
+msgstr "Starting"
+
 msgid "Starting {agentLabel}"
 msgstr "Starting {agentLabel}"
 
@@ -21399,6 +21478,9 @@ msgstr "Stopped by the usage limit"
 msgid "Stopped moving {name}"
 msgstr "Stopped moving {name}"
 
+msgid "Stopped on an API error"
+msgstr "Stopped on an API error"
+
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "Stopped page watch"
@@ -21561,6 +21643,9 @@ msgstr "Switch account"
 msgid "Switch account?"
 msgstr "Switch account?"
 
+msgid "Switch Between Terminal and Chat"
+msgstr "Switch Between Terminal and Chat"
+
 msgid "Switch from Orca to {companyName}"
 msgstr "Switch from Orca to {companyName}"
 
@@ -21627,35 +21712,11 @@ msgstr "Switch to Tab 8"
 msgid "Switch to Tab 9"
 msgstr "Switch to Tab 9"
 
-msgid "Switch to Workspace 1"
-msgstr "Switch to Workspace 1"
-
-msgid "Switch to Workspace 2"
-msgstr "Switch to Workspace 2"
-
-msgid "Switch to Workspace 3"
-msgstr "Switch to Workspace 3"
-
-msgid "Switch to Workspace 4"
-msgstr "Switch to Workspace 4"
-
-msgid "Switch to Workspace 5"
-msgstr "Switch to Workspace 5"
-
-msgid "Switch to Workspace 6"
-msgstr "Switch to Workspace 6"
-
-msgid "Switch to Workspace 7"
-msgstr "Switch to Workspace 7"
-
-msgid "Switch to Workspace 8"
-msgstr "Switch to Workspace 8"
-
-msgid "Switch to Workspace 9"
-msgstr "Switch to Workspace 9"
-
 msgid "Switch to…"
 msgstr "Switch to…"
+
+msgid "Switch view ({keys})"
+msgstr "Switch view ({keys})"
 
 msgid "Switch workspace"
 msgstr "Switch workspace"
@@ -22087,6 +22148,15 @@ msgstr "The agent copies the conversation; the branch opens in a new tab"
 
 msgid "The agent crashed"
 msgstr "The agent crashed"
+
+msgid "The agent has stopped."
+msgstr "The agent has stopped."
+
+msgid "The agent is asking something. Answer it first."
+msgstr "The agent is asking something. Answer it first."
+
+msgid "The agent is asking something. Answer it in the terminal."
+msgstr "The agent is asking something. Answer it in the terminal."
 
 msgid "The agent is signed out"
 msgstr "The agent is signed out"
@@ -22554,6 +22624,12 @@ msgstr "The team invitation has either expired or doesn't exist. Request a new l
 msgid "The template for new workspaces could not be made; the current build was kept"
 msgstr "The template for new workspaces could not be made; the current build was kept"
 
+msgid "The terminal didn't take it."
+msgstr "The terminal didn't take it."
+
+msgid "The terminal has words you typed and didn't send."
+msgstr "The terminal has words you typed and didn't send."
+
 msgid "The title shows everywhere this page is listed and in its link preview."
 msgstr "The title shows everywhere this page is listed and in its link preview."
 
@@ -22687,11 +22763,17 @@ msgstr "This agent can't run in a cloud workspace"
 msgid "This agent doesn't let you message its subagents."
 msgstr "This agent doesn't let you message its subagents."
 
+msgid "This agent has finished."
+msgstr "This agent has finished."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "This agent only shows chats saved in Paradev."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "This agent runs in a chat. Read and reply to it there."
 
 msgid "This also:"
 msgstr "This also:"
@@ -22900,6 +22982,9 @@ msgstr "This machine"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "This machine size is not available for your organization. Pick another size"
 
+msgid "This may not be the newest version"
+msgstr "This may not be the newest version"
+
 msgid "This message is too long"
 msgstr "This message is too long"
 
@@ -22947,6 +23032,9 @@ msgstr "This page is in another organization"
 
 msgid "This page isn't here"
 msgstr "This page isn't here"
+
+msgid "This page isn't on this Mac yet"
+msgstr "This page isn't on this Mac yet"
 
 msgid "This page no longer exists"
 msgstr "This page no longer exists"
@@ -23980,6 +24068,9 @@ msgstr "Update Paradev on this computer to rename accounts."
 msgid "Update Paradev on this host to edit its workspace config."
 msgstr "Update Paradev on this host to edit its workspace config."
 
+msgid "Update Paradev on this session's Mac to see its chat."
+msgstr "Update Paradev on this session's Mac to see its chat."
+
 msgid "Update payment method"
 msgstr "Update payment method"
 
@@ -24336,6 +24427,7 @@ msgid "Version"
 msgstr "Version"
 
 #. placeholder {0}: entry.version
+#. placeholder {0}: shown.version
 msgid "Version {0}"
 msgstr "Version {0}"
 
@@ -25434,6 +25526,10 @@ msgstr "You stopped this response"
 msgid "You stopped this response at a tool call"
 msgstr "You stopped this response at a tool call"
 
+#. placeholder {0}: said.asked
+msgid "You: {0}"
+msgstr "You: {0}"
+
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total
 msgid "You'd be <0>#{0}</0> of {1}."
@@ -25557,6 +25653,9 @@ msgstr "Your GitHub link comes from the account you signed in with, so it shows 
 
 msgid "Your last payment failed."
 msgstr "Your last payment failed."
+
+msgid "Your message may be in the terminal's box, not sent."
+msgstr "Your message may be in the terminal's box, not sent."
 
 msgid "Your name"
 msgstr "Your name"

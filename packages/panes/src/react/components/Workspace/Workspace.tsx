@@ -11,6 +11,10 @@ import {
 } from "../../hooks/usePaneAppearance";
 import { PaneAreaFocusedContext } from "../../hooks/usePaneAreaFocused";
 import { PaneAsideRenderContext } from "../../hooks/usePaneAside";
+import {
+	TabBarHeaderSlotContext,
+	useTabBarHeaderSlot,
+} from "../../hooks/usePaneTabBarHeader";
 import type { WorkspaceProps } from "../../types";
 import { EmptyAreaDropZone } from "./components/EmptyAreaDropZone";
 import { KeptTab } from "./components/KeptTab";
@@ -23,6 +27,7 @@ import { type KeptTabEntry, nextKeptTabs } from "./utils/nextKeptTabs";
 import { notifyClosedPanes } from "./utils/notifyClosedPanes";
 
 const NO_KEPT_TABS: readonly KeptTabEntry[] = [];
+const NO_TAB_IDS: readonly string[] = [];
 
 export function Workspace<TData>({
 	appearance = "default",
@@ -54,6 +59,7 @@ export function Workspace<TData>({
 	contextMenuActions,
 	onPaneError,
 	keepAliveTabs = 0,
+	preloadTabIds = NO_TAB_IDS,
 }: WorkspaceProps<TData>) {
 	const tabs = useStore(store, (s) => s.tabs);
 	const activeTabId = useStore(store, (s) => s.activeTabId);
@@ -89,13 +95,17 @@ export function Workspace<TData>({
 		return new Set(
 			tabs
 				.filter((tab) =>
-					Object.values(tab.panes).every(
-						(pane) => registry[pane.kind]?.keepAlive === true,
-					),
+					Object.values(tab.panes).every((pane) => {
+						const keepAlive = registry[pane.kind]?.keepAlive;
+						return typeof keepAlive === "function"
+							? keepAlive(pane)
+							: keepAlive === true;
+					}),
 				)
 				.map((tab) => tab.id),
 		);
 	}, [keepAliveTabs, tabs, registry]);
+	const [headerSlot, setHeaderSlot] = useTabBarHeaderSlot();
 	const [keptTabs, setKeptTabs] = useState(NO_KEPT_TABS);
 	const nextKept = keepableTabIds
 		? nextKeptTabs({
@@ -103,6 +113,7 @@ export function Workspace<TData>({
 				activeTabId,
 				isKeepable: (tabId) => keepableTabIds.has(tabId),
 				maxHidden: keepAliveTabs,
+				preloadTabIds,
 			})
 		: NO_KEPT_TABS;
 	if (nextKept !== keptTabs) setKeptTabs(nextKept);
@@ -166,6 +177,7 @@ export function Workspace<TData>({
 		<TabBar
 			className={tabBarClassName}
 			dragGutter={tabBarDragGutter}
+			headerSlotRef={setHeaderSlot}
 			store={store}
 			tabs={tabs}
 			registry={registry}
@@ -214,58 +226,60 @@ export function Workspace<TData>({
 			<PaneFlushContext.Provider value={flush}>
 				<PaneAreaFocusedContext.Provider value={isFocused}>
 					<PaneAsideRenderContext.Provider value={renderPaneAside}>
-						<div
-							className={cn(
-								"flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden text-foreground",
-								appearance !== "cards" && "bg-background",
-								className,
-							)}
-						>
-							{renderTabBar ? renderTabBar(tabBar) : tabBar}
-							{renderBelowTabBar?.()}
-							{keepAliveTabs > 0 ? (
-								<div className="relative min-h-0 min-w-0 flex-1">
-									{mountedTabs.map((tab) => (
-										<KeptTab
-											key={tab.id}
-											isVisible={tab.id === displayedTab?.id}
-											store={store}
-											tab={tab}
-											registry={registry}
-											paneActions={paneActions}
-											contextMenuActions={contextMenuActions}
-											onPaneError={onPaneError}
-											onSplitResizeDragging={onSplitResizeDragging}
-										/>
-									))}
-									{!displayedTab && (
-										<EmptyAreaDropZone
-											store={store}
-											className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground"
-										>
-											{renderEmptyState?.() ?? <Trans>No tabs open</Trans>}
-										</EmptyAreaDropZone>
-									)}
-								</div>
-							) : displayedTab ? (
-								<Tab
-									store={store}
-									tab={displayedTab}
-									registry={registry}
-									paneActions={paneActions}
-									contextMenuActions={contextMenuActions}
-									onPaneError={onPaneError}
-									onSplitResizeDragging={onSplitResizeDragging}
-								/>
-							) : (
-								<EmptyAreaDropZone
-									store={store}
-									className="flex min-h-0 min-w-0 flex-1 items-center justify-center text-sm text-muted-foreground"
-								>
-									{renderEmptyState?.() ?? <Trans>No tabs open</Trans>}
-								</EmptyAreaDropZone>
-							)}
-						</div>
+						<TabBarHeaderSlotContext.Provider value={headerSlot}>
+							<div
+								className={cn(
+									"flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden text-foreground",
+									appearance !== "cards" && "bg-background",
+									className,
+								)}
+							>
+								{renderTabBar ? renderTabBar(tabBar) : tabBar}
+								{renderBelowTabBar?.()}
+								{keepAliveTabs > 0 ? (
+									<div className="relative min-h-0 min-w-0 flex-1">
+										{mountedTabs.map((tab) => (
+											<KeptTab
+												key={tab.id}
+												isVisible={tab.id === displayedTab?.id}
+												store={store}
+												tab={tab}
+												registry={registry}
+												paneActions={paneActions}
+												contextMenuActions={contextMenuActions}
+												onPaneError={onPaneError}
+												onSplitResizeDragging={onSplitResizeDragging}
+											/>
+										))}
+										{!displayedTab && (
+											<EmptyAreaDropZone
+												store={store}
+												className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground"
+											>
+												{renderEmptyState?.() ?? <Trans>No tabs open</Trans>}
+											</EmptyAreaDropZone>
+										)}
+									</div>
+								) : displayedTab ? (
+									<Tab
+										store={store}
+										tab={displayedTab}
+										registry={registry}
+										paneActions={paneActions}
+										contextMenuActions={contextMenuActions}
+										onPaneError={onPaneError}
+										onSplitResizeDragging={onSplitResizeDragging}
+									/>
+								) : (
+									<EmptyAreaDropZone
+										store={store}
+										className="flex min-h-0 min-w-0 flex-1 items-center justify-center text-sm text-muted-foreground"
+									>
+										{renderEmptyState?.() ?? <Trans>No tabs open</Trans>}
+									</EmptyAreaDropZone>
+								)}
+							</div>
+						</TabBarHeaderSlotContext.Provider>
 					</PaneAsideRenderContext.Provider>
 				</PaneAreaFocusedContext.Provider>
 			</PaneFlushContext.Provider>

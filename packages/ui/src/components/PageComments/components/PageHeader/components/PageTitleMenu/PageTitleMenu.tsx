@@ -113,7 +113,9 @@ export function PageTitleMenu({
 							compact ? "size-3" : "size-3.5",
 						)}
 					/>
-					<span className="min-w-0 truncate">{page.title}</span>
+					<span className="min-w-0 truncate in-data-[tab-bar-header]:sr-only">
+						{page.title}
+					</span>
 					<ChevronDown
 						className={cn(
 							"shrink-0 text-muted-foreground",

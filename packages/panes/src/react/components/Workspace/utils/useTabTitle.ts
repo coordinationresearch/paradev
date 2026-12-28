@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { Pane, Tab } from "../../../../types";
 import type { PaneRegistry, PaneTitleSource } from "../../../types";
+import { narrowTabTitle, sharedLead } from "./narrowTabTitle";
 import { pickTabTitlePane } from "./resolveTabTitle";
 
 const noopUnsubscribe = () => {};
@@ -59,4 +60,47 @@ export function useTabTitle<TData>(
 	if (staticTitle) return staticTitle;
 	const number = tabs.indexOf(tab) + 1;
 	return t({ message: `Tab ${number}` });
+}
+
+/**
+ * `title` as a narrow tab shows it. It hears every other tab's live title, but
+ * changes only when the number of words they share does.
+ */
+export function useNarrowTabTitle<TData>(
+	title: string,
+	tab: Tab<TData>,
+	tabs: Tab<TData>[],
+	registry: PaneRegistry<TData>,
+): string {
+	const others = useMemo(
+		() =>
+			tabs
+				.filter((other) => other.id !== tab.id)
+				.map((other) => {
+					const pane = pickTabTitlePane(other);
+					const source = pane && registry[pane.kind]?.titleSource?.(pane);
+					const set = other.titleOverride || pane?.titleOverride;
+					return {
+						source: set ? undefined : source,
+						fixed: set || (pane && registry[pane.kind]?.getTitle?.(pane)) || "",
+					};
+				}),
+		[tab.id, tabs, registry],
+	);
+	const subscribe = useCallback(
+		(callback: () => void) => {
+			const stops = others.map(({ source }) => source?.subscribe(callback));
+			return () => {
+				for (const stop of stops) stop?.();
+			};
+		},
+		[others],
+	);
+	const lead = useSyncExternalStore(subscribe, () =>
+		sharedLead(
+			title,
+			others.map(({ source, fixed }) => source?.getSnapshot()?.trim() || fixed),
+		),
+	);
+	return narrowTabTitle(title, lead);
 }

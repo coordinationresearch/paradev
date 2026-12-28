@@ -163,12 +163,23 @@ export function DashboardSidebarWorkspaceItem({
 	} = useDashboardSidebarHoverActions();
 	const rowRef = useRef<HTMLDivElement>(null);
 	const hoverEligible = !isPending;
+	const requestArchiveRef = useRef(requestArchive);
+	requestArchiveRef.current = requestArchive;
+	const archiveFromCard = useCallback(
+		() => requestArchiveRef.current("sidebar"),
+		[],
+	);
+	const handleClickRef = useRef(handleClick);
+	handleClickRef.current = handleClick;
+	const openFromCard = useCallback(() => handleClickRef.current(), []);
 	const hoverPayload = useMemo(
 		() => ({
 			workspace,
 			onEditBranchClick: isCloudWorkspace ? undefined : setRenameBranchTarget,
+			onOpen: openFromCard,
+			onArchive: archiveFromCard,
 		}),
-		[workspace, isCloudWorkspace],
+		[workspace, isCloudWorkspace, openFromCard, archiveFromCard],
 	);
 
 	const handleMouseEnter = useCallback(

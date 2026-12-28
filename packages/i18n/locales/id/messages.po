@@ -1175,6 +1175,9 @@ msgstr "{hidden, plural, one {Tampilkan # balasan} other {Tampilkan # balasan}}"
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, other {Lihat # balasan lagi}}"
 
+msgid "{hidden} more not shown"
+msgstr "{hidden} lagi tidak ditampilkan"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Tampilkan # file lagi} other {Tampilkan # file lagi}}"
 
@@ -1187,17 +1190,17 @@ msgstr "{hiddenLabel} lainnya. Ketik untuk mempersempit daftar."
 msgid "{hostName} is offline"
 msgstr "{hostName} sedang offline"
 
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} sedang offline. Agen ini muncul saat host kembali online."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName} perlu diperbarui sebelum agennya muncul di sini."
+
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText} untuk menyembunyikan"
 
 msgid "{hours} hours per seat each month"
 msgstr "{hours} jam per kursi setiap bulan"
-
-msgid "{hours}h"
-msgstr "{hours}j"
-
-msgid "{hours}h {minutes}m"
-msgstr "{hours}j {minutes}m"
 
 msgid "{imported, plural, one {Imported # worktree as a workspace} other {Imported # worktrees as workspaces}}"
 msgstr "{imported, plural, one {Mengimpor # worktree sebagai workspace} other {Mengimpor # worktree sebagai workspace}}"
@@ -2033,6 +2036,9 @@ msgstr "Mayoritas perubahan produksi di-merge tanpa ada manusia yang membaca dif
 
 msgid "A manifest and a few skill files. Paradev puts it where every agent looks."
 msgstr "Sebuah manifest dan beberapa file skill. Paradev menaruhnya di tempat setiap agen mencarinya."
+
+msgid "A menu is open in the terminal. Close it first."
+msgstr "Sebuah menu terbuka di terminal. Tutup dahulu."
 
 msgid "A new version of Paradev is out. Reload to continue."
 msgstr "Versi baru Paradev sudah tersedia. Muat ulang untuk melanjutkan."
@@ -3876,6 +3882,9 @@ msgstr "Kembali ke papan peringkat"
 msgid "Back to triggers"
 msgstr "Kembali ke pemicu"
 
+msgid "Back to version {version}"
+msgstr "Kembali ke versi {version}"
+
 msgid "Backed by"
 msgstr "Didukung oleh"
 
@@ -5655,6 +5664,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "Tata letak form yang bisa dikomposisi — berpasangan dengan @superset/ui/form untuk react-hook-form"
 
+msgid "Computer"
+msgstr "Komputer"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Riwayat chat Conductor. Ekspor di Conductor melalui Settings → Account"
 
@@ -6683,6 +6695,9 @@ msgstr "Tidak bisa diperiksa"
 msgid "Couldn't check connected accounts."
 msgstr "Tidak dapat memeriksa akun yang terhubung."
 
+msgid "Couldn't check for a newer version"
+msgstr "Tidak dapat memeriksa versi yang lebih baru"
+
 msgid "Couldn't check the move"
 msgstr "Tidak dapat memeriksa pemindahan"
 
@@ -6914,6 +6929,9 @@ msgstr "Tidak bisa menjangkau workspace"
 
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Tidak dapat membaca catatannya. Coba lagi sebentar lagi."
+
+msgid "Couldn't read this session. Trying again."
+msgstr "Sesi ini tidak dapat dibaca. Mencoba lagi."
 
 msgid "Couldn't read this terminal's context."
 msgstr "Konteks terminal ini tidak bisa dibaca."
@@ -9803,6 +9821,9 @@ msgstr "Filter atau beri nama grup"
 msgid "Filter pages"
 msgstr "Filter halaman"
 
+msgid "Filter private pages on this Mac"
+msgstr "Filter halaman privat di Mac ini"
+
 msgid "Filter projects"
 msgstr "Filter proyek"
 
@@ -9937,6 +9958,9 @@ msgstr "Flag"
 
 msgid "Flame"
 msgstr "Api"
+
+msgid "Fleet"
+msgstr "Fleet"
 
 msgid "Fleets of agents plan, implement, review, and test each other's work. Humans set direction, arbitrate exceptions, and own taste. The unit of human attention is no longer the pull request. It is the decision."
 msgstr "Armada agen merencanakan, mengimplementasi, mereview, dan menguji pekerjaan satu sama lain. Manusia menetapkan arah, menengahi pengecualian, dan memegang selera. Satuan perhatian manusia bukan lagi pull request, melainkan keputusan."
@@ -10509,11 +10533,20 @@ msgstr "Ke beranda"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "Ulangi langkah-langkah penggunaan pertama. Proyek dan pengaturan Anda tetap seperti semula."
 
+msgid "Go to {name}"
+msgstr "Buka {name}"
+
 msgid "Go to Archived"
 msgstr "Buka Diarsipkan"
 
 msgid "Go to home"
 msgstr "Ke beranda"
+
+msgid "Go to its chat"
+msgstr "Buka chatnya"
+
+msgid "Go to its workspace"
+msgstr "Buka workspace-nya"
 
 msgid "Go to next page"
 msgstr "Ke halaman berikutnya"
@@ -11261,6 +11294,9 @@ msgstr "pada periode ini"
 msgid "In under a year, more than 145,000 developers across 180 countries have run {productName} and created over 1.85 million agent workspaces."
 msgstr "Dalam waktu kurang dari setahun, lebih dari 145.000 developer di 180 negara telah menjalankan {productName} dan membuat lebih dari 1,85 juta workspace agen."
 
+msgid "In use in another window. Click to use it here."
+msgstr "Sedang digunakan di jendela lain. Klik untuk menggunakannya di sini."
+
 msgid "In your next chat"
 msgstr "Di chat berikutnya"
 
@@ -11994,6 +12030,9 @@ msgstr "Aktivitas agen terakhir {0}"
 msgid "Last agent message"
 msgstr "Pesan agen terakhir"
 
+msgid "Last checked {ago}"
+msgstr "Terakhir diperiksa {ago}"
+
 msgid "Last day of each month"
 msgstr "Hari terakhir tiap bulan"
 
@@ -12002,6 +12041,9 @@ msgstr "Hari terakhir tiap bulan pukul {time}"
 
 msgid "Last hour"
 msgstr "1 jam terakhir"
+
+msgid "Last reply"
+msgstr "Balasan terakhir"
 
 msgid "Last run"
 msgstr "Run terakhir"
@@ -13925,6 +13967,9 @@ msgstr "Belum ada agen"
 msgid "No agents yet."
 msgstr "Belum ada agen."
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "Belum ada agen. Agen yang dimulai di sini, dan yang mereka mulai di Mac lain, muncul di daftar ini."
+
 msgid "No API keys yet."
 msgstr "Belum ada kunci API."
 
@@ -14257,6 +14302,10 @@ msgstr "Tidak ada simulator seluler yang tersedia di sini. Diperlukan simulator 
 msgid "No name on file"
 msgstr "Tidak ada nama tersimpan"
 
+msgctxt "agent status"
+msgid "No news"
+msgstr "Tidak ada kabar"
+
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "Belum ada yang menambahkan akun agen atau melakukan panggilan agen."
 
@@ -14329,9 +14378,6 @@ msgstr "Belum ada port. Jalankan server di terminal dalam workspace ini, lalu kl
 
 msgid "No posts yet."
 msgstr "Belum ada tulisan."
-
-msgid "No PR for this branch"
-msgstr "Tidak ada PR untuk branch ini"
 
 msgid "No prefix"
 msgstr "Tanpa prefix"
@@ -14879,6 +14925,10 @@ msgstr "Kuota resmi · disegarkan tiap 5 menit"
 msgid "offline"
 msgstr "offline"
 
+msgid "Offline"
+msgstr "Offline"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "Offline"
 
@@ -16502,6 +16552,9 @@ msgstr "Pilih suara atau tambahkan milik Anda sendiri. Audio kustom mendukung .m
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "Pilih tema atau ikuti tampilan sistem Anda. Jelajahi <0>marketplace<1/></0> atau <2>dokumentasi<3/></2>."
 
+msgid "Pick an agent to read along or reply."
+msgstr "Pilih agen untuk mengikuti atau membalasnya."
+
 msgid "Pick an environment"
 msgstr "Pilih lingkungan"
 
@@ -16705,9 +16758,6 @@ msgstr "Nomor port"
 
 msgid "Ports"
 msgstr "Port"
-
-msgid "Ports in top bar dropdown"
-msgstr "Port di dropdown bilah atas"
 
 msgid "Ports on remote hosts"
 msgstr "Port di host jarak jauh"
@@ -16942,6 +16992,15 @@ msgstr "Kebijakan Privasi"
 
 msgid "Private"
 msgstr "Privat"
+
+msgid "Private page"
+msgstr "Halaman privat"
+
+msgid "Private pages"
+msgstr "Halaman privat"
+
+msgid "Private pages are off on this Mac"
+msgstr "Halaman privat dinonaktifkan di Mac ini"
 
 msgid "Private. It reads this only in your chat with it."
 msgstr "Pribadi. Ia hanya membacanya di chat Anda dengannya."
@@ -17306,6 +17365,9 @@ msgstr "Antre · {position}"
 msgid "Queued messages"
 msgstr "Pesan dalam antrean"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "Antre di Mac ini, belum ada nomor versi"
+
 msgid "Queued to Merge"
 msgstr "Diantrekan untuk Merge"
 
@@ -17615,6 +17677,10 @@ msgstr "Sedang membaca aktivitas workspace"
 msgid "Reading your local usage…"
 msgstr "Membaca penggunaan lokal Anda…"
 
+msgid "Ready"
+msgstr "Siap"
+
+msgctxt "agent status"
 msgid "Ready"
 msgstr "Siap"
 
@@ -19430,6 +19496,9 @@ msgstr "Cari model"
 msgid "Search pages"
 msgstr "Cari halaman"
 
+msgid "Search Paradev pages"
+msgstr "Cari halaman Paradev"
+
 msgid "Search people..."
 msgstr "Cari orang..."
 
@@ -19990,6 +20059,9 @@ msgstr "Snapshot sesi & pengembalian"
 msgid "Session status"
 msgstr "Status sesi"
 
+msgid "Session view"
+msgstr "Tampilan sesi"
+
 msgid "Sessions"
 msgstr "Sesi"
 
@@ -20253,6 +20325,9 @@ msgstr "Tampilkan"
 msgid "Show {0} more"
 msgstr "Tampilkan {0} lagi"
 
+msgid "Show {hidden} more"
+msgstr "Tampilkan {hidden} lagi"
+
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "Tampilkan dialog konfirmasi saat keluar dari aplikasi"
 
@@ -20300,9 +20375,6 @@ msgstr "Tampilkan detail"
 
 msgid "Show Details"
 msgstr "Tampilkan Detail"
-
-msgid "Show detected ports as a dropdown in the top bar instead of a chip under each workspace in the sidebar."
-msgstr "Tampilkan port yang terdeteksi sebagai dropdown di bilah atas, bukan sebagai chip di bawah tiap workspace di sidebar."
 
 msgid "Show device toolbar"
 msgstr "Tampilkan toolbar perangkat"
@@ -20408,6 +20480,9 @@ msgstr "Tampilkan status dan kirim notifikasi untuk agen ini."
 
 msgid "Show text"
 msgstr "Tampilkan teks"
+
+msgid "Show the active terminal's agent as a chat, or as its terminal"
+msgstr "Tampilkan agen di terminal aktif sebagai chat atau sebagai terminal"
 
 msgid "Show the next tab in the right sidebar without moving focus"
 msgstr "Tampilkan tab berikutnya di sidebar kanan tanpa memindahkan fokus"
@@ -21231,6 +21306,10 @@ msgstr "memulai"
 msgid "Starting"
 msgstr "Memulai"
 
+msgctxt "agent status"
+msgid "Starting"
+msgstr "Memulai"
+
 msgid "Starting {agentLabel}"
 msgstr "Memulai {agentLabel}"
 
@@ -21399,6 +21478,9 @@ msgstr "Dihentikan oleh batas penggunaan"
 msgid "Stopped moving {name}"
 msgstr "Pemindahan {name} dihentikan"
 
+msgid "Stopped on an API error"
+msgstr "Dihentikan oleh kesalahan API"
+
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "Pemantauan halaman dihentikan"
@@ -21561,6 +21643,9 @@ msgstr "Ganti akun"
 msgid "Switch account?"
 msgstr "Ganti akun?"
 
+msgid "Switch Between Terminal and Chat"
+msgstr "Beralih Antara Terminal dan Chat"
+
 msgid "Switch from Orca to {companyName}"
 msgstr "Beralih dari Orca ke {companyName}"
 
@@ -21627,35 +21712,11 @@ msgstr "Beralih ke Tab 8"
 msgid "Switch to Tab 9"
 msgstr "Beralih ke Tab 9"
 
-msgid "Switch to Workspace 1"
-msgstr "Beralih ke Workspace 1"
-
-msgid "Switch to Workspace 2"
-msgstr "Beralih ke Workspace 2"
-
-msgid "Switch to Workspace 3"
-msgstr "Beralih ke Workspace 3"
-
-msgid "Switch to Workspace 4"
-msgstr "Beralih ke Workspace 4"
-
-msgid "Switch to Workspace 5"
-msgstr "Beralih ke Workspace 5"
-
-msgid "Switch to Workspace 6"
-msgstr "Beralih ke Workspace 6"
-
-msgid "Switch to Workspace 7"
-msgstr "Beralih ke Workspace 7"
-
-msgid "Switch to Workspace 8"
-msgstr "Beralih ke Workspace 8"
-
-msgid "Switch to Workspace 9"
-msgstr "Beralih ke Workspace 9"
-
 msgid "Switch to…"
 msgstr "Beralih ke…"
+
+msgid "Switch view ({keys})"
+msgstr "Ganti tampilan ({keys})"
 
 msgid "Switch workspace"
 msgstr "Ganti workspace"
@@ -22087,6 +22148,15 @@ msgstr "Agen menyalin percakapan; cabang terbuka di tab baru"
 
 msgid "The agent crashed"
 msgstr "Agen mengalami crash"
+
+msgid "The agent has stopped."
+msgstr "Agen telah berhenti."
+
+msgid "The agent is asking something. Answer it first."
+msgstr "Agen menanyakan sesuatu. Jawab dahulu."
+
+msgid "The agent is asking something. Answer it in the terminal."
+msgstr "Agen menanyakan sesuatu. Jawab di terminal."
 
 msgid "The agent is signed out"
 msgstr "Agen sudah keluar"
@@ -22554,6 +22624,12 @@ msgstr "Undangan tim ini sudah kedaluwarsa atau tidak ada. Minta tautan baru dar
 msgid "The template for new workspaces could not be made; the current build was kept"
 msgstr "Templat untuk ruang kerja baru tidak dapat dibuat; build saat ini dipertahankan"
 
+msgid "The terminal didn't take it."
+msgstr "Terminal tidak menerima pesannya."
+
+msgid "The terminal has words you typed and didn't send."
+msgstr "Terminal berisi teks yang Anda ketik dan belum dikirim."
+
 msgid "The title shows everywhere this page is listed and in its link preview."
 msgstr "Judul muncul di semua tempat halaman ini terdaftar dan di pratinjau tautannya."
 
@@ -22687,11 +22763,17 @@ msgstr "Agen ini tidak bisa berjalan di workspace cloud"
 msgid "This agent doesn't let you message its subagents."
 msgstr "Agen ini tidak mengizinkan Anda mengirim pesan ke subagennya."
 
+msgid "This agent has finished."
+msgstr "Agen ini sudah selesai."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "Agen ini sudah tidak ada di perangkat yang dipilih (agennya mungkin telah direset). Run akan gagal sampai Anda memilih yang baru."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "Agen ini hanya menampilkan obrolan yang disimpan di Paradev."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "Agen ini berjalan di chat. Baca dan balas di sana."
 
 msgid "This also:"
 msgstr "Ini juga akan:"
@@ -22900,6 +22982,9 @@ msgstr "Mesin ini"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "Ukuran mesin ini tidak tersedia untuk organisasi Anda. Pilih ukuran lain"
 
+msgid "This may not be the newest version"
+msgstr "Ini mungkin bukan versi terbaru"
+
 msgid "This message is too long"
 msgstr "Pesan ini terlalu panjang"
 
@@ -22947,6 +23032,9 @@ msgstr "Halaman ini ada di organisasi lain"
 
 msgid "This page isn't here"
 msgstr "Halaman ini tidak ada di sini"
+
+msgid "This page isn't on this Mac yet"
+msgstr "Halaman ini belum ada di Mac ini"
 
 msgid "This page no longer exists"
 msgstr "Halaman ini sudah tidak ada"
@@ -23980,6 +24068,9 @@ msgstr "Perbarui Paradev di komputer ini untuk mengganti nama akun."
 msgid "Update Paradev on this host to edit its workspace config."
 msgstr "Perbarui Paradev di host ini untuk mengedit konfigurasi workspace-nya."
 
+msgid "Update Paradev on this session's Mac to see its chat."
+msgstr "Perbarui Paradev di Mac sesi ini untuk melihat chatnya."
+
 msgid "Update payment method"
 msgstr "Perbarui metode pembayaran"
 
@@ -24336,6 +24427,7 @@ msgid "Version"
 msgstr "Versi"
 
 #. placeholder {0}: entry.version
+#. placeholder {0}: shown.version
 msgid "Version {0}"
 msgstr "Versi {0}"
 
@@ -25434,6 +25526,10 @@ msgstr "Anda menghentikan respons ini"
 msgid "You stopped this response at a tool call"
 msgstr "Anda menghentikan respons ini pada panggilan alat"
 
+#. placeholder {0}: said.asked
+msgid "You: {0}"
+msgstr "Anda: {0}"
+
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total
 msgid "You'd be <0>#{0}</0> of {1}."
@@ -25557,6 +25653,9 @@ msgstr "Tautan GitHub Anda berasal dari akun yang Anda gunakan untuk masuk, jadi
 
 msgid "Your last payment failed."
 msgstr "Pembayaran terakhir Anda gagal."
+
+msgid "Your message may be in the terminal's box, not sent."
+msgstr "Pesan Anda mungkin ada di kotak terminal dan belum terkirim."
 
 msgid "Your name"
 msgstr "Nama Anda"

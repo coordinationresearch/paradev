@@ -3,6 +3,11 @@
 // every line must stay off the host-service event loop.
 
 import {
+	readSessionChat,
+	type SessionChat,
+	type SessionChatRequest,
+} from "../../fleet-terminal-chat/readSessionChat.ts";
+import {
 	type BundleManifest,
 	teleportProviderFor,
 	teleportProviderForAgent,
@@ -10,6 +15,7 @@ import {
 import {
 	type HarnessTranscript,
 	locateHarnessSessionFile,
+	readHarnessHandoff,
 	readHarnessTranscript,
 } from "../../terminal-agents/harness-sessions/transcript.ts";
 import type {
@@ -26,12 +32,29 @@ export const harnessTranscriptTask = defineWorkerTask<
 	handler: async ({ ref, maxChars }) => readHarnessTranscript(ref, maxChars),
 });
 
+export const harnessHandoffTask = defineWorkerTask<
+	{ ref: HarnessSessionRef; maxChars: number },
+	HarnessTranscript | null
+>({
+	type: "harness/readHandoff",
+	handler: async ({ ref, maxChars }) => readHarnessHandoff(ref, maxChars),
+});
+
 export const harnessSessionFileTask = defineWorkerTask<
 	{ ref: HarnessSessionRef },
 	string | null
 >({
 	type: "harness/locateSessionFile",
 	handler: async ({ ref }) => locateHarnessSessionFile(ref),
+});
+
+/** Fleet: a page of the chat view drawn over a terminal's agent. */
+export const harnessChatTask = defineWorkerTask<
+	{ ref: HarnessSessionRef; request: SessionChatRequest },
+	SessionChat | null
+>({
+	type: "harness/readChat",
+	handler: async ({ ref, request }) => readSessionChat(ref, request),
 });
 
 /** Puts a moved session's files where its agent looks, paths rewritten. */
@@ -63,7 +86,9 @@ export const harnessPlaceSessionTask = defineWorkerTask<
 });
 
 export const harnessTasks = [
+	harnessHandoffTask,
 	harnessTranscriptTask,
 	harnessSessionFileTask,
 	harnessPlaceSessionTask,
+	harnessChatTask,
 ];

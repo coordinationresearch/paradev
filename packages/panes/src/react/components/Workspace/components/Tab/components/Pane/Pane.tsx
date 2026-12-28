@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@superset/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDrop } from "react-dnd";
+import { createPortal } from "react-dom";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
 import type { WorkspaceStore } from "../../../../../../../core/store";
@@ -20,6 +21,10 @@ import {
 } from "../../../../../../hooks/usePaneAppearance";
 import { usePaneAside } from "../../../../../../hooks/usePaneAside";
 import { PaneFocusContext } from "../../../../../../hooks/usePaneFocus";
+import {
+	showsHeaderInTabBar,
+	usePaneTabBarHeader,
+} from "../../../../../../hooks/usePaneTabBarHeader";
 import type {
 	ContextMenuActionConfig,
 	PaneActionConfig,
@@ -105,6 +110,10 @@ export function Pane<TData>({
 			? "min-h-[160px] min-w-0"
 			: PANE_MIN_SIZE_CLASS_NAME;
 	const definition = registry[pane.kind];
+	const tabBarHeader = usePaneTabBarHeader();
+	const isHeaderInTabBar =
+		tabBarHeader.hasRoom &&
+		showsHeaderInTabBar(definition, parentDirection, isCards);
 
 	const tabs = store.getState().tabs;
 	const tabPosition = tabs.findIndex((t) => t.id === tab.id);
@@ -163,7 +172,14 @@ export function Pane<TData>({
 		);
 
 		ctx.headerActions = (
-			<PaneHeaderActions actions={finalActions} context={ctx} />
+			<PaneHeaderActions
+				actions={
+					isHeaderInTabBar
+						? finalActions.filter((action) => action.key !== "close")
+						: finalActions
+				}
+				context={ctx}
+			/>
 		);
 
 		return ctx;
@@ -176,6 +192,7 @@ export function Pane<TData>({
 		paneActions,
 		parentDirection,
 		tabPosition,
+		isHeaderInTabBar,
 	]);
 
 	const resolvedContextMenuActions = useMemo(() => {
@@ -339,7 +356,17 @@ export function Pane<TData>({
 					}
 					onPointerDownCapture={context.actions.focus}
 				>
-					{!definition?.hideHeader?.(context) && (
+					{isHeaderInTabBar &&
+						tabBarHeader.element &&
+						createPortal(
+							<>
+								{titleContent}
+								{headerExtras}
+								{context.headerActions}
+							</>,
+							tabBarHeader.element,
+						)}
+					{!isHeaderInTabBar && !definition?.hideHeader?.(context) && (
 						<PaneHeader
 							title={title}
 							icon={icon}

@@ -90,6 +90,13 @@ export interface PaneDefinition<TData> {
 	renderTitle?(context: RendererContext<TData>): ReactNode;
 	/** Skip the pane's header row; its actions stay in the context menu. */
 	hideHeader?(context: RendererContext<TData>): boolean;
+	/**
+	 * With `cards`, a pane alone in its tab draws its header at the end of the
+	 * tab bar, when it fits there, instead of in a row of its own. It has no
+	 * close button there, since its tab has one. The slot has
+	 * `data-tab-bar-header`, for a title to hide what the tab already says.
+	 */
+	headerInTabBar?: boolean;
 	renderHeaderExtras?(context: RendererContext<TData>): ReactNode;
 	renderToolbar?(context: RendererContext<TData>): ReactNode;
 	onHeaderClick?(context: RendererContext<TData>): void;
@@ -100,9 +107,10 @@ export interface PaneDefinition<TData> {
 	 * Keep this pane mounted, hidden, after its tab is left, so returning to it
 	 * does not rebuild it (`WorkspaceProps.keepAliveTabs`). A tab is kept only
 	 * when every pane in it opts in. Opt in only when the pane is idle while
-	 * hidden: pause its polling with `useIsTabVisible()`.
+	 * hidden: pause its polling with `useIsTabVisible()`. A function decides by
+	 * what the pane holds.
 	 */
-	keepAlive?: boolean;
+	keepAlive?: boolean | ((pane: Pane<TData>) => boolean);
 	/**
 	 * The pane keeps its body full width under the aside and makes room itself
 	 * with `var(--pane-aside-inset)`, so its scrollbars stay at the pane edge.
@@ -205,4 +213,9 @@ export interface WorkspaceProps<TData> {
 	 * one. The least recently shown is unmounted past this. Defaults to 0.
 	 */
 	keepAliveTabs?: number;
+	/**
+	 * Tabs to mount hidden before they're first shown, so the first click finds
+	 * them loaded. They only take the `keepAliveTabs` slots shown tabs leave.
+	 */
+	preloadTabIds?: readonly string[];
 }

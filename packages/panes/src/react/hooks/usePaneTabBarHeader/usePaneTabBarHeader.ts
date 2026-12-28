@@ -1,0 +1,74 @@
+import { createContext, useContext, useLayoutEffect, useState } from "react";
+import { useIsTabVisible } from "../useIsTabVisible";
+
+/** What a page's header (208px), the "+" and a tab wide enough to read take. */
+const HEADER_ROOM = 360;
+
+interface TabBarHeaderSlot {
+	/** The tab bar's place for the open pane's header; null until the bar mounts. */
+	element: HTMLElement | null;
+	/** Whether the header fits there with the tabs still readable. */
+	hasRoom: boolean;
+}
+
+export const TabBarHeaderSlotContext = createContext<TabBarHeaderSlot>({
+	element: null,
+	hasRoom: false,
+});
+
+/** Whether a header fits in a bar `barWidth` wide, next to what its ends (`data-tab-bar-end`) take. */
+export function hasHeaderRoom(barWidth: number, endWidths: number[]): boolean {
+	const taken = endWidths.reduce((sum, width) => sum + width, 0);
+	return barWidth - taken >= HEADER_ROOM;
+}
+
+/** The slot in this area's tab bar, and the ref that finds it. */
+export function useTabBarHeaderSlot(): [
+	TabBarHeaderSlot,
+	(element: HTMLElement | null) => void,
+] {
+	const [element, setElement] = useState<HTMLElement | null>(null);
+	const [hasRoom, setHasRoom] = useState(false);
+	useLayoutEffect(() => {
+		const bar = element?.parentElement;
+		if (!bar) return;
+		const ends = [
+			...bar.querySelectorAll<HTMLElement>(":scope > [data-tab-bar-end]"),
+		];
+		const measure = () =>
+			setHasRoom(
+				hasHeaderRoom(
+					bar.clientWidth,
+					ends.map((end) => end.offsetWidth),
+				),
+			);
+		measure();
+		const sizes = new ResizeObserver(measure);
+		for (const observed of [bar, ...ends]) sizes.observe(observed);
+		return () => sizes.disconnect();
+	}, [element]);
+	// Without a bar there is no room, whatever the last one had.
+	return [{ element, hasRoom: element !== null && hasRoom }, setElement];
+}
+
+/**
+ * Where a pane that shows its header in the tab bar draws it. `element` is null
+ * while its tab is kept mounted but hidden, so only the open tab's header is
+ * there.
+ */
+export function usePaneTabBarHeader(): TabBarHeaderSlot {
+	const slot = useContext(TabBarHeaderSlotContext);
+	const isVisible = useIsTabVisible();
+	return isVisible ? slot : { ...slot, element: null };
+}
+
+/** A pane that fills its tab can do without a header row of its own; a split pane needs one to be told apart and dragged. */
+export function showsHeaderInTabBar(
+	definition: { headerInTabBar?: boolean } | undefined,
+	parentDirection: "horizontal" | "vertical" | null,
+	isCards: boolean,
+): boolean {
+	return (
+		isCards && parentDirection === null && definition?.headerInTabBar === true
+	);
+}

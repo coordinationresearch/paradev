@@ -1,12 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
+	createPromptInputAttachmentsStore,
+	createPromptInputTextStore,
 	PromptInput,
 	PromptInputAttachment,
 	PromptInputAttachments,
+	type PromptInputAttachmentsStore,
 	PromptInputFooter,
 	type PromptInputMessage,
 	PromptInputProvider,
 	PromptInputSubmit,
+	type PromptInputTextStore,
 	usePromptInputController,
 } from "@superset/ui/ai-elements/prompt-input";
 import { toast } from "@superset/ui/sonner";
@@ -14,7 +18,7 @@ import { cn } from "@superset/ui/utils";
 import { workspaceTrpc } from "@superset/workspace-client";
 import type { FileUIPart } from "ai";
 import { ArrowUpIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSendToTerminalAgent } from "renderer/hooks/host-service/useSendToTerminalAgent";
 import { usePluginMentionOptions } from "renderer/hooks/usePluginMentionOptions";
 import { useHotkeyDisplay } from "renderer/hotkeys";
@@ -47,15 +51,43 @@ interface TerminalRichInputProps {
 	terminalInstanceId: string;
 	isOpen: boolean;
 	onClose: () => void;
+	/** Fleet: the chat view's own box. It sends its own way, and takes the keyboard only in the active pane. */
+	chat?: {
+		agentId: "claude" | "codex";
+		isActive: boolean;
+		send: (text: string) => Promise<void>;
+	};
 }
 
 /**
  * Unsent drafts keyed by terminalId, module-scoped so a draft survives the
  * pane being re-pointed at another terminal (session dropdown, tab switch
- * reusing the mounted pane) and comes back when the user returns. Entries are
- * small strings; no eviction needed for a session's lifetime.
+ * reusing the mounted pane) and comes back when the user returns. Fleet: the
+ * chat view's box has the same draft, and a send that fails after the view
+ * changed puts its words back in the box that is there now.
  */
-const draftsByTerminalId = new Map<string, string>();
+const draftsByTerminalId = new Map<
+	string,
+	{
+		textStore: PromptInputTextStore;
+		attachmentsStore: PromptInputAttachmentsStore;
+	}
+>();
+
+/** Fleet: puts words in front of what the box holds. */
+export function addToDraft(terminalId: string, words: string) {
+	const { textStore } = draftOf(terminalId);
+	textStore.set([words, textStore.get()].filter(Boolean).join("\n"));
+}
+
+function draftOf(terminalId: string) {
+	const draft = draftsByTerminalId.get(terminalId) ?? {
+		textStore: createPromptInputTextStore(),
+		attachmentsStore: createPromptInputAttachmentsStore(),
+	};
+	draftsByTerminalId.set(terminalId, draft);
+	return draft;
+}
 
 /**
  * Warp-style rich input overlay for a terminal pane. Reuses the chat
@@ -78,10 +110,7 @@ export function TerminalRichInput(props: TerminalRichInputProps) {
 	// the pane switches terminals. The provider stays mounted while the
 	// overlay toggles so a draft also survives close/reopen.
 	return (
-		<PromptInputProvider
-			key={props.terminalId}
-			initialInput={draftsByTerminalId.get(props.terminalId) ?? ""}
-		>
+		<PromptInputProvider key={props.terminalId} {...draftOf(props.terminalId)}>
 			<TerminalRichInputInner {...props} />
 		</PromptInputProvider>
 	);
@@ -93,6 +122,7 @@ function TerminalRichInputInner({
 	terminalInstanceId,
 	isOpen,
 	onClose,
+	chat,
 }: TerminalRichInputProps) {
 	const { t } = useLingui();
 	const controller = usePromptInputController();
@@ -107,6 +137,16 @@ function TerminalRichInputInner({
 		{ refetchOnWindowFocus: false },
 	);
 	const cwd = workspaceStatus?.worktreePath ?? "";
+
+	const { data: agentCommands } =
+		workspaceTrpc.agentTooling.listSlashCommands.useQuery(
+			{ workspaceId, agent: chat?.agentId ?? "" },
+			{ enabled: Boolean(chat), staleTime: 60_000, retry: false },
+		);
+	const slashCommands = useMemo(
+		() => (agentCommands ?? []).filter(({ trigger }) => trigger === "/"),
+		[agentCommands],
+	);
 
 	const trpcUtils = workspaceTrpc.useUtils();
 	const searchFiles = useCallback(
@@ -156,14 +196,16 @@ function TerminalRichInputInner({
 
 			const text = prepareTerminalSubmission(message.text, attachmentPaths);
 			if (text === null) return;
-			await sendToTerminalAgent({
-				workspaceId,
-				terminalId,
-				text,
-				submit: true,
-			});
+			if (chat) await chat.send(text);
+			else {
+				await sendToTerminalAgent({
+					workspaceId,
+					terminalId,
+					text,
+					submit: true,
+				});
+			}
 			terminalRuntimeRegistry.scrollToBottom(terminalId, terminalInstanceId);
-			controller.textInput.clear();
 			track("terminal_rich_input_submitted", {
 				workspace_id: workspaceId,
 				message_length: text.length,
@@ -174,28 +216,21 @@ function TerminalRichInputInner({
 		[
 			terminalId,
 			terminalInstanceId,
-			controller,
 			workspaceId,
 			sendAttachments,
 			sendToTerminalAgent,
+			chat,
 		],
 	);
-
-	// Persist the draft as it changes. terminalId is stable for this provider
-	// instance (the provider is keyed by it), so this never writes one
-	// terminal's draft under another's key.
-	const draftValue = controller.textInput.value;
-	useEffect(() => {
-		draftsByTerminalId.set(terminalId, draftValue);
-	}, [terminalId, draftValue]);
 
 	// Autofocus on open. A single focus() call can land before the Tiptap
 	// editor exists (it is created asynchronously — immediatelyRender: false),
 	// so retry across frames until focus is actually inside the overlay.
 	const rootRef = useRef<HTMLDivElement | null>(null);
 	const focusInput = controller.textInput.focus;
+	const takesFocus = isOpen && (chat?.isActive ?? true);
 	useEffect(() => {
-		if (!isOpen) return;
+		if (!takesFocus) return;
 		let cancelled = false;
 		const attempt = (triesLeft: number) => {
 			if (cancelled || triesLeft <= 0) return;
@@ -211,7 +246,7 @@ function TerminalRichInputInner({
 		return () => {
 			cancelled = true;
 		};
-	}, [isOpen, focusInput]);
+	}, [takesFocus, focusInput]);
 
 	return (
 		// Docked below the terminal rather than floating over it: opening adds
@@ -238,7 +273,7 @@ function TerminalRichInputInner({
 				{/* Pane root pads p-2 (8px); pt-2 sets the gap to the terminal and
 				    the mx-auto max-w keeps the card centered like the chat composer. */}
 				<div className="relative mx-auto w-full max-w-[680px] pt-2">
-					{hotkeyText !== "Unassigned" && (
+					{hotkeyText !== "Unassigned" && !chat && (
 						<span className="pointer-events-none absolute top-5 right-3 z-10 text-xs text-muted-foreground/50">
 							<Trans>{hotkeyText} to hide</Trans>
 						</span>
@@ -264,7 +299,7 @@ function TerminalRichInputInner({
 							cwd={cwd}
 							searchFiles={searchFiles}
 							pluginMentions={pluginMentions}
-							slashCommands={[]}
+							slashCommands={slashCommands}
 							placeholder={t({
 								message: "Ask to make changes",
 							})}

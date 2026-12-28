@@ -21,6 +21,7 @@ import {
 	HiOutlineLockClosed,
 	HiOutlinePaintBrush,
 	HiOutlinePuzzlePiece,
+	HiOutlineServerStack,
 	HiOutlineShieldCheck,
 	HiOutlineSquares2X2,
 	HiOutlineUser,
@@ -40,6 +41,7 @@ export type SettingsRoute =
 	| "/settings/usage"
 	| "/settings/keyboard"
 	| "/settings/behavior"
+	| "/settings/fleet"
 	| "/settings/browser"
 	| "/settings/git"
 	| "/settings/agents"
@@ -157,6 +159,15 @@ export const SETTINGS_SECTION_GROUPS: SettingsSectionGroup[] = [
 				}),
 				icon: HiOutlineAdjustmentsHorizontal,
 				keywords: ["behavior"],
+			},
+			{
+				id: "/settings/fleet",
+				section: "fleet",
+				label: msg({
+					message: "Fleet",
+				}),
+				icon: HiOutlineServerStack,
+				keywords: ["mac", "remote", "local", "sidebar"],
 			},
 			{
 				id: "/settings/keyboard",

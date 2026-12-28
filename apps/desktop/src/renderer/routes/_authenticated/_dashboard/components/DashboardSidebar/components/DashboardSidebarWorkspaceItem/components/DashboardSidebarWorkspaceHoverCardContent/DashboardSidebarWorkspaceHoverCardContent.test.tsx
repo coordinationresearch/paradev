@@ -5,7 +5,7 @@ import type { DashboardSidebarWorkspace } from "../../../../types";
 	globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { cleanup, render, within } = await import("@testing-library/react");
+const { cleanup, render } = await import("@testing-library/react");
 const { DashboardSidebarWorkspaceHoverCardContent } = await import(
 	"./DashboardSidebarWorkspaceHoverCardContent"
 );
@@ -43,20 +43,29 @@ function workspaceWithName(name: string): DashboardSidebarWorkspace {
 	};
 }
 
-describe("DashboardSidebarWorkspaceHoverCardContent long session name", () => {
-	test("an unbreakable name is wrapped, clamped, and fully reachable via tooltip", () => {
-		// happy-dom has no layout engine: this asserts the markup shape only.
-		// Real overflow verification needs CDP against the running desktop app.
-		const longName = `fix_the_thing_that_broke_in_the_importer_pipeline_${"x".repeat(120)}`;
-		render(
+describe("DashboardSidebarWorkspaceHoverCardContent", () => {
+	test("leads with what the agent said and what the user asked, and never repeats the name", () => {
+		const { container } = render(
 			<DashboardSidebarWorkspaceHoverCardContent
-				workspace={workspaceWithName(longName)}
+				workspace={{
+					...workspaceWithName("Fix the importer"),
+					repoUrl: "https://github.com/acme/shop",
+				}}
 				diffStats={null}
+				said={{
+					kind: "stop",
+					at: Date.now(),
+					line: "Quick: land it?",
+					asked: "fix the importer crash",
+				}}
 			/>,
 		);
-		const name = within(document.body).getByTitle(longName);
-		expect(name.textContent).toBe(longName);
-		expect(name.className).toMatch(/\bbreak-words\b/);
-		expect(name.className).toMatch(/\bline-clamp-2\b/);
+		const text = container.textContent ?? "";
+		expect(text).toContain("Quick");
+		expect(text).toContain("Land it?");
+		expect(text).toContain("fix the importer crash");
+		expect(text).toContain("main");
+		expect(text).not.toContain("Fix the importer");
+		expect(text).not.toContain("No PR");
 	});
 });

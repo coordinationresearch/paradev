@@ -1,0 +1,214 @@
+import { useLingui } from "@lingui/react/macro";
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type WheelEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import { useDashboardSidebarDnd } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/hooks/useSidebarDnd";
+import { useDashboardSidebarSelection } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/providers/DashboardSidebarSelectionProvider";
+import type {
+	DashboardSidebarPinnedWorkspace,
+	DashboardSidebarProject,
+	DashboardSidebarProjectChild,
+	DashboardSidebarWorkspace,
+} from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/types";
+import { getProjectChildrenWorkspaces } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/utils/projectChildren";
+import { useSidebarLaneOrderStore } from "renderer/stores/sidebar-lane-order";
+import { useSidebarSectionsCollapseStore } from "renderer/stores/sidebar-sections-collapse";
+import { useFleetPins } from "../../hooks/useFleetPins";
+import { dragFromPin } from "../../utils/dragFromPin";
+import { type OpenMark, useHeaderOpenMark } from "../../utils/openMark";
+import {
+	type ListHeader,
+	type PinnedSection,
+	scrollUnderPins,
+} from "../../utils/pinnedHeaders";
+import { priorityRows } from "../../utils/priorityRows";
+import {
+	type ProjectStageCounts,
+	rowStageCounts,
+	stageCounts,
+} from "../../utils/stageCounts";
+import { FleetPinnedHeader } from "./components/FleetPinnedHeader";
+import { FleetPinnedSection } from "./components/FleetPinnedSection";
+
+/** A drop's rows can glide to their places for up to 250ms. */
+const DROP_SETTLE_MS = 300;
+
+/** Whether something is dragged, and a count that changes once a drop's rows are at rest. */
+function useDragRest(): { isDragging: boolean; rests: number } {
+	const isDragging = useDashboardSidebarDnd().activeId !== null;
+	const [rests, setRests] = useState(0);
+	useEffect(() => {
+		if (!isDragging) return;
+		return () => {
+			setTimeout(() => setRests((count) => count + 1), DROP_SETTLE_MS);
+		};
+	}, [isDragging]);
+	return { isDragging, rests };
+}
+
+/**
+ * The headers of the projects scrolled out of view, drawn over the list's top
+ * and bottom edges.
+ * Priority and Sessions have a header there too.
+ * A quiet project's header stays in the list: with 34
+ * projects the quiet ones filled the limit and the busiest had no room. A click
+ * scrolls to the project and opens nothing, and a drag moves the project.
+ *
+ * Mount it in the sidebar's scroller, which `anchor` finds. The headers are
+ * drawn beside the scroller, over it, and `useFleetPins` cuts the rows off under
+ * them, so the sidebar's glass shows behind both. The wheel over a pinned header
+ * still scrolls the list.
+ *
+ * It steps aside for a drag, whose drop targets it would cover, and for a
+ * selection, whose toolbar sticks to the same top edge. Screen readers and Tab
+ * skip it: the rows it copies are in the list.
+ */
+export function FleetPinnedHeaders({
+	projects,
+	pinnedWorkspaces,
+	sessionWorkspaces,
+	sessionChildren,
+	folders,
+}: {
+	projects: DashboardSidebarProject[];
+	pinnedWorkspaces: DashboardSidebarPinnedWorkspace[];
+	sessionWorkspaces: DashboardSidebarWorkspace[];
+	/** The rows and folders the Sessions lane lists. */
+	sessionChildren: DashboardSidebarProjectChild[];
+	/** Every project as it is now, for the Priority rows' stages. */
+	folders: DashboardSidebarProject[];
+}) {
+	const { t } = useLingui();
+	const anchor = useRef<HTMLDivElement>(null);
+	const { isDragging, rests } = useDragRest();
+	const { selectedWorkspaceIds } = useDashboardSidebarSelection();
+	const layout = useMemo(() => ({ projects, rests }), [projects, rests]);
+	const pins = useFleetPins(
+		anchor,
+		!isDragging && selectedWorkspaceIds.length === 0,
+		layout,
+	);
+	const byId = useMemo(
+		() => new Map(projects.map((project) => [project.id, project])),
+		[projects],
+	);
+	const laneOrder = useSidebarLaneOrderStore((state) => state.order);
+	const marked = useMemo(
+		() =>
+			priorityRows(
+				pinnedWorkspaces,
+				projects,
+				sessionWorkspaces,
+				laneOrder,
+				folders,
+			),
+		[pinnedWorkspaces, projects, sessionWorkspaces, laneOrder, folders],
+	);
+	const priorityCounts = useMemo(() => rowStageCounts(marked), [marked]);
+	const priorityMark = useHeaderOpenMark(false, marked, "priority");
+	const sessionCounts = useMemo(
+		() => stageCounts(sessionChildren),
+		[sessionChildren],
+	);
+	const sessionsMark = useHeaderOpenMark(
+		useSidebarSectionsCollapseStore((state) => state.collapsed.sessions),
+		getProjectChildrenWorkspaces(sessionChildren),
+	);
+	const sections: Record<
+		PinnedSection,
+		{
+			label: string;
+			counts: ProjectStageCounts;
+			openMark: OpenMark | undefined;
+		}
+	> = {
+		priority: {
+			label: "Priority",
+			counts: priorityCounts,
+			openMark: priorityMark,
+		},
+		sessions: {
+			label: t({ message: "Sessions" }),
+			counts: sessionCounts,
+			openMark: sessionsMark,
+		},
+	};
+	const jumpTo = useCallback((selector: string) => {
+		const target = anchor.current?.parentElement?.querySelector(selector);
+		if (target) scrollUnderPins(target);
+	}, []);
+	const pressProject = useCallback(
+		(projectId: string, press: MouseEvent, pin: HTMLElement) => {
+			const row = anchor.current?.parentElement?.querySelector(
+				`[data-fleet-project="${CSS.escape(projectId)}"]`,
+			);
+			if (row) dragFromPin(press, pin, row);
+		},
+		[],
+	);
+	const jumpToProject = useCallback(
+		(projectId: string) =>
+			jumpTo(`[data-fleet-project="${CSS.escape(projectId)}"]`),
+		[jumpTo],
+	);
+
+	const renderHeader = ({ id, kind }: ListHeader) => {
+		if (kind === "section")
+			return (
+				<FleetPinnedSection
+					key={id}
+					section={id as PinnedSection}
+					{...sections[id as PinnedSection]}
+					onJump={() => jumpTo(`[data-fleet-section="${id}"]`)}
+				/>
+			);
+		const project = byId.get(id);
+		return (
+			project && (
+				<FleetPinnedHeader
+					key={id}
+					project={project}
+					onJump={jumpToProject}
+					onPress={pressProject}
+				/>
+			)
+		);
+	};
+
+	const { scroller, box } = pins;
+	const scrollList = (event: WheelEvent) =>
+		scroller?.scrollBy({ top: event.deltaY });
+
+	const renderGroup = (headers: ListHeader[], edge: string) =>
+		headers.length > 0 && (
+			<div
+				className={`pointer-events-auto absolute inset-x-0 flex flex-col ${edge}`}
+				onWheel={scrollList}
+			>
+				{headers.map(renderHeader)}
+			</div>
+		);
+
+	return (
+		<div ref={anchor} hidden>
+			{scroller?.parentElement &&
+				createPortal(
+					<div
+						aria-hidden
+						className="pointer-events-none absolute z-10"
+						style={box}
+					>
+						{renderGroup(pins.top, "top-0")}
+						{renderGroup(pins.bottom, "bottom-0")}
+					</div>,
+					scroller.parentElement,
+				)}
+		</div>
+	);
+}

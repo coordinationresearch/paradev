@@ -12,7 +12,7 @@ import {
 
 /**
  * Cmd/Ctrl +, -, 0 scoped to keyboard focus: a terminal steps its font size,
- * a browser pane steps its page zoom, anything else steps the app's page zoom
+ * a browser pane or private page steps its page zoom, anything else steps the app's page zoom
  * (what the View menu's zoom roles do on click).
  */
 export function useZoomHotkeys() {
@@ -60,6 +60,9 @@ export function useZoomHotkeys() {
 				return;
 			case "browser":
 				browserRuntimeRegistry.stepZoom(target.paneId, direction);
+				return;
+			case "page":
+				target.zoom(direction);
 				return;
 			case "app":
 				zoomWindow.mutate({ direction });

@@ -1,0 +1,1 @@
+export { splitFolderEmoji } from "./splitFolderEmoji";

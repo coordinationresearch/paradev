@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { getTemplatePath } from "./config";
-import { NOTIFY_SCRIPT_MARKER } from "./notify-hook";
+import { NOTIFY_SCRIPT_MARKER, updateNotifyScriptIn } from "./notify-hook";
 import { APP_HOME_DIR_NAME } from "./paths";
 
 const HOME_DIR_FALLBACK = `\${SUPERSET_HOME_DIR:-$HOME/${APP_HOME_DIR_NAME}}`;
@@ -34,7 +34,11 @@ function renderNotifyHookScript(): string {
 
 const ambientEnvWithoutSuperset = Object.fromEntries(
 	Object.entries(process.env).filter(
-		([key]) => !key.startsWith("SUPERSET_") && !key.startsWith("PARADEV_"),
+		([key]) =>
+			!key.startsWith("SUPERSET_") &&
+			!key.startsWith("PARADEV_") &&
+			!key.startsWith("CLAUDE_CODE_") &&
+			!key.startsWith("CODEX_"),
 	),
 );
 
@@ -123,7 +127,7 @@ function writeHookManifest(home: string, orgId: string, endpoint: string) {
 
 describe("getNotifyScriptContent", () => {
 	it("bumps the notify hook marker when hook semantics change", () => {
-		expect(NOTIFY_SCRIPT_MARKER).toBe("# Superset agent notification hook v24");
+		expect(NOTIFY_SCRIPT_MARKER).toBe("# Superset agent notification hook v27");
 	});
 
 	it("forwards the main session's transcript path with its identity", async () => {
@@ -303,6 +307,71 @@ describe("getNotifyScriptContent", () => {
 				transcriptPath: "/tmp/sessions/parent.jsonl",
 				agentTranscriptPath: "/tmp/sessions/parent/subagents/agent-a1.jsonl",
 			});
+		} finally {
+			host.stop();
+		}
+	});
+
+	it("drops a Claude that another Claude's shell started, and keeps the others", async () => {
+		const host = fakeHostService(false);
+		const send = (session_id: string, env: Record<string, string>) =>
+			runNotifyHookAsync(
+				{ session_id, hook_event_name: "SessionStart" },
+				{
+					SUPERSET_AGENT_ID: "claude",
+					SUPERSET_HOOK_HARNESS: "claude",
+					SUPERSET_HOST_AGENT_HOOK_URL: `${host.url}/trpc/notifications.hook`,
+					...env,
+				},
+			);
+		const execpath = { CLAUDE_CODE_EXECPATH: "/usr/local/bin/claude" };
+		try {
+			await send("nested", { ...execpath, CLAUDE_CODE_ENTRYPOINT: "sdk-cli" });
+			await send("typed", { CLAUDE_CODE_ENTRYPOINT: "sdk-cli" });
+			// `script … claude --cloud`, as a launcher starts it, counts as interactive.
+			await send("cloud", { ...execpath, CLAUDE_CODE_ENTRYPOINT: "cli" });
+			await send("interactive", { CLAUDE_CODE_ENTRYPOINT: "cli" });
+			expect(host.requests.map(({ json }) => json.agent)).toEqual([
+				expect.objectContaining({ sessionId: "typed" }),
+				expect.objectContaining({ sessionId: "interactive" }),
+			]);
+		} finally {
+			host.stop();
+		}
+	});
+
+	it("ignores the codex wrapper's reports when an agent ran it", async () => {
+		// The wrapper names no harness and no session. A launched Claude hands down its identity; a typed one none.
+		const host = fakeHostService(false);
+		const goodbye = { hook_event_name: "SessionEnd" };
+		const from = (env: Record<string, string>) =>
+			runNotifyHookAsync(goodbye, {
+				SUPERSET_HOST_AGENT_HOOK_URL: `${host.url}/trpc/notifications.hook`,
+				...env,
+			});
+		const execpath = { CLAUDE_CODE_EXECPATH: "/usr/local/bin/claude" };
+		try {
+			await from({ ...execpath, SUPERSET_AGENT_ID: "claude" });
+			await from({ ...execpath, SUPERSET_AGENT_ID: "codex" });
+			await from({ SUPERSET_AGENT_ID: "codex", CODEX_THREAD_ID: "outer" });
+			expect(host.requests).toEqual([]);
+			await from({ SUPERSET_AGENT_ID: "codex" });
+			expect(host.requests).toHaveLength(1);
+			// A hook that names its harness, or an older one that sends its session, isn't the wrapper.
+			await from({
+				SUPERSET_AGENT_ID: "grok",
+				SUPERSET_HOOK_HARNESS: "grok",
+				CODEX_THREAD_ID: "outer",
+			});
+			await runNotifyHookAsync(
+				{ ...goodbye, session_id: "claude-session" },
+				{
+					SUPERSET_AGENT_ID: "claude",
+					CODEX_THREAD_ID: "outer",
+					SUPERSET_HOST_AGENT_HOOK_URL: `${host.url}/trpc/notifications.hook`,
+				},
+			);
+			expect(host.requests).toHaveLength(3);
 		} finally {
 			host.stop();
 		}
@@ -1320,6 +1389,44 @@ describe("session login metadata", () => {
 			);
 		} finally {
 			host.stop();
+		}
+	});
+});
+
+describe("updateNotifyScriptIn", () => {
+	const marker = (version: number) =>
+		`#!/bin/bash\n# Superset agent notification hook v${version}\n`;
+	const homeWith = (script?: string) => {
+		const home = mkdtempSync(path.join(tmpdir(), "notify-hook-host-home-"));
+		if (script) {
+			mkdirSync(path.join(home, "hooks"));
+			writeFileSync(path.join(home, "hooks", "notify.sh"), script);
+		}
+		return home;
+	};
+	const installed = (home: string) =>
+		readFileSync(path.join(home, "hooks", "notify.sh"), "utf-8");
+
+	it("replaces an older script, and writes a missing one", () => {
+		for (const home of [homeWith(marker(24)), homeWith()]) {
+			expect(updateNotifyScriptIn(home)).toBe(true);
+			expect(installed(home)).toBe(renderNotifyHookScript());
+			accessSync(path.join(home, "hooks", "notify.sh"), constants.X_OK);
+			expect(updateNotifyScriptIn(home)).toBe(false);
+			rmSync(home, { recursive: true, force: true });
+		}
+	});
+
+	it("leaves a script alone when it is as new, newer, or has no marker", () => {
+		for (const script of [
+			`#!/bin/bash\n${NOTIFY_SCRIPT_MARKER}\n`,
+			marker(9999),
+			"#!/bin/bash\nexit 0\n",
+		]) {
+			const home = homeWith(script);
+			expect(updateNotifyScriptIn(home)).toBe(false);
+			expect(installed(home)).toBe(script);
+			rmSync(home, { recursive: true, force: true });
 		}
 	});
 });

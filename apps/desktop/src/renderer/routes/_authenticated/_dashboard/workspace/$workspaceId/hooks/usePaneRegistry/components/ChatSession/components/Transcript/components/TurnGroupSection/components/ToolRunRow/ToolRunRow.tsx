@@ -1,5 +1,6 @@
 import { Plural } from "@lingui/react/macro";
 import type {
+	AgentMessage,
 	Item,
 	Reasoning as ReasoningItem,
 	ToolCall,
@@ -16,6 +17,7 @@ import { memo } from "react";
 import { stepSummary } from "../../../../utils/stepSummary";
 import { isNestedTool } from "../../../../utils/subagentLines";
 import { toolKindIcon } from "../../../../utils/toolKindIcon";
+import { AgentMessageRow } from "../../../AgentMessageRow";
 import { NestedToolCallRow } from "../../../NestedToolCallRow";
 import { PluginRecoveryCards } from "../../../PluginRecoveryCards";
 import { ReasoningRow } from "../../../ReasoningRow";
@@ -91,6 +93,12 @@ export const ToolRunRow = memo(function ToolRunRow({
 				<ReasoningRow
 					item={step as ReasoningItem}
 					text={stepTexts[steps.indexOf(step)] ?? ""}
+				/>
+			) : step.kind === "agent_message" ? (
+				<AgentMessageRow
+					item={step as AgentMessage}
+					lastReply={false}
+					text={(step as AgentMessage).text}
 				/>
 			) : isNestedTool(
 					step as ToolCall,

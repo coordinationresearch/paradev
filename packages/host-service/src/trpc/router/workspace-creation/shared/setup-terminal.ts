@@ -89,6 +89,7 @@ export async function startSetupTerminalIfPresent(
 		eventBus: args.ctx.eventBus,
 		createdByRemoteUser: isRemoteUser(args.ctx.isLocalCaller),
 		initialCommand,
+		stageInitialCommand: Boolean(args.chainCommand),
 		...(resolved.cwd && { cwd: resolved.cwd }),
 	});
 	if ("error" in result) {
