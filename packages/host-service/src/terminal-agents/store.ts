@@ -149,7 +149,11 @@ export class TerminalAgentStore extends EventEmitter {
 		}
 	}
 
-	recordEvent(input: RecordEventInput): void {
+	/**
+	 * Returns false when the event was another session's goodbye, which says
+	 * nothing about this terminal's agent and must not be fanned out either.
+	 */
+	recordEvent(input: RecordEventInput): boolean {
 		const {
 			terminalId,
 			workspaceId,
@@ -162,13 +166,24 @@ export class TerminalAgentStore extends EventEmitter {
 
 		const endReason = END_EVENT_REASONS.get(eventType);
 		if (endReason) {
+			// A `claude mcp list` an agent runs inherits the terminal's env and
+			// sends a SessionEnd with an id of its own, with no SessionStart.
+			const bound = this.byTerminal.get(terminalId)?.agentSessionId;
+			if (
+				endReason === "detached" &&
+				agentSessionId !== undefined &&
+				bound !== undefined &&
+				agentSessionId !== bound
+			) {
+				return false;
+			}
 			this.endBinding(terminalId, endReason, occurredAt);
-			return;
+			return true;
 		}
 
 		const ended = this.persistence?.getEnded?.(terminalId);
 		const existing = ended ? undefined : this.byTerminal.get(terminalId);
-		if (!agentId && !existing) return;
+		if (!agentId && !existing) return true;
 
 		// A late event for a dead terminal must not resurrect its ended row
 		// (the upsert would clear the resume state). Revive only on a fresh
@@ -181,11 +196,11 @@ export class TerminalAgentStore extends EventEmitter {
 				agentSessionId === ended.agentSessionId) &&
 			occurredAt - ended.endedAt <= END_STRAGGLER_WINDOW_MS
 		) {
-			return;
+			return true;
 		}
 
 		const nextAgentId = agentId ?? existing?.agentId;
-		if (!nextAgentId) return;
+		if (!nextAgentId) return true;
 
 		// Only inherit identity metadata when agentId hasn't changed; otherwise
 		// a swap event that omits agentSessionId/definitionId would inherit the
@@ -240,6 +255,7 @@ export class TerminalAgentStore extends EventEmitter {
 		this.byTerminal.set(terminalId, next);
 		this.persistence?.upsert(next);
 		this.emit("change", workspaceId);
+		return true;
 	}
 
 	recordChatEvent(

@@ -3,6 +3,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
 import { LuMonitor, LuMonitorOff } from "react-icons/lu";
 import { HostIcon } from "renderer/components/HostIcon";
+import { fleetHidesHostGlyph } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import {
 	CloudGlyph,
 	type CloudGlyphState,
@@ -27,6 +28,7 @@ export function DashboardSidebarWorkspaceHostGlyph({
 	pressure = null,
 }: DashboardSidebarWorkspaceHostGlyphProps) {
 	if (hostType === "local-device") return null;
+	if (fleetHidesHostGlyph(hostType)) return null;
 	const isOffline = hostType === "remote-device" && hostIsOnline === false;
 
 	return (

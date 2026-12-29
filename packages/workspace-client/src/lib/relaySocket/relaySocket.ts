@@ -21,12 +21,12 @@ export interface RelaySocketOptions {
 	 * instead of partysocket's seconds-scale backoff: an offline host stays
 	 * offline for minutes or days, and the probe is what says when it is back.
 	 */
-	hostOfflineRetryMs?: number;
+	hostOfflineRetryMs?: number | (() => number);
 	/**
 	 * For this long after the socket was last open, a 503 keeps the normal
 	 * backoff instead of `hostOfflineRetryMs`: a host whose tunnel just dropped
-	 * is back within its own drop-detection time. Defaults to
-	 * `hostOfflineRetryMs`.
+	 * is back within its own drop-detection time. Defaults to the
+	 * `hostOfflineRetryMs` in force.
 	 */
 	recentlyOpenGraceMs?: number;
 	/** Monotonic clock for `recentlyOpenGraceMs`. Defaults to `performance.now`. */
@@ -46,7 +46,8 @@ export interface RelaySocketOptions {
 	 */
 	onProbe?: (probe: RelayHostProbe | null) => void;
 	minReconnectionDelay?: number;
-	maxReconnectionDelay?: number;
+	/** A function is read before each wait, so a caller can speed retries up. */
+	maxReconnectionDelay?: number | (() => number);
 	maxRetries?: number;
 	connectionTimeout?: number;
 	/** Defaults to 0: send() is a no-op unless the socket is open. Opt into
@@ -54,7 +55,13 @@ export interface RelaySocketOptions {
 	maxEnqueuedMessages?: number;
 }
 
-export type RelaySocket = ReconnectingWebSocket;
+export type RelaySocket = ReconnectingWebSocket & {
+	/**
+	 * End the current wait between retries. Unlike `reconnect()`, it leaves an
+	 * open socket, a dial or probe in flight, and an access-denied wait alone.
+	 */
+	retryNow(): void;
+};
 
 // partysocket's own defaults, kept so callers that omit the delays see no change.
 const DEFAULT_MIN_RECONNECTION_DELAY = 3_000;
@@ -83,15 +90,19 @@ function signUrl(url: string, token: string | null): string {
 export function createRelaySocket(opts: RelaySocketOptions): RelaySocket {
 	let socket: ReconnectingWebSocket | null = null;
 	let cancelRetryWait: (() => void) | undefined;
-	const waitBeforeRetry = (ms: number) =>
+	let canRetryNow = false;
+	let skipNextBackoff = false;
+	const waitBeforeRetry = (ms: number, { skippable = true } = {}) =>
 		new Promise<void>((resolve) => {
 			const finish = () => {
 				clearTimeout(timer);
 				cancelRetryWait = undefined;
+				canRetryNow = false;
 				resolve();
 			};
 			const timer = setTimeout(finish, ms);
 			cancelRetryWait = finish;
+			canRetryNow = skippable;
 		});
 
 	// Per-dial epoch so a slow preflight from a superseded dial (URL swap,
@@ -100,12 +111,15 @@ export function createRelaySocket(opts: RelaySocketOptions): RelaySocket {
 	let probeEpoch = 0;
 
 	const minDelay = opts.minReconnectionDelay ?? DEFAULT_MIN_RECONNECTION_DELAY;
-	const maxDelay = opts.maxReconnectionDelay ?? DEFAULT_MAX_RECONNECTION_DELAY;
+	const maxDelay = () =>
+		typeof opts.maxReconnectionDelay === "function"
+			? opts.maxReconnectionDelay()
+			: (opts.maxReconnectionDelay ?? DEFAULT_MAX_RECONNECTION_DELAY);
 	const backoffDelay = (retryCount: number) =>
 		retryCount > 0
 			? Math.min(
 					minDelay * RECONNECTION_DELAY_GROW_FACTOR ** (retryCount - 1),
-					maxDelay,
+					maxDelay(),
 				)
 			: 0;
 
@@ -119,7 +133,9 @@ export function createRelaySocket(opts: RelaySocketOptions): RelaySocket {
 		const retryCount = socket?.retryCount ?? 0;
 		const retryingUnprobedDial = unprobedDialPending;
 		unprobedDialPending = false;
-		if (retryCount > 0 && !retryingUnprobedDial) {
+		const skipBackoff = skipNextBackoff;
+		skipNextBackoff = false;
+		if (retryCount > 0 && !retryingUnprobedDial && !skipBackoff) {
 			await waitBeforeRetry(backoffDelay(retryCount));
 		}
 		const epoch = ++probeEpoch;
@@ -135,15 +151,21 @@ export function createRelaySocket(opts: RelaySocketOptions): RelaySocket {
 			if (opts.accessDeniedRetryMs == null) {
 				socket?.close(1000, "relay access denied");
 			} else {
-				await waitBeforeRetry(opts.accessDeniedRetryMs);
+				await waitBeforeRetry(opts.accessDeniedRetryMs, { skippable: false });
 			}
 			// Rejecting aborts this attempt; partysocket surfaces it as an error
 			// event and re-enters its backoff loop (no-op once close() was called).
 			throw new Error("relay access denied");
 		}
 		if (probe?.status === 503 && opts.hostOfflineRetryMs != null) {
-			if (!wasOpenWithin(opts.recentlyOpenGraceMs ?? opts.hostOfflineRetryMs)) {
-				await waitBeforeRetry(opts.hostOfflineRetryMs);
+			const offlineRetryMs =
+				typeof opts.hostOfflineRetryMs === "function"
+					? opts.hostOfflineRetryMs()
+					: opts.hostOfflineRetryMs;
+			if (!wasOpenWithin(opts.recentlyOpenGraceMs ?? offlineRetryMs)) {
+				await waitBeforeRetry(offlineRetryMs);
+				// This wait was the whole delay, unless `reconnect()` already moved on.
+				skipNextBackoff = epoch === probeEpoch;
 			}
 			throw new Error("relay host offline");
 		}
@@ -193,5 +215,9 @@ export function createRelaySocket(opts: RelaySocketOptions): RelaySocket {
 		close(code, reason);
 	};
 
-	return socket;
+	return Object.assign(socket, {
+		retryNow() {
+			if (canRetryNow) cancelRetryWait?.();
+		},
+	});
 }

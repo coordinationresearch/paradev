@@ -62,10 +62,38 @@ type FileResult = { id: string; name: string; relativePath: string };
 type SearchFilesFn = (query: string) => Promise<FileResult[]>;
 
 type SlashMenuState = {
+	query: string;
 	commands: SlashCommand[];
 	selectedIndex: number;
 	tiptapCommand: (props: { cmd: SlashCommand }) => void;
 };
+
+function matchingCommands(
+	commands: SlashCommand[],
+	query: string,
+): SlashCommand[] {
+	const q = query.toLowerCase();
+	if (shouldSuppressSlashMenuForCommittedCommand(q, commands)) return [];
+	const matches = commands.flatMap((command) => {
+		const rank = getCommandMatchRank(command, q);
+		return rank === null ? [] : [{ command, rank }];
+	});
+	const sorted = sortSlashCommandMatches(matches);
+	const whole = sorted.filter(({ name }) => name.toLowerCase() === q);
+	const starting = sorted.filter(({ name }) =>
+		name.toLowerCase().startsWith(q),
+	);
+	return [...new Set([...whole, ...starting, ...sorted])];
+}
+
+/** Enter sends a draft that is one whole command, as it does in the terminal. */
+function isWholeCommand(menu: SlashMenuState | null, draft: string): boolean {
+	const selected = menu?.commands[menu.selectedIndex];
+	return (
+		selected !== undefined &&
+		draft.trim().toLowerCase() === `/${selected.name.toLowerCase()}`
+	);
+}
 
 type MentionSelection =
 	| { kind: "file"; path: string }
@@ -149,6 +177,17 @@ export function TiptapPromptEditor({
 	// True only when the menu is visible (has ≥1 matching commands) — used to
 	// guard the Enter key handler so zero-match "/" doesn't block form submit.
 	const isSlashOpenRef = useRef(false);
+	// The agent's list can arrive after the user typed "/".
+	useEffect(() => {
+		setSlashMenu(
+			(menu) =>
+				menu && {
+					...menu,
+					commands: matchingCommands(slashCommands, menu.query),
+					selectedIndex: 0,
+				},
+		);
+	}, [slashCommands]);
 
 	// ── File mention suggestion state ────────────────────────────────────────
 	const [mentionState, setMentionState] = useState<MentionState | null>(null);
@@ -245,7 +284,15 @@ export function TiptapPromptEditor({
 							// Guard: IME composition in progress
 							if (isComposingRef.current) return false;
 							// Guard: a suggestion menu is open and handling this key
-							if (isSlashOpenRef.current) return false;
+							if (
+								isSlashOpenRef.current &&
+								!isWholeCommand(
+									slashMenuRef.current,
+									lastEditorSyncedValue.current,
+								)
+							) {
+								return false;
+							}
 							if (mentionStateRef.current !== null) return false;
 							// Find the enclosing form and submit it
 							const dom = this.editor.view.dom;
@@ -310,36 +357,24 @@ export function TiptapPromptEditor({
 								return charBefore === " " || charBefore === "\n";
 							},
 
-							items: ({ query }: { query: string }) => {
-								const commands = slashCommandsRef.current;
-								const q = query.toLowerCase();
-								if (shouldSuppressSlashMenuForCommittedCommand(q, commands)) {
-									return [];
-								}
-								const matches = commands
-									.map((command) => {
-										const rank = getCommandMatchRank(command, q);
-										return rank === null ? null : { command, rank };
-									})
-									.filter(
-										(item): item is { command: SlashCommand; rank: number } =>
-											item !== null,
-									);
-								return sortSlashCommandMatches(matches);
-							},
+							items: ({ query }: { query: string }) =>
+								matchingCommands(slashCommandsRef.current, query),
 
 							render: () => ({
 								onStart(props: {
+									query: string;
 									items: SlashCommand[];
 									command: (p: { cmd: SlashCommand }) => void;
 								}) {
 									setSlashMenu({
+										query: props.query,
 										commands: props.items,
 										selectedIndex: 0,
 										tiptapCommand: props.command,
 									});
 								},
 								onUpdate(props: {
+									query: string;
 									items: SlashCommand[];
 									command: (p: { cmd: SlashCommand }) => void;
 								}) {
@@ -347,6 +382,7 @@ export function TiptapPromptEditor({
 										prev
 											? {
 													...prev,
+													query: props.query,
 													commands: props.items,
 													tiptapCommand: props.command,
 													selectedIndex: Math.min(
@@ -394,6 +430,10 @@ export function TiptapPromptEditor({
 										return true;
 									}
 									if (event.key === "Enter") {
+										const draft = lastEditorSyncedValue.current;
+										if (event.shiftKey || isWholeCommand(menu, draft)) {
+											return false;
+										}
 										const cmd = menu.commands[menu.selectedIndex];
 										if (cmd) menu.tiptapCommand({ cmd });
 										return true;
@@ -414,22 +454,12 @@ export function TiptapPromptEditor({
 								range: { from: number; to: number };
 								props: { cmd: SlashCommand };
 							}) {
-								// Insert the chip; the chip's input auto-focuses so the
-								// user can type arguments directly inside it.
-								const cmd = props.cmd;
-								const argumentOptions =
-									cmd.action?.type === "set_model"
-										? (availableModelsRef.current?.map((m) => m.name) ?? [])
-										: [];
+								// Fleet: as text, which is what the agent's own menu leaves.
 								ed.chain()
 									.deleteRange(range)
 									.insertContentAt(range.from, {
-										type: "slash-command",
-										attrs: {
-											name: cmd.name,
-											argumentHint: cmd.argumentHint,
-											argumentOptions,
-										},
+										type: "text",
+										text: `/${props.cmd.name} `,
 									})
 									.run();
 							},
@@ -789,6 +819,7 @@ export function TiptapPromptEditor({
 								prev ? { ...prev, selectedIndex: i } : null,
 							)
 						}
+						onClose={() => setSlashMenu(null)}
 					/>
 				)}
 			</Popover>
@@ -809,6 +840,10 @@ export function TiptapPromptEditor({
 						sideOffset={4}
 						className="w-80 p-0 text-xs"
 						onOpenAutoFocus={(e) => e.preventDefault()}
+						onEscapeKeyDown={(e) => {
+							e.stopPropagation();
+							setMentionState(null);
+						}}
 						onCloseAutoFocus={(e) => e.preventDefault()}
 						onMouseDown={(e) => e.preventDefault()}
 					>

@@ -29,6 +29,11 @@ import {
 } from "./chat-v3";
 import { createDb, type HostDb } from "./db";
 import { EventBus, GitWatcher, registerEventBusRoute } from "./events";
+import { readStartedBy, startAgentLineage } from "./fleet-agent-lineage";
+import {
+	type FleetRelayedCallsOptions,
+	guardRelayedCalls,
+} from "./fleet-relayed-calls";
 import { agentIsBusy, PageWatchManager } from "./page-watch/index.ts";
 import { registerForwardMuxRoute } from "./ports/forward-mux-route";
 import { portManager } from "./ports/port-manager";
@@ -68,6 +73,7 @@ import {
 } from "./runtime/sandbox-self-seed";
 import {
 	isAgentTerminalAlive,
+	listTerminalSessions,
 	registerWorkspaceTerminalRoute,
 } from "./terminal/terminal";
 import {
@@ -139,6 +145,7 @@ export interface CreateAppOptions {
 	api?: ApiClient;
 	github?: () => Promise<Octokit>;
 	execGh?: ExecGh;
+	fleetRelayedCalls?: FleetRelayedCallsOptions;
 }
 
 export interface CreateAppResult {
@@ -261,6 +268,9 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		if (source) options.onClientRequest?.();
 		return withLaunchSource(source, next);
 	});
+	// Fleet: before every route, so a rented Mac reaches none of them.
+	app.use("*", guardRelayedCalls(options.fleetRelayedCalls));
+	app.use("*", readStartedBy); // Fleet
 
 	const recovery = Promise.withResolvers<void>();
 	const eventBus = new EventBus({
@@ -289,6 +299,12 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		);
 	}
 	const terminalAgentStore = new TerminalAgentStore(terminalAgentPersistence);
+	const stopAgentLineage = startAgentLineage({
+		db,
+		eventBus,
+		terminalAgentStore,
+		terminalTitles: listTerminalSessions,
+	}); // Fleet
 
 	const pageWatch = new PageWatchManager({
 		api: {
@@ -681,6 +697,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 
 	const ownsDb = options.db === undefined;
 	const dispose = async (): Promise<void> => {
+		stopAgentLineage();
 		stopChatSync?.();
 		agentJobs.stopAll();
 		if (projectPurgeTimer) clearInterval(projectPurgeTimer);

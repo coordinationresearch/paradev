@@ -1,0 +1,1 @@
+export { OpenWords } from "./OpenWords";

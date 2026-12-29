@@ -8,6 +8,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { HostDb } from "../../../db";
 import type { EventBus } from "../../../events";
+import { sessionChatRequestSchema } from "../../../fleet-terminal-chat/sessionChatRequest";
 import { reconcileMissingTerminalSessions } from "../../../terminal/reaper/reaper";
 import { disposeSessionAndWait } from "../../../terminal/terminal";
 import type {
@@ -30,6 +31,8 @@ import {
 	unclaimResumeCandidateBinding,
 } from "../../../terminal-agents/persistence";
 import type { HostServiceContext } from "../../../types";
+import { getHostWorkerPool } from "../../../workers/host-worker-pool";
+import { harnessChatTask } from "../../../workers/tasks/harness";
 import { protectedProcedure, router } from "../../index";
 import { type AgentRunResult, runAgentInWorkspace } from "../agents/agents";
 
@@ -517,6 +520,30 @@ export const terminalAgentsRouter = router({
 						),
 					}
 				: null;
+		}),
+
+	/**
+	 * Fleet: a page of the chat its agent keeps on disk, for the chat view over
+	 * the terminal. Null until the agent has written one, or when it keeps none.
+	 */
+	sessionChat: protectedProcedure
+		.input(
+			z.object({
+				workspaceId: z.string(),
+				terminalId: z.string(),
+				request: sessionChatRequestSchema,
+			}),
+		)
+		.query(async ({ ctx, input }) => {
+			const { workspaceId, terminalId, request } = input;
+			const binding = getTerminalAgentBinding(ctx.db, terminalId);
+			if (binding?.workspaceId !== workspaceId) return null;
+			const bound = terminalHarnessSession(ctx.db, terminalId);
+			if (!bound) return null;
+			return getHostWorkerPool().run(harnessChatTask, {
+				ref: bound.ref,
+				request,
+			});
 		}),
 
 	/**

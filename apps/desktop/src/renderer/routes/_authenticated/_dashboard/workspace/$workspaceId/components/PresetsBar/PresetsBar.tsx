@@ -8,8 +8,8 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@superset/ui/dropdown-menu";
+import { OverflowFadeContainer } from "@superset/ui/overflow-fade-container";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
-import { cn } from "@superset/ui/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff, Settings } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -21,7 +21,6 @@ import {
 import { HotkeyMenuShortcut } from "renderer/components/HotkeyMenuShortcut";
 import { useAgentConfigs } from "renderer/hooks/useAgentConfigs";
 import { useBuiltinPresets } from "renderer/hooks/useBuiltinPresets";
-import { useParadevShell } from "renderer/hooks/useParadevShell";
 import { useUserPreferences } from "renderer/hooks/useUserPreferences";
 import type { HotkeyId } from "renderer/hotkeys";
 import { posthog } from "renderer/lib/posthog";
@@ -81,7 +80,6 @@ export function PresetsBar({
 }: PresetsBarProps) {
 	const navigate = useNavigate();
 	const isDark = useIsDarkTheme();
-	const isParadevShell = useParadevShell();
 	const collections = useCollections();
 	const { activeHostUrl } = useLocalHostService();
 	const { data: agents } = useAgentConfigs(activeHostUrl);
@@ -233,11 +231,11 @@ export function PresetsBar({
 
 	return (
 		<div
-			className={cn(
-				"flex h-10 min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto overflow-y-hidden px-2",
-				!isParadevShell && "bg-background",
-			)}
-			style={{ scrollbarWidth: "none" }}
+			// Fleet: at the end of the tab row, not a row of its own;
+			// many scripts scroll, so the tabs keep most of the row.
+			// A narrow row keeps the gear and the first script's icon, and the rest
+			// scroll in its place: nothing else starts a script by click.
+			className="flex min-w-0 max-w-[clamp(64px,calc(100cqw-560px),40cqw)] items-center gap-0.5 overflow-hidden"
 		>
 			<DropdownMenu>
 				<Tooltip delayDuration={1000} disableHoverableContent>
@@ -348,33 +346,41 @@ export function PresetsBar({
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
-			{visiblePresets.map(({ preset }, visibleIndex) => {
-				const hotkeyId = PRESET_HOTKEY_IDS[visibleIndex];
-				return (
-					<PresetBarItem
+			<OverflowFadeContainer
+				observeChildren
+				fadeEdges={["left", "right"]}
+				className="hide-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden [--fade-edge-size:0.75rem]"
+			>
+				{visiblePresets.map(({ preset }, visibleIndex) => {
+					const hotkeyId = PRESET_HOTKEY_IDS[visibleIndex];
+					return (
+						<PresetBarItem
+							key={preset.id}
+							preset={preset}
+							visibleIndex={visibleIndex}
+							hotkeyId={hotkeyId}
+							isDark={isDark}
+							agents={agents}
+							onExecutePreset={executePreset}
+							onEdit={(presetToEdit) => handleEditPreset(presetToEdit.id)}
+							onLocalReorder={handleLocalVisibleReorder}
+							onPersistReorder={handlePersistVisibleReorder}
+						/>
+					);
+				})}
+				{/* Built-ins render after user presets, outside the hotkey index. */}
+				{visibleBuiltinPresets.map(({ preset }) => (
+					<BuiltinPresetBarItem
 						key={preset.id}
 						preset={preset}
-						visibleIndex={visibleIndex}
-						hotkeyId={hotkeyId}
 						isDark={isDark}
-						agents={agents}
-						onExecutePreset={executePreset}
-						onEdit={(presetToEdit) => handleEditPreset(presetToEdit.id)}
-						onLocalReorder={handleLocalVisibleReorder}
-						onPersistReorder={handlePersistVisibleReorder}
+						onExecutePreset={handleExecuteBuiltinPreset}
+						onHide={(presetId) =>
+							handleToggleBuiltinVisibility(presetId, false)
+						}
 					/>
-				);
-			})}
-			{/* Built-ins render after user presets, outside the hotkey index. */}
-			{visibleBuiltinPresets.map(({ preset }) => (
-				<BuiltinPresetBarItem
-					key={preset.id}
-					preset={preset}
-					isDark={isDark}
-					onExecutePreset={handleExecuteBuiltinPreset}
-					onHide={(presetId) => handleToggleBuiltinVisibility(presetId, false)}
-				/>
-			))}
+				))}
+			</OverflowFadeContainer>
 		</div>
 	);
 }

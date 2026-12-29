@@ -5,6 +5,7 @@ import {
 } from "@superset/ui/page-comments";
 import { FileText } from "lucide-react";
 import { useState } from "react";
+import { PreviousVersionButton } from "renderer/routes/_authenticated/_dashboard/components/PreviousVersionButton";
 import { usePageHeaderData } from "renderer/routes/_authenticated/_dashboard/hooks/usePageHeaderData";
 import type { PagePaneData } from "../../../../types";
 import { usePagePaneUi } from "../../hooks/usePagePaneUi";
@@ -23,7 +24,7 @@ export function PagePaneTitle({
 	onClose,
 	onOpenPage,
 }: PagePaneTitleProps) {
-	const { setShareOpen, previewVersion, setPreviewVersion } =
+	const { setShareOpen, previewVersion, setPreviewVersion, replacedVersion } =
 		usePagePaneUi(paneId);
 	const { page, versions, currentUserId, onRename, onDelete, onDuplicate } =
 		usePageHeaderData({ ...data, version: previewVersion });
@@ -76,6 +77,12 @@ export function PagePaneTitle({
 				}}
 				onPreviewVersion={setPreviewVersion}
 			/>
+			{replacedVersion !== null ? (
+				<PreviousVersionButton
+					version={replacedVersion}
+					onBack={() => setPreviewVersion(replacedVersion)}
+				/>
+			) : null}
 			<DeletePageDialog
 				open={deleteOpen}
 				onOpenChange={setDeleteOpen}

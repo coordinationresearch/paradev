@@ -2,10 +2,39 @@ import fs from "node:fs/promises";
 import { homedir } from "node:os";
 import { msg } from "@lingui/core/macro";
 import { i18n } from "@superset/i18n";
+import { observable } from "@trpc/server/observable";
 import { dialog, Menu } from "electron";
+import { directMacs, startDirectMacs } from "main/lib/direct-macs";
+import {
+	type FleetAction,
+	type FleetWords,
+	fleetActionBoard,
+} from "main/lib/fleet-actions";
+import { type FleetAsk, fleetAskBoard } from "main/lib/fleet-asks";
+import {
+	drawFleetHosts,
+	fleetRecovery,
+	mergeFleetSession,
+	moveFleetSession,
+	readFleetSaid,
+	setFleetPriority,
+} from "main/lib/fleet-hosts";
+import { askFleetLaunch, fleetLaunchRequest } from "main/lib/fleet-launch";
+import { fleetLights } from "main/lib/fleet-lights";
+import { type FleetLoad, fleetLoadBoard } from "main/lib/fleet-loads";
+import { fleetMessages } from "main/lib/fleet-messages";
+import { pageId, revisionNumber } from "main/lib/fleet-pages/contract";
+import {
+	fleetUpkeepFiles,
+	type OfferedPageRequest,
+	type WorkspaceRank,
+	type WorkspaceType,
+	type WorkspaceWrote,
+} from "main/lib/fleet-upkeep";
 import { menuEmitter } from "main/lib/menu-events";
 import { getOrg, setOrg } from "main/lib/window-registry/window-registry";
 import { getImageMimeType } from "shared/file-types";
+import type { DirectTable } from "shared/types/direct-macs";
 import { z } from "zod";
 import { publicProcedure, router } from "..";
 
@@ -109,6 +138,252 @@ export const createWindowRouter = () => {
 
 		getHomeDir: publicProcedure.query(() => {
 			return homedir();
+		}),
+
+		/** Fleet: each Mac's name, symbol and color, by host id. */
+		getFleetHosts: publicProcedure.query(() => drawFleetHosts()),
+
+		/** Fleet: what each agent on a Mac said last, by workspace id. */
+		getFleetSaid: publicProcedure
+			.input(z.object({ hostId: z.string() }))
+			.query(({ input }) => readFleetSaid(input.hostId)),
+
+		/** Fleet: which of the window's own workspaces have these words in their messages. */
+		searchFleetMessages: publicProcedure
+			.input(
+				z.object({
+					query: z.string().max(1000),
+					workspaces: z.array(z.object({ id: z.string(), hostId: z.string() })),
+				}),
+			)
+			.query(({ input }) =>
+				fleetMessages.search(input.query, input.workspaces),
+			),
+
+		/** Fleet: `rules.json` as read now and on each change; null when missing. */
+		onFleetRules: publicProcedure.subscription(() =>
+			observable<unknown>((emit) => {
+				const send = (rules: unknown) => emit.next(rules);
+				send(fleetUpkeepFiles.currentRules());
+				fleetUpkeepFiles.on("rules", send);
+				return () => fleetUpkeepFiles.off("rules", send);
+			}),
+		),
+
+		/** Fleet: each workspace's type as read now and on each change. */
+		onFleetTypes: publicProcedure.subscription(() =>
+			observable<WorkspaceType[]>((emit) => {
+				const send = (types: WorkspaceType[]) => emit.next(types);
+				send(fleetUpkeepFiles.currentTypes());
+				fleetUpkeepFiles.on("types", send);
+				return () => fleetUpkeepFiles.off("types", send);
+			}),
+		),
+
+		/** Fleet: how the launcher orders each open question, as read now and on each change. */
+		onFleetRanks: publicProcedure.subscription(() =>
+			observable<WorkspaceRank[]>((emit) => {
+				const send = (ranks: WorkspaceRank[]) => emit.next(ranks);
+				send(fleetUpkeepFiles.currentRanks());
+				fleetUpkeepFiles.on("ranks", send);
+				return () => fleetUpkeepFiles.off("ranks", send);
+			}),
+		),
+
+		/** Fleet: when the user last wrote to each session, as read now and on each change. */
+		onFleetWrote: publicProcedure.subscription(() =>
+			observable<WorkspaceWrote[]>((emit) => {
+				const send = (wrote: WorkspaceWrote[]) => emit.next(wrote);
+				send(fleetUpkeepFiles.currentWrote());
+				fleetUpkeepFiles.on("wrote", send);
+				return () => fleetUpkeepFiles.off("wrote", send);
+			}),
+		),
+
+		/** Fleet: whether this window's stoplights show, now and on each change. */
+		onFleetLights: publicProcedure.subscription(({ ctx }) =>
+			observable<boolean>((emit) => {
+				const id = ctx.senderWindow?.id;
+				if (id === undefined) return () => {};
+				const send = (change: { windowId: number; isShown: boolean }) => {
+					if (change.windowId === id) emit.next(change.isShown);
+				};
+				emit.next(fleetLights.isShown(id));
+				fleetLights.on("change", send);
+				return () => fleetLights.off("change", send);
+			}),
+		),
+
+		/** Fleet: the page requests main offers this window. */
+		onFleetPages: publicProcedure.subscription(({ ctx }) =>
+			observable<OfferedPageRequest>((emit) => {
+				const id = ctx.senderWindow?.webContents.id;
+				if (id === undefined) return () => {};
+				const send = (request: OfferedPageRequest) => {
+					if (request.targetWebContentsId === id) emit.next(request);
+				};
+				fleetUpkeepFiles.on("page", send);
+				fleetUpkeepFiles.addSubscriber(id);
+				return () => {
+					fleetUpkeepFiles.off("page", send);
+					fleetUpkeepFiles.removeSubscriber(id);
+				};
+			}),
+		),
+
+		/** Fleet: claim an offered page request just before applying it. */
+		claimFleetPage: publicProcedure
+			.input(
+				z.object({
+					workspaceId: z.string(),
+					at: z.number(),
+					page: pageId.optional(),
+					revision: revisionNumber.optional(),
+				}),
+			)
+			.mutation(({ input }) => fleetUpkeepFiles.claim(input)),
+
+		/** Fleet: a claimed request that couldn't be applied. */
+		releaseFleetPage: publicProcedure
+			.input(z.object({ workspaceId: z.string(), at: z.number() }))
+			.mutation(({ input }) => {
+				fleetUpkeepFiles.release(input);
+				return { success: true };
+			}),
+
+		/** Fleet: which of this window's workspaces show a page, for `shown.json`. */
+		reportFleetShown: publicProcedure
+			.input(z.record(z.string(), z.boolean()))
+			.mutation(({ ctx, input }) => {
+				const id = ctx.senderWindow?.webContents.id;
+				if (id !== undefined) fleetUpkeepFiles.report(id, input);
+				return { success: true };
+			}),
+
+		/** Fleet: marks a workspace urgent, high or neither on its own Mac. */
+		setFleetPriority: publicProcedure
+			.input(
+				z.object({
+					workspaceId: z.string(),
+					hostId: z.string(),
+					level: z.enum(["urgent", "high", "normal"]),
+				}),
+			)
+			.mutation(({ input }) => setFleetPriority(input)),
+
+		/** Fleet: moves a session to another Mac or agent, and answers once it has. */
+		moveFleetSession: publicProcedure
+			.input(
+				z.object({
+					workspaceId: z.string(),
+					hostId: z.string(),
+					to: z.string(),
+				}),
+			)
+			.mutation(({ input }) => moveFleetSession(input)),
+
+		/** Fleet: merges a session into another, and answers once it has. */
+		mergeFleetSession: publicProcedure
+			.input(
+				z.object({
+					workspaceId: z.string(),
+					hostId: z.string(),
+					into: z.string(),
+				}),
+			)
+			.mutation(({ input }) => mergeFleetSession(input)),
+
+		/** Fleet: what of a gone Mac's sessions can continue on another Mac; null while that's off. */
+		getFleetRecovery: publicProcedure
+			.input(z.object({ hostId: z.string() }))
+			.query(({ input }) => fleetRecovery.read(input.hostId)),
+
+		/** Fleet: continues a gone Mac's session on another Mac, and answers once that began. */
+		startFleetRecovery: publicProcedure
+			.input(z.object({ workspaceId: z.string(), isPartly: z.boolean() }))
+			.mutation(({ input }) =>
+				fleetRecovery.start(input.workspaceId, input.isPartly),
+			),
+
+		/** Fleet: what each session prepared for a person to open, now and on each change. */
+		onFleetActions: publicProcedure.subscription(() =>
+			observable<FleetAction[]>((emit) => {
+				const send = (actions: FleetAction[]) => emit.next(actions);
+				send(fleetActionBoard.current());
+				fleetActionBoard.on("actions", send);
+				return () => fleetActionBoard.off("actions", send);
+			}),
+		),
+
+		/** Fleet: the words a session wants to send, while the user is asked about them. */
+		onFleetWords: publicProcedure.subscription(() =>
+			observable<FleetWords | null>((emit) => {
+				const send = (words: FleetWords | null) => emit.next(words);
+				send(fleetActionBoard.currentWords());
+				fleetActionBoard.on("words", send);
+				return () => fleetActionBoard.off("words", send);
+			}),
+		),
+
+		/** Fleet: the open questions Take can answer, now and on each change. */
+		onFleetAsks: publicProcedure.subscription(() =>
+			observable<FleetAsk[]>((emit) => {
+				const send = (asks: FleetAsk[]) => emit.next(asks);
+				send(fleetAskBoard.current());
+				fleetAskBoard.on("asks", send);
+				return () => fleetAskBoard.off("asks", send);
+			}),
+		),
+
+		/** Fleet: the other Macs' loads as read now and on each change. */
+		onFleetLoads: publicProcedure.subscription(() =>
+			observable<FleetLoad[]>((emit) => {
+				const send = (loads: FleetLoad[]) => emit.next(loads);
+				send(fleetLoadBoard.current());
+				fleetLoadBoard.on("loads", send);
+				return () => fleetLoadBoard.off("loads", send);
+			}),
+		),
+
+		/** Fleet: asks the launcher where a session goes, for new screenshots, to open an action, or to send Take. */
+		askFleetLaunch: publicProcedure
+			.input(fleetLaunchRequest)
+			.mutation(({ input }) => askFleetLaunch(input)),
+
+		/** Fleet: which Macs this window may reach directly, now and on each change. */
+		onDirectMacs: publicProcedure.subscription(() =>
+			observable<DirectTable>((emit) => {
+				startDirectMacs();
+				const send = (table: DirectTable) => emit.next(table);
+				send(directMacs.table());
+				directMacs.on("table", send);
+				return () => directMacs.off("table", send);
+			}),
+		),
+
+		/** Fleet: a window is using this Mac, and the relay lets this user in. */
+		wantDirectMac: publicProcedure
+			.input(z.object({ routingKey: z.string(), userId: z.string() }))
+			.mutation(({ input }) => {
+				directMacs.want(input.routingKey, input.userId);
+			}),
+
+		/** Fleet: a direct request failed, or the relay refused this user. */
+		reportDirectMac: publicProcedure
+			.input(
+				z.object({
+					routingKey: z.string(),
+					problem: z.enum(["failed", "refused"]),
+				}),
+			)
+			.mutation(({ input }) => {
+				if (input.problem === "refused") directMacs.refuse(input.routingKey);
+				else directMacs.suspect(input.routingKey);
+			}),
+
+		/** Fleet: this Mac is back online, so test the links again. */
+		nudgeDirectMacs: publicProcedure.mutation(() => {
+			directMacs.nudge();
 		}),
 
 		getDirectoryStatus: publicProcedure

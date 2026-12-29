@@ -168,6 +168,8 @@ export async function createChatSessionInWorkspace(
 		terminalId?: string;
 		sessionId?: string;
 		withoutAgentConfig?: boolean;
+		/** Called only for a conversation this call began, not one it continued, resumed or replayed. */
+		onStarted?: (created: ChatSessionResult) => void;
 	} = {},
 ): Promise<ChatSessionResult> {
 	const input = createChatSessionSchema.parse(rawInput);
@@ -223,14 +225,19 @@ export async function createChatSessionInWorkspace(
 	}
 	const config = resolveHostAgentConfig(ctx.db, input.agent);
 	if (config) await seedWorkspaceAgentTrust(ctx.db, workspace, config);
-	return createChatSession(
+	const terminalId = launch.terminalId ?? crypto.randomUUID();
+	const created = createChatSession(
 		chat,
 		target,
 		{ ...input, model: input.model ?? input.pinnedModel, commandId },
 		workspace.worktreePath,
-		launch.terminalId,
+		terminalId,
 		launch.sessionId,
 	);
+	if (created.terminalId === terminalId && !input.resumeSessionId) {
+		launch.onStarted?.(created);
+	}
+	return created;
 }
 
 /**

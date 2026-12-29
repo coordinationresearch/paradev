@@ -53,6 +53,12 @@ elif [ -n "$SUPERSET_HOOK_HARNESS" ] && [ "$SUPERSET_HOOK_HARNESS" != "$AGENT_ID
   exit 0
 fi
 
+# Anything a Claude's Bash tool runs is the same case: a `claude -p`, or a
+# `claude --cloud` under `script`, would take the terminal's binding with its
+# SessionStart and end it with its SessionEnd. Only the outer Claude's shell sets
+# CLAUDE_CODE_EXECPATH: its own hooks don't have it, and new terminals drop it.
+[ -n "$CLAUDE_CODE_EXECPATH" ] && exit 0
+
 # Claude Code and Codex set agent_id only when the hook fires inside a
 # subagent (Task tool / spawn_agent). Subagent activity must not drive
 # terminal-level agent status, notifications, or the session id binding —
@@ -64,34 +70,53 @@ fi
 # First match only: a key can recur in nested objects (Claude's SubagentStop
 # repeats agent_type inside background_tasks), and a multi-line value would
 # break the JSON payload built from it.
+# This runs after every tool call and the agent waits for it, so nothing here
+# starts a program per field: bash matches the text itself and leaves the
+# answer in FIELD.
 json_field() {
+  FIELD=""
   for KEY in "$@"; do
-    VALUE=$(echo "$INPUT" | grep -oE "\"$KEY\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n 1 | grep -oE '"[^"]*"$' | tr -d '"')
-    [ -n "$VALUE" ] && { printf '%s' "$VALUE"; return; }
+    # The plain search first: it is much faster than the pattern on a long text.
+    case "$JSON" in *"\"$KEY\""*) ;; *) continue ;; esac
+    FIELD_PATTERN="\"$KEY\"[[:space:]]*:[[:space:]]*\"([^\"]*)\""
+    [[ $JSON =~ $FIELD_PATTERN ]] || continue
+    FIELD="${BASH_REMATCH[1]}"
+    [ -n "$FIELD" ] && return
   done
 }
 # A tool's own input or result can name an agent too: Claude's Agent tool
 # result carries the child's agentId. Claude writes the hook's own fields
-# before tool_input, so its markers are read from there.
-HOOK_FIELDS="$INPUT"
-[ "$AGENT_ID" = "claude" ] && HOOK_FIELDS=${INPUT%%'"tool_input"'*}
-SUBAGENT_ID=$(INPUT=$HOOK_FIELDS json_field agent_id agentId)
-SUBAGENT_TYPE=$(INPUT=$HOOK_FIELDS json_field agent_type agentType)
+# before tool_input, so its markers are read from there, and so is every other
+# field when the event, session and transcript are all there. That also keeps a
+# long tool result out of the searches.
+JSON="$INPUT"
+[ "$AGENT_ID" = "claude" ] && JSON=${INPUT%%'"tool_input"'*}
+json_field agent_id agentId; SUBAGENT_ID="$FIELD"
+json_field agent_type agentType; SUBAGENT_TYPE="$FIELD"
+for KEY in hook_event_name session_id transcript_path; do
+  case "$JSON" in *"\"$KEY\""*) ;; *) JSON="$INPUT" ;; esac
+done
 # transcript_path is the file the hook ran against (Claude: the parent
 # session; Codex: the child's own rollout); agent_transcript_path is the
 # child's transcript on SubagentStop. The host derives the child's file from
 # them so the subagent pane can follow it, and on a main-loop event keeps
 # transcript_path so a handoff reads the session where the harness wrote it.
-TRANSCRIPT_PATH=$(json_field transcript_path transcriptPath)
-AGENT_TRANSCRIPT_PATH=$(json_field agent_transcript_path agentTranscriptPath)
+json_field transcript_path transcriptPath; TRANSCRIPT_PATH="$FIELD"
+json_field agent_transcript_path agentTranscriptPath; AGENT_TRANSCRIPT_PATH="$FIELD"
 
-HOOK_SESSION_ID=$(json_field session_id sessionId conversationId)
-RESOURCE_ID=$(json_field resourceId resource_id)
+json_field session_id sessionId conversationId; HOOK_SESSION_ID="$FIELD"
+json_field resourceId resource_id; RESOURCE_ID="$FIELD"
 SESSION_ID=${RESOURCE_ID:-$HOOK_SESSION_ID}
 if [ -z "$SESSION_ID" ]; then
   # Codex's legacy notify callback (agent-turn-complete) carries the
   # resumable id as thread-id — the same id `codex resume` takes.
-  SESSION_ID=$(json_field thread-id thread_id)
+  json_field thread-id thread_id; SESSION_ID="$FIELD"
+fi
+# The codex wrapper says goodbye after any codex command, even `codex --version`,
+# naming no harness and no session. In a Codex's shell, which sets
+# CODEX_THREAD_ID, that would end the Codex that ran the command.
+if [ -z "$SUPERSET_HOOK_HARNESS$SESSION_ID" ] && [ -n "$CODEX_THREAD_ID" ]; then
+  exit 0
 fi
 
 # Claude/Mastra/Droid/Kimi use "hook_event_name"; Grok uses camelCase
@@ -100,10 +125,10 @@ fi
 # SUPERSET_HOOK_EVENT. It wins over the payload, which carries the user's
 # prompt text verbatim.
 EVENT_TYPE="$SUPERSET_HOOK_EVENT"
-[ -z "$EVENT_TYPE" ] && EVENT_TYPE=$(json_field hook_event_name hookEventName)
+[ -z "$EVENT_TYPE" ] && { json_field hook_event_name hookEventName; EVENT_TYPE="$FIELD"; }
 if [ -z "$EVENT_TYPE" ]; then
-  CODEX_TYPE=$(json_field type)
-  case "$CODEX_TYPE" in
+  json_field type
+  case "$FIELD" in
     agent-turn-complete|task_complete) EVENT_TYPE="Stop" ;;
     task_started) EVENT_TYPE="Start" ;;
     exec_approval_request|apply_patch_approval_request|request_user_input)
@@ -119,8 +144,8 @@ fi
 # --always-approve so tool approvals rarely prompt). Keep the case pattern
 # in sync with GROK_BLOCKING_NOTIFICATION_TYPES in agent-wrappers-grok.ts.
 if [ "$EVENT_TYPE" = "notification" ]; then
-  NOTIFICATION_TYPE=$(json_field notificationType notification_type)
-  case "$NOTIFICATION_TYPE" in
+  json_field notificationType notification_type
+  case "$FIELD" in
     permission_prompt|elicitation_dialog) EVENT_TYPE="PermissionRequest" ;;
     *) exit 0 ;;
   esac
@@ -177,7 +202,7 @@ codex_default_mode_questions_enabled() {
   esac
   codex_config_enables_default_mode_questions "${CODEX_HOME:-$HOME/.codex}/config.toml" && return 0
   codex_config_enables_default_mode_questions "${SUPERSET_CODEX_SYSTEM_CONFIG:-/etc/codex/config.toml}" && return 0
-  CODEX_DIR=$(json_field cwd)
+  json_field cwd; CODEX_DIR="$FIELD"
   while [ -n "$CODEX_DIR" ]; do
     codex_config_enables_default_mode_questions "$CODEX_DIR/.codex/config.toml" && return 0
     [ "$CODEX_DIR" = "/" ] && break
@@ -186,7 +211,7 @@ codex_default_mode_questions_enabled() {
   return 1
 }
 if [ "$AGENT_ID" = "codex" ] && [ "$EVENT_TYPE" = "PreToolUse" ] && [ -f "$TRANSCRIPT_PATH" ] \
-  && [ "$(json_field tool_name)" = "request_user_input" ]; then
+  && json_field tool_name && [ "$FIELD" = "request_user_input" ]; then
   COLLABORATION_MODE=$(codex_collaboration_mode '"type":"turn_context"')
   [ -n "$COLLABORATION_MODE" ] || COLLABORATION_MODE=$(codex_collaboration_mode '"type":"thread_settings_applied"')
   if [ "$COLLABORATION_MODE" = "default" ] && ! codex_default_mode_questions_enabled; then
@@ -201,8 +226,13 @@ if [ "$DEBUG_HOOKS_ENABLED" = "1" ]; then
   echo "[notify-hook] event=$EVENT_TYPE terminalId=$SUPERSET_TERMINAL_ID agentId=$AGENT_ID subagentId=$SUBAGENT_ID sessionId=$SESSION_ID hookSessionId=$HOOK_SESSION_ID resourceId=$RESOURCE_ID paneId=$SUPERSET_PANE_ID tabId=$SUPERSET_TAB_ID workspaceId=$SUPERSET_WORKSPACE_ID" >&2
 fi
 
+# Leaves $1 in ESCAPED, ready to sit inside a JSON string. The replacements are
+# quoted because bash 5.2 reads a bare backslash or & in one as special.
+BACKSLASH='\'
+QUOTE='"'
 json_escape() {
-  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+  ESCAPED=${1//"$BACKSLASH"/"$BACKSLASH$BACKSLASH"}
+  ESCAPED=${ESCAPED//"$QUOTE"/"$BACKSLASH$QUOTE"}
 }
 
 # Resolve the host-service endpoint at call time. SUPERSET_HOST_AGENT_HOOK_URL
@@ -220,18 +250,25 @@ dispatch_to_host() {
   DISPATCH_PAYLOAD="$1"
   HOOK_ACCEPTED="0"
   HOOK_DELIVERED_2XX="0"
-  HOOK_CANDIDATE_URLS="$SUPERSET_HOST_AGENT_HOOK_URL"
+  SEEN_HOOK_URLS=""
+  for HOOK_URL in $SUPERSET_HOST_AGENT_HOOK_URL; do
+    post_to_host "$HOOK_URL"
+    [ "$HOOK_ACCEPTED" = "1" ] && return 0
+  done
   for MANIFEST_FILE in "${SUPERSET_HOME_DIR:-$HOME/{{APP_HOME_DIR_NAME}}}"/host/*/manifest.json; do
     [ -f "$MANIFEST_FILE" ] || continue
-    MANIFEST_ENDPOINT=$(grep -oE '"endpoint"[[:space:]]*:[[:space:]]*"[^"]*"' "$MANIFEST_FILE" | head -1 | grep -oE '"[^"]*"$' | tr -d '"')
-    [ -n "$MANIFEST_ENDPOINT" ] || continue
-    HOOK_CANDIDATE_URLS="$HOOK_CANDIDATE_URLS $MANIFEST_ENDPOINT/trpc/notifications.hook"
+    JSON=$(< "$MANIFEST_FILE")
+    json_field endpoint
+    [ -n "$FIELD" ] || continue
+    post_to_host "$FIELD/trpc/notifications.hook"
+    [ "$HOOK_ACCEPTED" = "1" ] && return 0
   done
-
-  SEEN_HOOK_URLS=""
-  for HOOK_URL in $HOOK_CANDIDATE_URLS; do
-    case " $SEEN_HOOK_URLS " in *" $HOOK_URL "*) continue ;; esac
-    SEEN_HOOK_URLS="$SEEN_HOOK_URLS $HOOK_URL"
+  return 0
+}
+post_to_host() {
+    case " $SEEN_HOOK_URLS " in *" $1 "*) return 0 ;; esac
+    SEEN_HOOK_URLS="$SEEN_HOOK_URLS $1"
+    HOOK_URL="$1"
 
     RESPONSE=$("$CURL_BIN" -sX POST "$HOOK_URL" \
       --connect-timeout 2 --max-time 5 \
@@ -253,9 +290,11 @@ dispatch_to_host() {
     case "$STATUS_CODE" in
       2*) HOOK_DELIVERED_2XX="1" ;;
     esac
-  done
-  return 0
 }
+
+json_escape "$SUPERSET_TERMINAL_ID"; TERMINAL_ID_JSON="$ESCAPED"
+json_escape "$EVENT_TYPE"; EVENT_TYPE_JSON="$ESCAPED"
+json_escape "$TRANSCRIPT_PATH"; TRANSCRIPT_PATH_JSON="$ESCAPED"
 
 # Subagent events go to the host-service roster only: no
 # session id (a Codex child's session_id is its own thread, never the
@@ -264,7 +303,11 @@ dispatch_to_host() {
 if [ -n "$SUBAGENT_ID" ]; then
   debug_log "subagent event=$EVENT_TYPE terminalId=$SUPERSET_TERMINAL_ID agentId=$AGENT_ID subagentId=$SUBAGENT_ID subagentType=$SUBAGENT_TYPE"
   [ -n "$SUPERSET_TERMINAL_ID" ] || exit 0
-  dispatch_to_host "{\"json\":{\"terminalId\":\"$(json_escape "$SUPERSET_TERMINAL_ID")\",\"eventType\":\"$(json_escape "$EVENT_TYPE")\",\"subagent\":{\"id\":\"$(json_escape "$SUBAGENT_ID")\",\"type\":\"$(json_escape "$SUBAGENT_TYPE")\",\"sessionId\":\"$(json_escape "$HOOK_SESSION_ID")\",\"transcriptPath\":\"$(json_escape "$TRANSCRIPT_PATH")\",\"agentTranscriptPath\":\"$(json_escape "$AGENT_TRANSCRIPT_PATH")\"}}}"
+  json_escape "$SUBAGENT_ID"; SUBAGENT_ID_JSON="$ESCAPED"
+  json_escape "$SUBAGENT_TYPE"; SUBAGENT_TYPE_JSON="$ESCAPED"
+  json_escape "$HOOK_SESSION_ID"; HOOK_SESSION_ID_JSON="$ESCAPED"
+  json_escape "$AGENT_TRANSCRIPT_PATH"; AGENT_TRANSCRIPT_PATH_JSON="$ESCAPED"
+  dispatch_to_host "{\"json\":{\"terminalId\":\"$TERMINAL_ID_JSON\",\"eventType\":\"$EVENT_TYPE_JSON\",\"subagent\":{\"id\":\"$SUBAGENT_ID_JSON\",\"type\":\"$SUBAGENT_TYPE_JSON\",\"sessionId\":\"$HOOK_SESSION_ID_JSON\",\"transcriptPath\":\"$TRANSCRIPT_PATH_JSON\",\"agentTranscriptPath\":\"$AGENT_TRANSCRIPT_PATH_JSON\"}}}"
   exit 0
 fi
 
@@ -280,6 +323,7 @@ esac
 case "$EVENT_TYPE" in
   Stop|stop|Interrupt|AfterAgent|agent-turn-complete|task_complete|post_agent|post_agent_turn|StopFailure|stop_failure|Failed|failed|PermissionRequest|Elicitation|Notification|notification|PreToolUse|preToolUse|pre_tool_use|exec_approval_request|apply_patch_approval_request|request_user_input)
     for PREVIEW_KEY in $PREVIEW_KEYS; do
+      case "$INPUT" in *"\"$PREVIEW_KEY\""*) ;; *) continue ;; esac
       PREVIEW_VALUE=$(printf '%s' "$INPUT" | grep -oE "\"$PREVIEW_KEY\"[[:space:]]*:[[:space:]]*\"(\\\\.|[^\"\\\\])*\"" | head -n 1 | sed -E 's/^[^:]*:[[:space:]]*//')
       if [ -n "$PREVIEW_VALUE" ] && [ "$PREVIEW_VALUE" != '""' ]; then
         PREVIEW_FIELD=",\"preview\":$PREVIEW_VALUE"
@@ -290,11 +334,11 @@ case "$EVENT_TYPE" in
 esac
 
 ATTRIBUTION_FIELD=""
-[ -n "$SUPERSET_ACCOUNT_ATTRIBUTION_TOKEN" ] && ATTRIBUTION_FIELD=",\"attributionToken\":\"$(json_escape "$SUPERSET_ACCOUNT_ATTRIBUTION_TOKEN")\""
+[ -n "$SUPERSET_ACCOUNT_ATTRIBUTION_TOKEN" ] && { json_escape "$SUPERSET_ACCOUNT_ATTRIBUTION_TOKEN"; ATTRIBUTION_FIELD=",\"attributionToken\":\"$ESCAPED\""; }
 TRANSCRIPT_FIELD=""
-[ -n "$TRANSCRIPT_PATH" ] && TRANSCRIPT_FIELD=",\"transcriptPath\":\"$(json_escape "$TRANSCRIPT_PATH")\""
+[ -n "$TRANSCRIPT_PATH" ] && TRANSCRIPT_FIELD=",\"transcriptPath\":\"$TRANSCRIPT_PATH_JSON\""
 LAUNCH_FIELD=""
-[ -n "$SUPERSET_AGENT_LAUNCH_ID" ] && LAUNCH_FIELD=",\"launchId\":\"$(json_escape "$SUPERSET_AGENT_LAUNCH_ID")\""
+[ -n "$SUPERSET_AGENT_LAUNCH_ID" ] && { json_escape "$SUPERSET_AGENT_LAUNCH_ID"; LAUNCH_FIELD=",\"launchId\":\"$ESCAPED\""; }
 ACCOUNT_FIELD=""
 case "$EVENT_TYPE" in
   Attached|attached|SessionStart|sessionStart|session_start)
@@ -319,13 +363,16 @@ case "$EVENT_TYPE" in
         ;;
     esac
     if [ "$AGENT_ID" = "claude" ] || [ "$AGENT_ID" = "codex" ]; then
-    ACCOUNT_FIELD=",\"accountProfile\":\"$(json_escape "$ACCOUNT_PROFILE")\",\"apiKey\":$ACCOUNT_API_KEY"
+    json_escape "$ACCOUNT_PROFILE"
+    ACCOUNT_FIELD=",\"accountProfile\":\"$ESCAPED\",\"apiKey\":$ACCOUNT_API_KEY"
     fi
     ;;
 esac
 
 if [ -n "$SUPERSET_TERMINAL_ID" ]; then
-  dispatch_to_host "{\"json\":{\"terminalId\":\"$(json_escape "$SUPERSET_TERMINAL_ID")\",\"eventType\":\"$(json_escape "$EVENT_TYPE")\",\"agent\":{\"agentId\":\"$(json_escape "$AGENT_ID")\",\"sessionId\":\"$(json_escape "$SESSION_ID")\"}$PREVIEW_FIELD$ACCOUNT_FIELD$TRANSCRIPT_FIELD$LAUNCH_FIELD$ATTRIBUTION_FIELD}}"
+  json_escape "$AGENT_ID"; AGENT_ID_JSON="$ESCAPED"
+  json_escape "$SESSION_ID"; SESSION_ID_JSON="$ESCAPED"
+  dispatch_to_host "{\"json\":{\"terminalId\":\"$TERMINAL_ID_JSON\",\"eventType\":\"$EVENT_TYPE_JSON\",\"agent\":{\"agentId\":\"$AGENT_ID_JSON\",\"sessionId\":\"$SESSION_ID_JSON\"}$PREVIEW_FIELD$ACCOUNT_FIELD$TRANSCRIPT_FIELD$LAUNCH_FIELD$ATTRIBUTION_FIELD}}"
 fi
 
 exit 0

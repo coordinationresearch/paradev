@@ -1,6 +1,7 @@
 import type { DesktopNotification } from "@superset/shared/desktop-notification";
 import { Notification } from "electron";
 import { NOTIFICATION_EVENTS } from "shared/constants";
+import { getWorkspaceName } from "shared/env.shared";
 import {
 	appMayChime,
 	getSystemNotificationSound,
@@ -11,7 +12,8 @@ import { notificationsEmitter } from "./server";
 
 /** Shows a notification sent with `superset notifications show`. */
 export function showCliNotification(input: DesktopNotification): boolean {
-	if (!Notification.isSupported()) return false;
+	// Fleet: a named build shows no notification banners.
+	if (!Notification.isSupported() || getWorkspaceName()) return false;
 	void show(input);
 	return true;
 }

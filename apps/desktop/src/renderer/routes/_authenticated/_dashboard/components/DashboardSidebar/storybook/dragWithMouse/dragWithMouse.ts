@@ -40,7 +40,12 @@ export async function expectWithinFrames(
 export function laneOrder(root: HTMLElement, labels: string[]): string[] {
 	return labels
 		.map((label) => {
-			const header = root.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+			// Fleet: Projects has a heading only during a drag, so its first project stands for it.
+			const header = root.querySelector<HTMLElement>(
+				label === "Projects"
+					? '[aria-label="Projects"], [data-fleet-project]'
+					: `[aria-label="${label}"]`,
+			);
 			if (!header) throw new Error(`The ${label} lane has no header.`);
 			return { label, top: header.getBoundingClientRect().top };
 		})

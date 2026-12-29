@@ -1,0 +1,69 @@
+/** Rows from the bottom that can hold the box, with the agent's task list under it. */
+const ROWS = 40;
+/** Claude Code puts a no-break space after its box's mark, and a plain one after a sent message's. */
+const CLAUDE_BOX = /^❯\u00a0/;
+const CODEX_BOX = /^› (?!\d+\.\s)/;
+const MENU_ROW = /^\s*[❯›]|^\s*\d+[.)]\s/;
+const MENU_KEYS =
+	/\b(enter|esc) to (confirm|select|cancel|go back|close|exit)\b/i;
+
+/** Claude's box ends with a line. */
+const BOX_END = /^─{10,}/;
+const PASTED = /\[Pasted text #\d+/;
+const QUEUE_HINT = "Press up to edit queued messages";
+
+function rowsFromBox(
+	agentId: "claude" | "codex",
+	rows: readonly string[],
+): string[] {
+	const mark = agentId === "claude" ? CLAUDE_BOX : CODEX_BOX;
+	const last = rows.slice(-ROWS);
+	const at = last.findLastIndex((row) => mark.test(row));
+	return at < 0 ? [] : last.slice(at);
+}
+
+/**
+ * What stands in the agent's input box, or null when a menu or a dialog has
+ * its place: text sent then would pick something there.
+ */
+export function agentBox(
+	agentId: "claude" | "codex",
+	rows: readonly string[],
+): { text: string } | null {
+	const [box, ...under] = rowsFromBox(agentId, rows);
+	if (box === undefined) return null;
+	if (under.some((row) => MENU_ROW.test(row) || MENU_KEYS.test(row))) {
+		return null;
+	}
+	return { text: box.slice(2).trim() };
+}
+
+const packed = (text: string) => text.replace(/\s+/g, "");
+
+/** Whether they say the same, however the box wrapped it. */
+export const sameWords = (a: string, b: string) => packed(a) === packed(b);
+export const startsWith = (text: string, start: string) =>
+	packed(text).startsWith(packed(start));
+
+/** All of Claude's box, or null when it isn't on the screen. */
+export function claudeBox(rows: readonly string[]): {
+	text: string;
+	/** How many rows it's drawn on. */
+	rows: number;
+	/** Only the hint that messages wait their turn. */
+	isQueue: boolean;
+	/** It has a paste that is drawn as its number. */
+	isPaste: boolean;
+} | null {
+	const box = rowsFromBox("claude", rows);
+	const end = box.findIndex((row) => BOX_END.test(row));
+	if (end < 0) return null;
+	const drawn = box.slice(0, end);
+	const text = drawn.join("\n").slice(2).trim();
+	return {
+		text,
+		rows: drawn.length,
+		isQueue: sameWords(text, QUEUE_HINT),
+		isPaste: PASTED.test(text),
+	};
+}

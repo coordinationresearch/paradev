@@ -16,14 +16,17 @@ const findPageLinks = pageLinkFinder(env.NEXT_PUBLIC_WEB_URL);
 
 const MarkdownBlock = memo(function MarkdownBlock({
 	block,
+	complete,
 	first,
 }: {
 	block: string;
+	complete: boolean;
 	first: boolean;
 }) {
 	return (
 		<ChatMarkdown
 			className={first ? chatMarkdownFirstBlock : undefined}
+			complete={complete}
 			{...CHAT_MARKDOWN}
 		>
 			{block}
@@ -80,7 +83,12 @@ export function MarkdownView({
 	};
 	plan.stable.forEach((entry, index) => {
 		blocks.push(
-			<MarkdownBlock block={entry.block} first={index === 0} key={entry.key} />,
+			<MarkdownBlock
+				block={entry.block}
+				complete
+				first={index === 0}
+				key={entry.key}
+			/>,
 		);
 		pushCards(index);
 	});
@@ -100,6 +108,7 @@ export function MarkdownView({
 				// Keyed like the stable block it becomes, so a finished paragraph keeps its words.
 				<MarkdownBlock
 					block={plan.tail}
+					complete={final}
 					first={plan.stable.length === 0}
 					key={tailKey}
 				/>

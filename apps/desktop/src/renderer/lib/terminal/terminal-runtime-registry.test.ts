@@ -12,10 +12,8 @@ import {
 	runWhenParserIdle,
 	wrapWrite,
 } from "./parser-idle-gate";
-import {
-	terminalMeasurementsChanged,
-	tryPersistRuntimeState,
-} from "./terminal-runtime";
+import { savedCopies } from "./saved-copies-files";
+import { terminalMeasurementsChanged } from "./terminal-runtime";
 import { terminalRuntimeRegistry } from "./terminal-runtime-registry";
 
 test("new theme assignments reset query overrides while identical assignments preserve them", async () => {
@@ -30,6 +28,8 @@ test("new theme assignments reset query overrides while identical assignments pr
 	entries.set(key, {
 		terminalId,
 		instanceId: terminalId,
+		keepsCopy: true,
+		account: savedCopies.account,
 		runtime: {
 			container: null,
 			wrapper: { style: { setProperty() {} } },
@@ -71,46 +71,20 @@ test("new theme assignments reset query overrides while identical assignments pr
 	}
 });
 
-interface FakeStorageState {
-	values: Map<string, string>;
-	storage: Storage;
-}
-
-function createFakeStorage(): FakeStorageState {
-	const values = new Map<string, string>();
-	const storage = {
-		get length() {
-			return values.size;
-		},
-		clear: () => values.clear(),
-		getItem: (key: string) => values.get(key) ?? null,
-		key: (index: number) => Array.from(values.keys())[index] ?? null,
-		removeItem: (key: string) => values.delete(key),
-		setItem: (key: string, value: string) => values.set(key, value),
-	} as Storage;
-	return { values, storage };
-}
-
-const originalLocalStorage = Object.getOwnPropertyDescriptor(
-	globalThis,
-	"localStorage",
-);
-let fakeStorage: FakeStorageState;
+const realFiles = Reflect.get(savedCopies, "files");
 
 beforeEach(() => {
-	fakeStorage = createFakeStorage();
-	Object.defineProperty(globalThis, "localStorage", {
-		configurable: true,
-		value: fakeStorage.storage,
+	Object.assign(savedCopies, {
+		files: {
+			read: async () => null,
+			write: async () => false,
+			removeTerminal: async () => {},
+		},
 	});
 });
 
 afterEach(() => {
-	if (originalLocalStorage) {
-		Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
-	} else {
-		Reflect.deleteProperty(globalThis, "localStorage");
-	}
+	Object.assign(savedCopies, { files: realFiles });
 });
 
 describe("terminalRuntimeRegistry eviction cleanup", () => {
@@ -174,6 +148,8 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 			entries.set(key, {
 				terminalId,
 				instanceId: terminalId,
+				keepsCopy: true,
+				account: savedCopies.account,
 				runtime: {
 					container,
 					wrapper: {
@@ -236,44 +212,24 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		}
 	});
 
-	test("keeps a runtime when dimensions fail to persist", () => {
-		const terminalId = "dimensions-write-failure";
-		const setItem = fakeStorage.storage.setItem.bind(fakeStorage.storage);
-		fakeStorage.storage.setItem = (key: string, value: string) => {
-			if (key === `terminal-dims:${terminalId}`) {
-				throw new Error("dimensions write failed");
-			}
-			setItem(key, value);
-		};
-		const runtime = {
-			terminalId,
-			serializeAddon: { serialize: () => "serialized scrollback" },
-			lastCols: 120,
-			lastRows: 32,
-		};
-
-		expect(
-			tryPersistRuntimeState(
-				runtime as Parameters<typeof tryPersistRuntimeState>[0],
-			),
-		).toBe(false);
-		expect(fakeStorage.values.get(`terminal-buffer:${terminalId}`)).toBe(
-			"serialized scrollback",
-		);
-		expect(fakeStorage.values.has(`terminal-dims:${terminalId}`)).toBe(false);
-	});
-
 	test("release keeps runtimes on persist failure and warns once per terminal", () => {
 		const terminalIds = ["release-failure-a", "release-failure-b"];
 		const warnSpy = spyOn(console, "warn").mockImplementation(() => {});
 		const entries = terminalIds.map((terminalId) => ({
 			terminalId,
 			instanceId: terminalId,
+			keepsCopy: true,
+			account: savedCopies.account,
 			runtime: {
 				terminalId,
-				serializeAddon: { serialize: () => "serialized scrollback" },
+				serializeAddon: {
+					serialize: () => {
+						throw new Error("cannot serialize");
+					},
+				},
 				lastCols: 120,
 				lastRows: 32,
+				gate: { pending: 0 },
 			},
 			transport: {},
 			linkManager: null,
@@ -285,10 +241,6 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 			entryKeysByTerminalId: Map<string, Set<string>>;
 			persistFailureWarnedTerminalIds: Set<string>;
 		};
-		fakeStorage.storage.setItem = () => {
-			throw new Error("storage unavailable");
-		};
-
 		for (const entry of entries) {
 			const key = `${entry.terminalId}\u0000${entry.instanceId}`;
 			registryInternals.entries.set(key, entry);
@@ -307,8 +259,8 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 			expect(terminalRuntimeRegistry.has(terminalIds[1])).toBe(true);
 			expect(warnSpy).toHaveBeenCalledTimes(2);
 			expect(warnSpy.mock.calls.map((call) => call[0])).toEqual([
-				`[terminal-registry] state persist failed for ${terminalIds[0]}; keeping runtime alive (localStorage quota?)`,
-				`[terminal-registry] state persist failed for ${terminalIds[1]}; keeping runtime alive (localStorage quota?)`,
+				`[terminal-registry] state persist failed for ${terminalIds[0]}; keeping runtime alive`,
+				`[terminal-registry] state persist failed for ${terminalIds[1]}; keeping runtime alive`,
 			]);
 		} finally {
 			for (const entry of entries) {
@@ -342,6 +294,8 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		const entry = {
 			terminalId,
 			instanceId: terminalId,
+			keepsCopy: true,
+			account: savedCopies.account,
 			runtime,
 			transport: {
 				sessionEnded: true,
@@ -363,24 +317,20 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 
 		try {
 			terminalRuntimeRegistry.persistEndedSession(terminalId);
-			expect(fakeStorage.values.has(`terminal-buffer:${terminalId}`)).toBe(
-				false,
-			);
+			expect(savedCopies.peek(terminalId)).toBeNull();
 			parsed?.();
 			await Promise.resolve();
-			expect(fakeStorage.values.get(`terminal-buffer:${terminalId}`)).toBe(
+			expect(savedCopies.peek(terminalId)?.buffer).toBe(
 				"output\r\n[terminal] exited",
 			);
-			expect(
-				JSON.parse(
-					fakeStorage.values.get(`terminal-seq:${terminalId}`) ?? "null",
-				),
-			).toEqual({ epoch: "e1", seq: 42 });
+			expect(savedCopies.peek(terminalId)?.anchor).toEqual({
+				epoch: "e1",
+				seq: 42,
+			});
 		} finally {
 			registryInternals.entries.delete(entryKey);
 			registryInternals.entryKeysByTerminalId.delete(terminalId);
-			fakeStorage.values.delete(`terminal-buffer:${terminalId}`);
-			fakeStorage.values.delete(`terminal-seq:${terminalId}`);
+			savedCopies.remove(terminalId);
 		}
 	});
 
@@ -394,6 +344,8 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		const entry = {
 			terminalId,
 			instanceId: terminalId,
+			keepsCopy: true,
+			account: savedCopies.account,
 			runtime: {
 				terminalId,
 				serializeAddon: { serialize: () => "kept output" },
@@ -422,16 +374,14 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 			terminalRuntimeRegistry.persistEndedSession(terminalId);
 			callbacks[1]?.();
 			await Promise.resolve();
-			expect(fakeStorage.values.get(`terminal-buffer:${terminalId}`)).toBe(
-				"kept output",
-			);
+			expect(savedCopies.peek(terminalId)?.buffer).toBe("kept output");
 			callbacks[0]?.();
 			await Promise.resolve();
 			expect(resize).toHaveBeenCalledTimes(1);
 		} finally {
 			registryInternals.entries.delete(entryKey);
 			registryInternals.entryKeysByTerminalId.delete(terminalId);
-			fakeStorage.values.delete(`terminal-buffer:${terminalId}`);
+			savedCopies.remove(terminalId);
 		}
 	});
 
@@ -442,6 +392,8 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		const entry = {
 			terminalId,
 			instanceId: terminalId,
+			keepsCopy: true,
+			account: savedCopies.account,
 			runtime: {
 				terminalId,
 				serializeAddon: { serialize: () => "late output" },
@@ -472,13 +424,11 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 			registryInternals.entries.delete(entryKey);
 			parsed?.();
 			await Promise.resolve();
-			expect(fakeStorage.values.has(`terminal-buffer:${terminalId}`)).toBe(
-				false,
-			);
+			expect(savedCopies.peek(terminalId)).toBeNull();
 		} finally {
 			registryInternals.entries.delete(entryKey);
 			registryInternals.entryKeysByTerminalId.delete(terminalId);
-			fakeStorage.values.delete(`terminal-buffer:${terminalId}`);
+			savedCopies.remove(terminalId);
 		}
 	});
 
@@ -487,6 +437,8 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		const entry = {
 			terminalId,
 			instanceId: terminalId,
+			keepsCopy: true,
+			account: savedCopies.account,
 			runtime: {
 				terminalId,
 				serializeAddon: { serialize: () => "serialized scrollback" },
@@ -523,12 +475,13 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		try {
 			terminalRuntimeRegistry.release(terminalId);
 
-			expect(fakeStorage.values.get(`terminal-buffer:${terminalId}`)).toBe(
+			expect(savedCopies.peek(terminalId)?.buffer).toBe(
 				"serialized scrollback",
 			);
-			expect(fakeStorage.values.get(`terminal-dims:${terminalId}`)).toBe(
-				JSON.stringify({ cols: 120, rows: 32 }),
-			);
+			expect(savedCopies.peek(terminalId)).toMatchObject({
+				cols: 120,
+				rows: 32,
+			});
 			expect(disposeCalls).toEqual([{ persistedState: "preserve" }]);
 			expect(
 				registryInternals.persistFailureWarnedTerminalIds.has(terminalId),
@@ -548,6 +501,8 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		const entry = {
 			terminalId,
 			instanceId: terminalId,
+			keepsCopy: true,
+			account: savedCopies.account,
 			runtime: {
 				terminalId,
 				serializeAddon: { serialize },
@@ -582,7 +537,7 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		try {
 			terminalRuntimeRegistry.release(terminalId);
 
-			expect(fakeStorage.values.get(`terminal-buffer:${terminalId}`)).toBe(
+			expect(savedCopies.peek(terminalId)?.buffer).toBe(
 				"dead session scrollback",
 			);
 			expect(disposeCalls).toEqual([{ persistedState: "preserve" }]);
@@ -596,17 +551,19 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 
 	test("dispose clears persisted state even when eviction already removed the entry", () => {
 		const terminalId = "evicted-terminal";
-		fakeStorage.values.set(`terminal-buffer:${terminalId}`, "scrollback");
-		fakeStorage.values.set(
-			`terminal-dims:${terminalId}`,
-			JSON.stringify({ cols: 120, rows: 32 }),
-		);
+		savedCopies.save(terminalId, {
+			buffer: "scrollback",
+			cols: 120,
+			rows: 32,
+			currentAt: 1,
+			anchor: null,
+			proven: true,
+		});
 
 		expect(terminalRuntimeRegistry.has(terminalId)).toBe(false);
 		terminalRuntimeRegistry.dispose(terminalId);
 
-		expect(fakeStorage.values.has(`terminal-buffer:${terminalId}`)).toBe(false);
-		expect(fakeStorage.values.has(`terminal-dims:${terminalId}`)).toBe(false);
+		expect(savedCopies.peek(terminalId)).toBeNull();
 	});
 
 	test("defers eviction while flushed output is still being parsed", () => {
@@ -616,6 +573,8 @@ describe("terminalRuntimeRegistry eviction cleanup", () => {
 		const entry = {
 			terminalId,
 			instanceId: terminalId,
+			keepsCopy: true,
+			account: savedCopies.account,
 			runtime: {
 				container: null,
 				gate,
@@ -741,6 +700,8 @@ describe("terminalRuntimeRegistry copy selection", () => {
 		entries.set(key, {
 			terminalId,
 			instanceId: terminalId,
+			keepsCopy: true,
+			account: savedCopies.account,
 			runtime: {
 				terminal: {
 					getSelection: () => selection,
@@ -775,4 +736,123 @@ describe("terminalRuntimeRegistry copy selection", () => {
 			"",
 		);
 	});
+});
+
+test("resumeHost redials only that host's dropped terminals", () => {
+	const entries = (
+		terminalRuntimeRegistry as unknown as { entries: Map<string, unknown> }
+	).entries;
+	const redialed: string[] = [];
+	const add = (id: string, currentUrl: string, readyState: number) =>
+		entries.set(id, {
+			terminalId: id,
+			instanceId: id,
+			keepsCopy: true,
+			account: savedCopies.account,
+			transport: {
+				currentUrl,
+				connectionState: "closed",
+				stateListeners: new Set(),
+				_attachRetry: {},
+				_now: () => 0,
+				_lastInboundAt: 0,
+				_socket: { readyState, reconnect: () => redialed.push(id) },
+			},
+		});
+	const relay = "wss://relay.test/hosts";
+	add("dropped", `${relay}/org:a/terminal/1?token=x`, WebSocket.CLOSED);
+	add("open", `${relay}/org:a/terminal/2`, WebSocket.OPEN);
+	add("other-host", `${relay}/org:ab/terminal/3`, WebSocket.CLOSED);
+	try {
+		terminalRuntimeRegistry.resumeHost("https://relay.test/hosts/org:a");
+		expect(redialed).toEqual(["dropped"]);
+	} finally {
+		for (const id of ["dropped", "open", "other-host"]) entries.delete(id);
+	}
+});
+
+test("moveHost moves idle terminals onto a direct link and all of them off it", () => {
+	const entries = (
+		terminalRuntimeRegistry as unknown as { entries: Map<string, unknown> }
+	).entries;
+	const relay = "wss://relay.test/hosts/org:a/terminal/1";
+	const direct = "ws://127.0.0.1:5001/terminal/1";
+	let redialed: string[] = [];
+	const add = (
+		id: string,
+		url: string,
+		{ typedAt = 0, host = "org:a", connectionState = "open" } = {},
+	) =>
+		entries.set(id, {
+			terminalId: id,
+			instanceId: id,
+			keepsCopy: true,
+			account: savedCopies.account,
+			transport: {
+				currentUrl: `wss://relay.test/hosts/${host}/terminal/1`,
+				connectionState,
+				stateListeners: new Set(),
+				_attachRetry: {},
+				_now: () => 10_000,
+				_lastInputAt: typedAt,
+				_movedDirectAt: Number.NEGATIVE_INFINITY,
+				_socket: { url, reconnect: () => redialed.push(id) },
+			},
+		});
+	add("idle", relay);
+	add("typing", relay, { typedAt: 9_000 });
+	add("already", direct);
+	add("other-host", relay, { host: "org:ab" });
+	add("encoded", direct, { host: "org%3Aa" });
+	try {
+		expect(terminalRuntimeRegistry.moveHost("org:a", true)).toBe(false);
+		expect(redialed).toEqual(["idle"]);
+
+		redialed = [];
+		add("already", direct, { typedAt: 9_999, connectionState: "closed" });
+		expect(terminalRuntimeRegistry.moveHost("org:a", false)).toBe(true);
+		expect(redialed).toEqual(["already", "encoded"]);
+
+		redialed = [];
+		entries.clear();
+		for (let i = 0; i < 8; i++) add(`t${i}`, relay);
+		expect(terminalRuntimeRegistry.moveHost("org:a", true)).toBe(false);
+		expect(redialed).toHaveLength(6);
+	} finally {
+		entries.clear();
+	}
+});
+
+test("a terminal that lands back on the relay is left there for ten minutes", () => {
+	const entries = (
+		terminalRuntimeRegistry as unknown as { entries: Map<string, unknown> }
+	).entries;
+	let now = 10_000;
+	let redials = 0;
+	const url = "wss://relay.test/hosts/org:a/terminal/1";
+	const transport = {
+		currentUrl: url,
+		connectionState: "open",
+		stateListeners: new Set(),
+		_attachRetry: {},
+		_now: () => now,
+		_lastInputAt: 0,
+		_movedDirectAt: Number.NEGATIVE_INFINITY,
+		_socket: { url, reconnect: () => redials++ },
+	};
+	entries.set("t", { terminalId: "t", instanceId: "t", transport });
+	try {
+		const move = () => {
+			transport.connectionState = "open";
+			return terminalRuntimeRegistry.moveHost("org:a", true);
+		};
+		expect(move()).toBe(true);
+		expect(move()).toBe(false);
+		expect(redials).toBe(1);
+		now += 10 * 60_000;
+		expect(move()).toBe(true);
+		expect(redials).toBe(2);
+	} finally {
+		entries.clear();
+	}
 });

@@ -9,6 +9,11 @@ interface DeadKey {
  * the writer.
  */
 export const DEAD_KEYS: DeadKey[] = [
+	// Terminal contents; now private files that main keeps (saved-copies)
+	{ key: "terminal-buffer:", match: "prefix" },
+	{ key: "terminal-dims:", match: "prefix" },
+	{ key: "terminal-seq:", match: "prefix" },
+	{ key: "terminal-buffer-persisted-at", match: "exact" },
 	// Machine-wide cloud onboarding dismissal; replaced by cloud-onboarding-choices-v1, per person
 	{ key: "cloud-onboarding-dismissed-v1", match: "exact" },
 	// The channel side panel's tabs and the emoji picker's skin tone; both removed with the chat redesign

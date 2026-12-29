@@ -19,6 +19,12 @@ export interface DashboardSidebarActions
 		| "moveWorkspaceToSection"
 		| "setSectionColor"
 		| "setWorkspacePinned"
+		// Fleet: project sections act through here too (see the section actions hook).
+		| "deleteSection"
+		| "renameSection"
+		| "setProjectHidden"
+		| "toggleProjectCollapsed"
+		| "toggleSectionCollapsed"
 	> {
 	getHostWorkspaces: () => HostWorkspaceItem[];
 }
@@ -52,6 +58,14 @@ export function DashboardSidebarActionsProvider({
 				latest.current.state.setSectionColor(...args),
 			setWorkspacePinned: (...args) =>
 				latest.current.state.setWorkspacePinned(...args),
+			deleteSection: (...args) => latest.current.state.deleteSection(...args),
+			renameSection: (...args) => latest.current.state.renameSection(...args),
+			setProjectHidden: (...args) =>
+				latest.current.state.setProjectHidden(...args),
+			toggleProjectCollapsed: (...args) =>
+				latest.current.state.toggleProjectCollapsed(...args),
+			toggleSectionCollapsed: (...args) =>
+				latest.current.state.toggleSectionCollapsed(...args),
 			getHostWorkspaces: () => latest.current.workspaces,
 		}),
 		[],

@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { Server } from "@superset/pty-daemon";
 import { createDb, type HostDb } from "../db/index.ts";
 import { projects, workspaces } from "../db/schema.ts";
+import { sendWhileRead } from "../fleet-waiting-message/index.ts";
 import { buildWatchPrompt } from "../page-watch/buildPrompt.ts";
 import {
 	markTerminalAgentBindingEnded,
@@ -491,6 +492,48 @@ describe("writeFramedInputToSession / snapshotSession", () => {
 			fs.readFileSync(captureFile, "utf8"),
 			`\x1b[200~${text}\x1b[201~\n`,
 		);
+		await disposeSessionAndWait(terminalId, db);
+	});
+
+	// Fleet: a message that waited for this Mac.
+	test("a waiting message is typed only while the agent waits on what the user read", async () => {
+		const terminalId = `e2e-waiting-${randomUUID().slice(0, 8)}`;
+		const captureFile = path.join(TEST_HOME, `waiting-${terminalId}`);
+		const session = await createTerminalSessionInternal({
+			terminalId,
+			workspaceId,
+			db,
+			initialCommand: `stty raw -echo; cat > "${captureFile}"`,
+		});
+		assert.ok(!("error" in session));
+		await waitFor(() => fs.existsSync(captureFile), 5000);
+		const event = (eventType: string, occurredAt: number) =>
+			terminalAgentStore.recordEvent({
+				terminalId,
+				workspaceId,
+				agentId: "claude",
+				agentSessionId: "read",
+				eventType,
+				occurredAt,
+			});
+		const send = (text: string, read: number) =>
+			sendWhileRead(
+				{ terminalId, workspaceId, text, sessionId: "read", read },
+				{ db, terminalAgentStore },
+			);
+		event("Stop", 100);
+		assert.deepEqual(await send("why so fast?", 100), { sent: true });
+		event("Start", 200);
+		event("Stop", 300);
+		assert.deepEqual(await send("too late", 100), {
+			sent: false,
+			why: "moved-on",
+		});
+		assert.deepEqual(await send("and now?", 300), { sent: true });
+		const expected =
+			"\x1b[200~why so fast?\x1b[201~\r\x1b[200~and now?\x1b[201~\r";
+		await waitFor(() => fs.statSync(captureFile).size >= expected.length, 5000);
+		assert.equal(fs.readFileSync(captureFile, "utf8"), expected);
 		await disposeSessionAndWait(terminalId, db);
 	});
 

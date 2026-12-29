@@ -2,9 +2,11 @@ import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { claudeProjectDirName } from "@superset/agent-setup/claude-project-links";
+import { clipCommand, clipOutput, outputText } from "./command-turn";
 import { isFile } from "./is-file";
 import type {
 	HarnessEnv,
+	HarnessRecord,
 	HarnessSessionFiles,
 	HarnessSessionQuery,
 	HarnessSessionStore,
@@ -64,6 +66,7 @@ function layoutPath(root: string, query: HarnessSessionQuery): string | null {
 function searchProjects(
 	root: string,
 	fileName: string,
+	maxProjectDirs = MAX_PROJECT_DIRS_SCANNED,
 ): { path: string | null; complete: boolean } {
 	const projectsDir = join(root, "projects");
 	let entries: string[];
@@ -72,18 +75,31 @@ function searchProjects(
 	} catch {
 		return { path: null, complete: false };
 	}
-	for (const entry of entries.slice(0, MAX_PROJECT_DIRS_SCANNED)) {
+	for (const entry of entries.slice(0, maxProjectDirs)) {
 		const candidate = join(projectsDir, entry, fileName);
 		if (isFile(candidate)) return { path: candidate, complete: true };
 	}
 	return {
 		path: null,
-		complete: entries.length <= MAX_PROJECT_DIRS_SCANNED,
+		complete: entries.length <= maxProjectDirs,
 	};
+}
+
+interface ClaudeBlock {
+	type?: string;
+	text?: string;
+	id?: string;
+	name?: string;
+	input?: { command?: unknown; file_path?: unknown; notebook_path?: unknown };
+	tool_use_id?: string;
+	content?: unknown;
+	is_error?: boolean | null;
 }
 
 interface ClaudeEvent {
 	type?: string;
+	isMeta?: boolean;
+	isCompactSummary?: boolean;
 	attachment?: {
 		type?: string;
 		commandMode?: string;
@@ -91,8 +107,38 @@ interface ClaudeEvent {
 	};
 	message?: {
 		role?: string;
-		content?: string | Array<{ type?: string; text?: string }>;
+		content?: string | ClaudeBlock[];
 	};
+	toolUseResult?: unknown;
+}
+
+interface ClaudeToolUseResult {
+	/** Set when the command was still running as the result was written. */
+	backgroundTaskId?: string;
+	bashEditDiff?: { changedFiles?: unknown };
+}
+
+/** What Claude records as user text that the user did not type. */
+const HARNESS_TEXT_PREFIXES = [
+	"<task-notification",
+	"<local-command-",
+	"<bash-stdout",
+	"<system-reminder",
+	"[Request interrupted by user",
+];
+
+const EDIT_TOOLS = new Set(["Edit", "MultiEdit", "NotebookEdit", "Write"]);
+
+function kindOf(
+	event: ClaudeEvent,
+	text: string,
+): "user" | "assistant" | "summary" | "notice" {
+	if (event.type === "assistant") return "assistant";
+	if (event.isCompactSummary) return "summary";
+	return event.isMeta ||
+		HARNESS_TEXT_PREFIXES.some((prefix) => text.startsWith(prefix))
+		? "notice"
+		: "user";
 }
 
 function textOf(event: ClaudeEvent): string | null {
@@ -106,8 +152,46 @@ function textOf(event: ClaudeEvent): string | null {
 	return parts.length > 0 ? parts.join("\n") : null;
 }
 
-function parseTurns(raw: string): string[] {
-	const turns: string[] = [];
+function toolRecords(
+	block: ClaudeBlock,
+	toolUseResult: unknown,
+): HarnessRecord[] {
+	if (block.type === "tool_use" && block.id) {
+		const { command, file_path, notebook_path } = block.input ?? {};
+		const path = file_path ?? notebook_path;
+		return [
+			{
+				kind: "call",
+				id: block.id,
+				...(block.name === "Bash" &&
+					typeof command === "string" && { command: clipCommand(command) }),
+				...(EDIT_TOOLS.has(block.name ?? "") &&
+					typeof path === "string" && { path }),
+			},
+		];
+	}
+	if (block.type !== "tool_result" || !block.tool_use_id) return [];
+	const { backgroundTaskId, bashEditDiff } = (
+		toolUseResult && typeof toolUseResult === "object" ? toolUseResult : {}
+	) as ClaudeToolUseResult;
+	if (backgroundTaskId) return [];
+	const changed = bashEditDiff?.changedFiles;
+	const edits = (Array.isArray(changed) ? changed : [])
+		.filter((path): path is string => typeof path === "string")
+		.map((path): HarnessRecord => ({ kind: "edit", path }));
+	return [
+		...edits,
+		{
+			kind: "result",
+			id: block.tool_use_id,
+			output: clipOutput(outputText(block.content)),
+			failed: block.is_error === true,
+		},
+	];
+}
+
+function parse(raw: string): HarnessRecord[] {
+	const records: HarnessRecord[] = [];
 	for (const line of raw.split("\n")) {
 		if (!line) continue;
 		let event: ClaudeEvent;
@@ -126,16 +210,20 @@ function parseTurns(raw: string): string[] {
 				typeof attachment.prompt === "string" &&
 				attachment.prompt.trim()
 			) {
-				turns.push(`User: ${attachment.prompt.trim()}`);
+				records.push({ kind: "user", text: attachment.prompt.trim() });
 			}
 			continue;
 		}
 		if (event.type !== "user" && event.type !== "assistant") continue;
 		const text = textOf(event);
-		if (!text) continue;
-		turns.push(`${event.type === "user" ? "User" : "Assistant"}: ${text}`);
+		if (text) records.push({ kind: kindOf(event, text), text });
+		const content = event.message?.content;
+		if (!Array.isArray(content)) continue;
+		for (const block of content) {
+			records.push(...toolRecords(block, event.toolUseResult));
+		}
 	}
-	return turns;
+	return records;
 }
 
 export const claudeSessionFiles: HarnessSessionFiles = {
@@ -154,20 +242,29 @@ export const claudeSessionFiles: HarnessSessionFiles = {
 		return null;
 	},
 
-	parseTurns,
+	parse,
 };
 
+/** Only the launch env's store: that is where a relaunch will look. */
+export function hasClaudeSession(
+	query: HarnessSessionQuery,
+	maxProjectDirs?: number,
+): boolean | null {
+	const root = configDir(query.env);
+	if (!existsSync(root)) return null;
+	if (layoutPath(root, query)) return true;
+	const search = searchProjects(
+		root,
+		sessionFileName(query.sessionId),
+		maxProjectDirs,
+	);
+	if (search.path) return true;
+	// Absence is evidence only when the whole store was searched and the
+	// worktree's own project directory is there to have held the file.
+	if (!search.complete || !query.worktreePath) return null;
+	return existsSync(projectDir(root, query.worktreePath)) ? false : null;
+}
+
 export const claudeSessionStore: HarnessSessionStore = {
-	/** Only the launch env's store: that is where a relaunch will look. */
-	hasSession(query) {
-		const root = configDir(query.env);
-		if (!existsSync(root)) return null;
-		if (layoutPath(root, query)) return true;
-		const search = searchProjects(root, sessionFileName(query.sessionId));
-		if (search.path) return true;
-		// Absence is evidence only when the whole store was searched and the
-		// worktree's own project directory is there to have held the file.
-		if (!search.complete || !query.worktreePath) return null;
-		return existsSync(projectDir(root, query.worktreePath)) ? false : null;
-	},
+	hasSession: (query) => hasClaudeSession(query),
 };

@@ -1,6 +1,10 @@
 import { useLocation } from "@tanstack/react-router";
 import { useMemo } from "react";
 import {
+	type FleetMessageHits,
+	useFleetMessageHits,
+} from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetMessageHits";
+import {
 	type AccessibleV2Workspace,
 	useAccessibleWorkspaces,
 } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
@@ -17,6 +21,8 @@ import { scopeWorkspaces } from "../../utils/scopeWorkspaces";
 export interface SwitcherGroups {
 	groups: SwitcherGroup<AccessibleV2Workspace>[];
 	query: SwitcherQuery;
+	/** Fleet: what was said in each workspace that has the typed words. */
+	messages: FleetMessageHits;
 }
 
 export function useSwitcherGroups(
@@ -48,5 +54,13 @@ export function useSwitcherGroups(
 			),
 		[workspaces, query, currentId],
 	);
-	return { groups, query };
+	const searched = useMemo(
+		() =>
+			groups.flatMap((group) =>
+				group.rows.map(({ workspace: { id, hostId } }) => ({ id, hostId })),
+			),
+		[groups],
+	);
+	const messages = useFleetMessageHits(query.text, searched, enabled);
+	return { groups, query, messages };
 }

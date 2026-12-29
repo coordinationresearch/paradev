@@ -29,7 +29,12 @@ let hostUrl = "https://sandbox-a";
 let launching = false;
 
 function makeHost() {
-	let status: HostConnectionStatus = { state: "open", since: 0, probe: null };
+	let status: HostConnectionStatus = {
+		state: "open",
+		since: 0,
+		downSince: null,
+		probe: null,
+	};
 	let refs = 0;
 	const listeners = new Set<(status: HostConnectionStatus) => void>();
 	return {
@@ -46,7 +51,12 @@ function makeHost() {
 			return () => refs--;
 		},
 		emit(next: State) {
-			status = { state: next, since: status.since + 1, probe: null };
+			status = {
+				state: next,
+				since: status.since + 1,
+				downSince: null,
+				probe: null,
+			};
 			for (const listener of listeners) listener(status);
 		},
 		get retained() {

@@ -9,7 +9,7 @@ import { useCallback, useMemo } from "react";
 import { apiTrpcClient } from "renderer/lib/api-trpc-client";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
-import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
+import { useHostWorkspacesReader } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
 import {
 	type TrackableWorkspaceTransactionState,
@@ -200,8 +200,8 @@ function useTaskCachePatcher() {
 
 export function useOptimisticActions() {
 	const queryClient = useQueryClient();
-	const { workspaces: hostWorkspaces, cache: hostWorkspacesCache } =
-		useHostWorkspaces();
+	// Fleet: read at click time, so a row doesn't re-render on every list change.
+	const readHostWorkspaces = useHostWorkspacesReader();
 	const { t } = useLingui();
 	const runMutation = useOptimisticMutationRunner();
 	const patchTaskCaches = useTaskCachePatcher();
@@ -314,6 +314,8 @@ export function useOptimisticActions() {
 			patch: WorkspacePatch,
 		) => {
 			const transaction = runWorkspaceMutation(failureTitle, () => {
+				const { workspaces: hostWorkspaces, cache: hostWorkspacesCache } =
+					readHostWorkspaces();
 				const workspace = hostWorkspaces.find(
 					(item) => item.id === workspaceId,
 				);
@@ -326,13 +328,15 @@ export function useOptimisticActions() {
 						"The workspace's host is offline. Try again when it reconnects.",
 					);
 				}
-				hostWorkspacesCache.upsertWorkspace({
-					...workspace,
-					...patch,
-					worktreePath: workspace.worktreePath ?? "",
-					worktreeExists: workspace.worktreeExists ?? true,
-					updatedAt: new Date(),
-				});
+				const release = hostWorkspacesCache.holdWorkspace(
+					{
+						...workspace,
+						worktreePath: workspace.worktreePath ?? "",
+						worktreeExists: workspace.worktreeExists ?? true,
+						updatedAt: new Date(),
+					},
+					patch,
+				);
 				const promise = getHostServiceClientByUrl(hostUrl)
 					.workspace.update.mutate({
 						id: workspaceId,
@@ -341,6 +345,7 @@ export function useOptimisticActions() {
 						taskId: patch.taskId,
 						tags: patch.tags,
 					})
+					.finally(release)
 					.catch((error: unknown) => {
 						hostWorkspacesCache.invalidateHost(workspace.hostId);
 						throw error;
@@ -570,8 +575,7 @@ export function useOptimisticActions() {
 			},
 		};
 	}, [
-		hostWorkspaces,
-		hostWorkspacesCache,
+		readHostWorkspaces,
 		patchTaskCaches,
 		queryClient,
 		runMutation,

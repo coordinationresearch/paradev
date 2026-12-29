@@ -1,5 +1,6 @@
 import { cn } from "@superset/ui/utils";
 import type { MouseEventHandler, SyntheticEvent } from "react";
+import { fleetChipsClass } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import { useWorkspaceAgentsRowEnabled } from "renderer/stores/workspace-agents-row";
 import type { DashboardSidebarWorkspaceIndentation } from "../../../../../../types";
 import { DashboardSidebarAgentsChip } from "./components/DashboardSidebarAgentsChip";
@@ -64,6 +65,7 @@ export function DashboardSidebarWorkspaceChips({
 						? "pl-[50px]"
 						: "pl-[42px]",
 				onClick && "cursor-pointer",
+				fleetChipsClass(indentation, isInSection),
 			)}
 			onMouseDown={stopChipDragStart}
 			onTouchStart={stopChipDragStart}

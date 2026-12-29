@@ -1,1 +1,1 @@
-export { TerminalRichInput } from "./TerminalRichInput";
+export { addToDraft, TerminalRichInput } from "./TerminalRichInput";

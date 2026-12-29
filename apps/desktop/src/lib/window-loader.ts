@@ -1,4 +1,5 @@
 import type { BrowserWindow } from "electron";
+import { pageAddress } from "main/lib/fleet-pages/contract";
 import { env } from "shared/env.shared";
 
 /** Window IDs defined in the router configuration */
@@ -42,6 +43,8 @@ export function registerRoute(props: {
 	webContents.on(
 		"did-fail-load",
 		(_event, errorCode, errorDescription, validatedURL) => {
+			// Fleet: a private page's address is a credential.
+			if (pageAddress(validatedURL)) return;
 			console.error("[window-loader] Failed to load URL:", validatedURL);
 			console.error("[window-loader] Error code:", errorCode);
 			console.error("[window-loader] Error description:", errorDescription);

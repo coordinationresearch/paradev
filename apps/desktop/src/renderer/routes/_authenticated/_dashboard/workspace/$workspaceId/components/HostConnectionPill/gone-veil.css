@@ -1,0 +1,31 @@
+/*
+ * Fleet: a session whose Mac is gone is gray. Each pane has its own gray, which
+ * ends above the pane's message box: that still takes a message for later. With
+ * no pane open, one veil covers it all.
+ */
+[data-fleet-gone-veil],
+[data-fleet-gone-veil] ~ * [data-pane-kind]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 10;
+	pointer-events: none;
+	background: color-mix(in srgb, var(--background) 50%, transparent);
+	backdrop-filter: grayscale(1);
+}
+
+[data-fleet-gone-veil]:has(~ * [data-pane-kind]) {
+	display: none;
+}
+
+/*
+ * On every pane, and not only a gray one: Chromium 152 loses an anchor whose
+ * scope is set after it is drawn.
+ */
+[data-pane-kind] {
+	anchor-scope: --fleet-message-box;
+}
+
+[data-fleet-gone-veil] ~ * [data-pane-kind]::after {
+	bottom: anchor(--fleet-message-box top, 0px);
+}

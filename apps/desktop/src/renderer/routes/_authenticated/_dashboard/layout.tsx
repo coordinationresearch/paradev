@@ -10,6 +10,10 @@ import { DashboardSidebar } from "renderer/routes/_authenticated/_dashboard/comp
 import { DashboardSidebarPortsProvider } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/providers/DashboardSidebarPortsProvider";
 import { PortForwardsProvider } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/providers/PortForwardsProvider";
 import { WorkspaceSidebarPanel } from "renderer/routes/_authenticated/_dashboard/components/WorkspaceSidebarPanel";
+import {
+	FLEET_SHELL_ROW_CLASS,
+	FLEET_SIDEBAR_PANEL_CLASS,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/flatShell";
 import { useHistoryNavigationShortcuts } from "renderer/routes/_authenticated/_dashboard/hooks/useHistoryNavigationShortcuts";
 import { useOpenNewWorkspaceInViewedProject } from "renderer/routes/_authenticated/_dashboard/hooks/useOpenNewWorkspaceInViewedProject";
 import { useResumeMovesToThisComputer } from "renderer/routes/_authenticated/_dashboard/hooks/useResumeMovesToThisComputer";
@@ -27,11 +31,14 @@ import { useWorkspaceSidebarStore } from "renderer/stores/workspace-sidebar-stat
 import { ContentBoundary } from "../components/ContentBoundary";
 import { AddRepositoryModals } from "./components/AddRepositoryModals";
 import { ContentCard } from "./components/ContentCard";
-import { NavigationRail } from "./components/NavigationRail";
 import { RemotePortForwarder } from "./components/RemotePortForwarder";
 import { RestoreCloudWorkspaceMount } from "./components/RestoreCloudWorkspaceMount";
 import { SaveAsEnvironmentMount } from "./components/SaveAsEnvironmentMount";
 import { TitleBar } from "./components/TitleBar";
+import { FleetGridEntry } from "./fleet/components/FleetGridEntry";
+import { FleetNewWorkspace } from "./fleet/components/FleetNewWorkspace";
+import { FleetPriorityKeys } from "./fleet/components/FleetPriorityKeys";
+import { FleetUpkeep } from "./fleet/components/FleetUpkeep";
 import { TitleBarSlotsProvider } from "./providers/TitleBarSlotsProvider";
 import { browserRuntimeRegistry } from "./workspace/$workspaceId/hooks/usePaneRegistry/components/BrowserPane/browserRuntimeRegistry";
 
@@ -158,6 +165,10 @@ function DashboardLayout() {
 			<AddRepositoryModals />
 			<SaveAsEnvironmentMount />
 			<RestoreCloudWorkspaceMount />
+			<FleetGridEntry />
+			<FleetUpkeep />
+			<FleetNewWorkspace />
+			<FleetPriorityKeys workspaceId={currentWorkspaceId} />
 		</>
 	);
 
@@ -171,8 +182,9 @@ function DashboardLayout() {
 		// collapsed/closed sidebar in inline mode).
 		<DashboardSidebarPortsProvider
 			enabled={
-				portsDisplayMode === "topbar" ||
-				!isWorkspaceSidebarCollapsed ||
+				// Fleet: the title bar has no ports button, so only the inline
+				// list in the open sidebar reads them.
+				(portsDisplayMode === "inline" && !isWorkspaceSidebarCollapsed) ||
 				// Port forwarding follows the selected remote workspace and
 				// needs its port list even when no ports UI is on screen.
 				selectedWorkspaceIsRemote
@@ -184,15 +196,15 @@ function DashboardLayout() {
 					<>
 						<CommandPaletteHost />
 						<TitleBarSlotsProvider>
-							<div className="flex h-full w-full flex-col overflow-hidden bg-shell-frame">
+							<div className="flex h-full w-full flex-col overflow-hidden">
 								<TitleBar />
-								<div className="flex min-h-0 flex-1">
-									<NavigationRail />
+								{/* Fleet: no rail (FleetMenu in the title bar holds it), no margin or cards, and no ground, so the window's glass shows under the sidebar. */}
+								<div className={FLEET_SHELL_ROW_CLASS}>
 									<WorkspaceSidebarPanel
 										collapsedWidth={0}
 										slides
 										hold={browserPaneHold}
-										className="mb-1.5 h-auto self-stretch rounded-l-[10px] border-y border-l border-r-0 bg-sidebar [--sidebar:var(--shell-sidebar)]"
+										className={FLEET_SIDEBAR_PANEL_CLASS}
 									>
 										<DashboardSidebar />
 									</WorkspaceSidebarPanel>

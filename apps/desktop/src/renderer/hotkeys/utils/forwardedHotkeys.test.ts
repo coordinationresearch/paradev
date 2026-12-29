@@ -37,6 +37,10 @@ const { getForwardableChords, replayForwardedKey } = await import(
 	"./forwardedHotkeys"
 );
 
+const { noteCommand, useCommandHeldStore } = await import(
+	"renderer/routes/_authenticated/_dashboard/fleet/utils/commandHeld"
+);
+
 const key = (overrides: Partial<Parameters<typeof replayForwardedKey>[0]>) => ({
 	key: "w",
 	code: "KeyW",
@@ -71,11 +75,23 @@ describe("forwardedHotkeys", () => {
 		"OPEN_COMMAND_PALETTE",
 		"CHECK_RESOURCES",
 		"NEW_WORKSPACE",
+		"JUMP_TO_WORKSPACE_1",
+		"JUMP_TO_WORKSPACE_9",
 	] as const)("forwards the resolved shell binding for %s", (id) => {
 		const chord = getDispatchChord(id);
 		expect(chord).not.toBeNull();
 		if (!chord) throw new Error(`Missing default binding for ${id}`);
 		expect(getForwardableChords()).toContain(canonicalizeChord(chord));
+	});
+
+	test("notes ⌘ held in an embedded page and replays nothing", () => {
+		dispatchEvent.mockClear();
+		const command = { key: "Meta", code: "MetaLeft" };
+		noteCommand(true, 0);
+		useCommandHeldStore.setState({ isHeld: true });
+		expect(replayForwardedKey(key({ ...command, meta: false }))).toBe(true);
+		expect(useCommandHeldStore.getState().isHeld).toBe(false);
+		expect(dispatchEvent).not.toHaveBeenCalled();
 	});
 
 	test("replays split-right from either embedded surface", () => {
@@ -84,6 +100,25 @@ describe("forwardedHotkeys", () => {
 			"keydown",
 			"keyup",
 		]);
+	});
+
+	test("replays a held key as a repeat, so a switch flips once", () => {
+		const split = { key: "d", code: "KeyD" };
+		replayForwardedKey(key(split));
+		replayForwardedKey(key({ ...split, repeat: true }));
+		const downs = dispatchEvent.mock.calls
+			.map(([event]) => event)
+			.filter(({ type }) => type === "keydown");
+		expect(downs.map(({ init }) => init.repeat)).toEqual([false, true]);
+	});
+
+	test.each([
+		"Equal",
+		"NumpadAdd",
+	])("replays Cmd/Ctrl with the + on %s, which zooms in", (code) => {
+		const plus = { key: "+", code, shift: code === "Equal" };
+		expect(replayForwardedKey(key(plus))).toBe(true);
+		expect(replayForwardedKey(key({ ...plus, alt: true }))).toBe(false);
 	});
 
 	test("honors remapped and explicitly unassigned shell shortcuts", () => {

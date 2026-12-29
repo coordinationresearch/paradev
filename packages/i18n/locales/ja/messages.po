@@ -1175,6 +1175,9 @@ msgstr "{hidden, plural, one {#件の返信を表示} other {#件の返信を表
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, other {他 # 件の返信を表示}}"
 
+msgid "{hidden} more not shown"
+msgstr "ほか {hidden} 件は非表示"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {さらに#件のファイルを表示} other {さらに#件のファイルを表示}}"
 
@@ -1187,17 +1190,17 @@ msgstr "他 {hiddenLabel} 件。入力してリストを絞り込みます。"
 msgid "{hostName} is offline"
 msgstr "{hostName}はオフラインです"
 
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} はオフラインです。オンラインに戻ると、このエージェントが表示されます。"
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "エージェントをここに表示するには、{hostName} のアップデートが必要です。"
+
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText}で隠す"
 
 msgid "{hours} hours per seat each month"
 msgstr "1席あたり毎月 {hours} 時間"
-
-msgid "{hours}h"
-msgstr "{hours}時間"
-
-msgid "{hours}h {minutes}m"
-msgstr "{hours}時間{minutes}分"
 
 msgid "{imported, plural, one {Imported # worktree as a workspace} other {Imported # worktrees as workspaces}}"
 msgstr "{imported, plural, one {#件のワークツリーをワークスペースとしてインポートしました} other {#件のワークツリーをワークスペースとしてインポートしました}}"
@@ -2033,6 +2036,9 @@ msgstr "本番への変更の過半数が、人間が差分を読まないまま
 
 msgid "A manifest and a few skill files. Paradev puts it where every agent looks."
 msgstr "マニフェストと数個のスキルファイルだけ。Paradevが各エージェントの参照する場所に置きます。"
+
+msgid "A menu is open in the terminal. Close it first."
+msgstr "ターミナルでメニューが開いています。先に閉じてください。"
 
 msgid "A new version of Paradev is out. Reload to continue."
 msgstr "Paradev の新しいバージョンがあります。続けるには再読み込みしてください。"
@@ -3876,6 +3882,9 @@ msgstr "リーダーボードに戻る"
 msgid "Back to triggers"
 msgstr "トリガーに戻る"
 
+msgid "Back to version {version}"
+msgstr "バージョン{version}に戻る"
+
 msgid "Backed by"
 msgstr "支援者"
 
@@ -5655,6 +5664,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "組み合わせ可能なフォームレイアウト — react-hook-form用の@superset/ui/formと合わせて使います"
 
+msgid "Computer"
+msgstr "コンピュータ"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Conductor のチャット履歴。Conductor の Settings → Account からエクスポートしてください"
 
@@ -6695,6 +6707,9 @@ msgstr "確認できませんでした"
 msgid "Couldn't check connected accounts."
 msgstr "接続済みのアカウントを確認できませんでした。"
 
+msgid "Couldn't check for a newer version"
+msgstr "新しいバージョンを確認できませんでした"
+
 msgid "Couldn't check the move"
 msgstr "移動を確認できませんでした"
 
@@ -6926,6 +6941,9 @@ msgstr "ワークスペースに接続できませんでした"
 
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "メモを読み込めませんでした。しばらくしてからもう一度お試しください。"
+
+msgid "Couldn't read this session. Trying again."
+msgstr "このセッションを読み込めませんでした。再試行しています。"
 
 msgid "Couldn't read this terminal's context."
 msgstr "このターミナルのコンテキストを読み取れませんでした。"
@@ -9818,6 +9836,9 @@ msgstr "グループを絞り込むか名前を入力"
 msgid "Filter pages"
 msgstr "ページを絞り込む"
 
+msgid "Filter private pages on this Mac"
+msgstr "このMacのプライベートページを絞り込む"
+
 msgid "Filter projects"
 msgstr "プロジェクトを絞り込み"
 
@@ -9952,6 +9973,9 @@ msgstr "フラグ"
 
 msgid "Flame"
 msgstr "炎"
+
+msgid "Fleet"
+msgstr "Fleet"
 
 msgid "Fleets of agents plan, implement, review, and test each other's work. Humans set direction, arbitrate exceptions, and own taste. The unit of human attention is no longer the pull request. It is the decision."
 msgstr "エージェントのフリートが計画し、実装し、互いの仕事をレビューしテストします。人間は方向を定め、例外を裁定し、審美眼を担います。人間の注意の単位はもうプルリクエストではありません。意思決定です。"
@@ -10524,11 +10548,20 @@ msgstr "ホームへ"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "初回セットアップの手順をもう一度行います。プロジェクトと設定はそのまま残ります。"
 
+msgid "Go to {name}"
+msgstr "{name} へ移動"
+
 msgid "Go to Archived"
 msgstr "アーカイブ済みへ移動"
 
 msgid "Go to home"
 msgstr "ホームへ"
+
+msgid "Go to its chat"
+msgstr "チャットへ移動"
+
+msgid "Go to its workspace"
+msgstr "ワークスペースへ移動"
 
 msgid "Go to next page"
 msgstr "次のページへ"
@@ -11276,6 +11309,9 @@ msgstr "この期間"
 msgid "In under a year, more than 145,000 developers across 180 countries have run {productName} and created over 1.85 million agent workspaces."
 msgstr "公開から 1 年足らずで、180 か国の 14 万 5,000 人以上の開発者が {productName} を使い、185 万以上のエージェントワークスペースが作成されました。"
 
+msgid "In use in another window. Click to use it here."
+msgstr "別のウィンドウで使用中です。クリックするとここで使用できます。"
+
 msgid "In your next chat"
 msgstr "次のチャットから"
 
@@ -12009,6 +12045,9 @@ msgstr "エージェントの最終アクティビティ {0}"
 msgid "Last agent message"
 msgstr "最後のエージェントメッセージ"
 
+msgid "Last checked {ago}"
+msgstr "最終確認: {ago}"
+
 msgid "Last day of each month"
 msgstr "毎月末日"
 
@@ -12017,6 +12056,9 @@ msgstr "毎月末日 {time}"
 
 msgid "Last hour"
 msgstr "過去1時間"
+
+msgid "Last reply"
+msgstr "最後の返信"
 
 msgid "Last run"
 msgstr "最終実行"
@@ -13940,6 +13982,9 @@ msgstr "エージェントはまだありません"
 msgid "No agents yet."
 msgstr "エージェントはまだありません。"
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "エージェントはまだありません。ここで開始したエージェントと、それらがほかの Mac で開始したエージェントがこのリストに表示されます。"
+
 msgid "No API keys yet."
 msgstr "APIキーはまだありません。"
 
@@ -14272,6 +14317,10 @@ msgstr "ここで利用できるモバイルシミュレーターがありませ
 msgid "No name on file"
 msgstr "登録された名前はありません"
 
+msgctxt "agent status"
+msgid "No news"
+msgstr "応答なし"
+
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "まだ誰もエージェントアカウントを追加しておらず、エージェントの呼び出しもありません。"
 
@@ -14344,9 +14393,6 @@ msgstr "ポートはまだありません。このワークスペースのター
 
 msgid "No posts yet."
 msgstr "投稿はまだありません。"
-
-msgid "No PR for this branch"
-msgstr "このブランチのPRはありません"
 
 msgid "No prefix"
 msgstr "プレフィックスなし"
@@ -14894,6 +14940,10 @@ msgstr "公式クォータ · 5分ごとに更新"
 msgid "offline"
 msgstr "オフライン"
 
+msgid "Offline"
+msgstr "オフライン"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "オフライン"
 
@@ -16517,6 +16567,9 @@ msgstr "サウンドを選ぶか、独自の音声を追加してください。
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "テーマを選ぶか、システムの外観に従います。<0>マーケットプレイス<1/></0>や<2>ドキュメント<3/></2>をご覧ください。"
 
+msgid "Pick an agent to read along or reply."
+msgstr "エージェントを選択すると、内容を読んだり返信したりできます。"
+
 msgid "Pick an environment"
 msgstr "環境を選択"
 
@@ -16720,9 +16773,6 @@ msgstr "ポート番号"
 
 msgid "Ports"
 msgstr "ポート"
-
-msgid "Ports in top bar dropdown"
-msgstr "トップバーのドロップダウンにポートを表示"
 
 msgid "Ports on remote hosts"
 msgstr "リモートホストのポート"
@@ -16960,6 +17010,15 @@ msgstr "プライバシーポリシー"
 
 msgid "Private"
 msgstr "プライベート"
+
+msgid "Private page"
+msgstr "プライベートページ"
+
+msgid "Private pages"
+msgstr "プライベートページ"
+
+msgid "Private pages are off on this Mac"
+msgstr "このMacではプライベートページがオフになっています"
 
 msgid "Private. It reads this only in your chat with it."
 msgstr "非公開。あなたとのチャットでのみ読み込まれます。"
@@ -17324,6 +17383,9 @@ msgstr "待機中 · {position}"
 msgid "Queued messages"
 msgstr "キュー内のメッセージ"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "このMacで待機中です。バージョン番号はまだありません"
+
 msgid "Queued to Merge"
 msgstr "マージ待ちのキューに追加"
 
@@ -17633,6 +17695,10 @@ msgstr "ワークスペースのアクティビティを読み取り中"
 msgid "Reading your local usage…"
 msgstr "ローカルの使用量を読み取り中…"
 
+msgid "Ready"
+msgstr "準備完了"
+
+msgctxt "agent status"
 msgid "Ready"
 msgstr "準備完了"
 
@@ -19454,6 +19520,9 @@ msgstr "モデルを検索"
 msgid "Search pages"
 msgstr "ページを検索"
 
+msgid "Search Paradev pages"
+msgstr "Paradevのページを検索"
+
 msgid "Search people..."
 msgstr "ユーザーを検索..."
 
@@ -20014,6 +20083,9 @@ msgstr "セッションのスナップショットと巻き戻し"
 msgid "Session status"
 msgstr "セッションの状態"
 
+msgid "Session view"
+msgstr "セッションの表示"
+
 msgid "Sessions"
 msgstr "セッション"
 
@@ -20277,6 +20349,9 @@ msgstr "表示"
 msgid "Show {0} more"
 msgstr "さらに {0} 件を表示"
 
+msgid "Show {hidden} more"
+msgstr "さらに {hidden} 件を表示"
+
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "アプリ終了時に確認ダイアログを表示"
 
@@ -20324,9 +20399,6 @@ msgstr "詳細を表示"
 
 msgid "Show Details"
 msgstr "詳細を表示"
-
-msgid "Show detected ports as a dropdown in the top bar instead of a chip under each workspace in the sidebar."
-msgstr "検出したポートを、サイドバーの各ワークスペース下のチップではなくトップバーのドロップダウンに表示します。"
 
 msgid "Show device toolbar"
 msgstr "デバイスツールバーを表示"
@@ -20432,6 +20504,9 @@ msgstr "このエージェントのステータス表示と通知を有効にし
 
 msgid "Show text"
 msgstr "テキストを表示"
+
+msgid "Show the active terminal's agent as a chat, or as its terminal"
+msgstr "アクティブなターミナルのエージェントをチャットまたはターミナルとして表示"
 
 msgid "Show the next tab in the right sidebar without moving focus"
 msgstr "フォーカスを移動せずに右サイドバーの次のタブを表示"
@@ -21258,6 +21333,10 @@ msgstr "起動中"
 msgid "Starting"
 msgstr "起動中"
 
+msgctxt "agent status"
+msgid "Starting"
+msgstr "起動中"
+
 msgid "Starting {agentLabel}"
 msgstr "{agentLabel}を起動中"
 
@@ -21426,6 +21505,9 @@ msgstr "使用量の上限により停止"
 msgid "Stopped moving {name}"
 msgstr "{name} の移動を停止しました"
 
+msgid "Stopped on an API error"
+msgstr "API エラーにより停止"
+
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "ページの監視を停止しました"
@@ -21588,6 +21670,9 @@ msgstr "アカウントを切り替え"
 msgid "Switch account?"
 msgstr "アカウントを切り替えますか？"
 
+msgid "Switch Between Terminal and Chat"
+msgstr "ターミナルとチャットを切り替え"
+
 msgid "Switch from Orca to {companyName}"
 msgstr "Orca から {companyName} に乗り換える"
 
@@ -21654,35 +21739,11 @@ msgstr "タブ8に切り替え"
 msgid "Switch to Tab 9"
 msgstr "タブ9に切り替え"
 
-msgid "Switch to Workspace 1"
-msgstr "ワークスペース1に切り替え"
-
-msgid "Switch to Workspace 2"
-msgstr "ワークスペース2に切り替え"
-
-msgid "Switch to Workspace 3"
-msgstr "ワークスペース3に切り替え"
-
-msgid "Switch to Workspace 4"
-msgstr "ワークスペース4に切り替え"
-
-msgid "Switch to Workspace 5"
-msgstr "ワークスペース5に切り替え"
-
-msgid "Switch to Workspace 6"
-msgstr "ワークスペース6に切り替え"
-
-msgid "Switch to Workspace 7"
-msgstr "ワークスペース7に切り替え"
-
-msgid "Switch to Workspace 8"
-msgstr "ワークスペース8に切り替え"
-
-msgid "Switch to Workspace 9"
-msgstr "ワークスペース9に切り替え"
-
 msgid "Switch to…"
 msgstr "切り替え先…"
+
+msgid "Switch view ({keys})"
+msgstr "表示を切り替え ({keys})"
 
 msgid "Switch workspace"
 msgstr "ワークスペースを切り替え"
@@ -22114,6 +22175,15 @@ msgstr "エージェントが会話を複製し、分岐は新しいタブで開
 
 msgid "The agent crashed"
 msgstr "エージェントがクラッシュしました"
+
+msgid "The agent has stopped."
+msgstr "エージェントは停止しました。"
+
+msgid "The agent is asking something. Answer it first."
+msgstr "エージェントが質問しています。先に回答してください。"
+
+msgid "The agent is asking something. Answer it in the terminal."
+msgstr "エージェントが質問しています。ターミナルで回答してください。"
 
 msgid "The agent is signed out"
 msgstr "エージェントがサインアウトしています"
@@ -22581,6 +22651,12 @@ msgstr "チームの招待は期限切れか、存在しません。チームの
 msgid "The template for new workspaces could not be made; the current build was kept"
 msgstr "新しいワークスペース用のテンプレートを作成できませんでした。現在のビルドはそのまま保持されています"
 
+msgid "The terminal didn't take it."
+msgstr "ターミナルがメッセージを受け付けませんでした。"
+
+msgid "The terminal has words you typed and didn't send."
+msgstr "ターミナルに入力したまま送信していないテキストがあります。"
+
 msgid "The title shows everywhere this page is listed and in its link preview."
 msgstr "タイトルはこのページが一覧表示される場所すべてと、リンクのプレビューに表示されます。"
 
@@ -22717,11 +22793,17 @@ msgstr "このエージェントはクラウドワークスペースで実行で
 msgid "This agent doesn't let you message its subagents."
 msgstr "このエージェントでは、サブエージェントにメッセージを送れません。"
 
+msgid "This agent has finished."
+msgstr "このエージェントは終了しました。"
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "選択したデバイスにこのエージェントは存在しません(エージェントがリセットされた可能性があります)。新しいエージェントを選ぶまで実行は失敗します。"
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "このエージェントは Paradev に保存されたチャットのみ表示します。"
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "このエージェントはチャットで実行中です。チャットで内容を読んで返信してください。"
 
 msgid "This also:"
 msgstr "さらに次の処理も行われます:"
@@ -22930,6 +23012,9 @@ msgstr "このマシン"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "このマシンサイズは組織で利用できません。別のサイズを選んでください"
 
+msgid "This may not be the newest version"
+msgstr "最新バージョンではない可能性があります"
+
 msgid "This message is too long"
 msgstr "このメッセージは長すぎます"
 
@@ -22977,6 +23062,9 @@ msgstr "このページは別の組織にあります"
 
 msgid "This page isn't here"
 msgstr "このページはありません"
+
+msgid "This page isn't on this Mac yet"
+msgstr "このページはまだこのMacにありません"
 
 msgid "This page no longer exists"
 msgstr "このページは存在しません"
@@ -24010,6 +24098,9 @@ msgstr "アカウント名を変更するには、このコンピューターの
 msgid "Update Paradev on this host to edit its workspace config."
 msgstr "ワークスペースの設定を編集するには、このホストの Paradev を更新してください。"
 
+msgid "Update Paradev on this session's Mac to see its chat."
+msgstr "チャットを表示するには、このセッションの Mac で Paradev を更新してください。"
+
 msgid "Update payment method"
 msgstr "支払い方法を更新"
 
@@ -24369,6 +24460,7 @@ msgid "Version"
 msgstr "バージョン"
 
 #. placeholder {0}: entry.version
+#. placeholder {0}: shown.version
 msgid "Version {0}"
 msgstr "バージョン{0}"
 
@@ -25473,6 +25565,10 @@ msgstr "この応答を停止しました"
 msgid "You stopped this response at a tool call"
 msgstr "ツール呼び出しの時点でこの応答を停止しました"
 
+#. placeholder {0}: said.asked
+msgid "You: {0}"
+msgstr "あなた: {0}"
+
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total
 msgid "You'd be <0>#{0}</0> of {1}."
@@ -25599,6 +25695,9 @@ msgstr "GitHub のリンクはサインインしたアカウントから取得�
 
 msgid "Your last payment failed."
 msgstr "前回の支払いに失敗しました。"
+
+msgid "Your message may be in the terminal's box, not sent."
+msgstr "メッセージは未送信のままターミナルの入力欄にある可能性があります。"
 
 msgid "Your name"
 msgstr "あなたの名前"

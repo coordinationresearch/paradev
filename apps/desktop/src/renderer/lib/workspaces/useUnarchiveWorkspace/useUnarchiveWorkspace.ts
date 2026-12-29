@@ -99,16 +99,14 @@ export function useUnarchiveWorkspace(): (
 					)
 				: undefined;
 			const captured = toHostWorkspaceRow(row);
-			cache.upsertWorkspace({
-				...captured,
+			const release = cache.holdWorkspace(captured, {
 				archivedAt: null,
 				archiveReason: null,
 			});
 			try {
-				await getHostServiceClientByUrl(hostUrl).workspace.unarchive.mutate({
-					workspaceId,
-					source,
-				});
+				await getHostServiceClientByUrl(hostUrl)
+					.workspace.unarchive.mutate({ workspaceId, source })
+					.finally(release);
 			} catch (error) {
 				clearTimeout(progressTimer);
 				cache.upsertWorkspace(captured);

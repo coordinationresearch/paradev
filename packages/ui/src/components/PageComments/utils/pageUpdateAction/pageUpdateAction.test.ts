@@ -24,6 +24,18 @@ describe("pageUpdateAction", () => {
 		).toBe("offer");
 	});
 
+	test("swaps to anyone's version for a host that always does", () => {
+		expect(
+			pageUpdateAction({
+				shownVersion: 1,
+				nextVersion: 2,
+				publishedBy: "ana",
+				viewerId: "me",
+				alwaysSwap: true,
+			}),
+		).toBe("swap");
+	});
+
 	test("offers to a guest, who has no id to match", () => {
 		expect(
 			pageUpdateAction({

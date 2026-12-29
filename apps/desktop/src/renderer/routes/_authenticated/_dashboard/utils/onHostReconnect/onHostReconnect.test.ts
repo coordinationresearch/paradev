@@ -6,7 +6,12 @@ import type {
 import { onHostReconnect } from "./onHostReconnect";
 
 function fakeBus(initial: HostConnectionState) {
-	let status: HostConnectionStatus = { state: initial, since: 0, probe: null };
+	let status: HostConnectionStatus = {
+		state: initial,
+		since: 0,
+		downSince: null,
+		probe: null,
+	};
 	const listeners = new Set<(status: HostConnectionStatus) => void>();
 	return {
 		getConnectionStatus: () => status,
@@ -17,7 +22,7 @@ function fakeBus(initial: HostConnectionState) {
 			return () => listeners.delete(listener);
 		},
 		set(state: HostConnectionState) {
-			status = { state, since: 0, probe: null };
+			status = { state, since: 0, downSince: null, probe: null };
 			for (const listener of listeners) listener(status);
 		},
 		listenerCount: () => listeners.size,

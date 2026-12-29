@@ -9,6 +9,7 @@ import {
 	formatDate,
 	formatElapsed,
 	formatGbHours,
+	formatHours,
 	formatNumber,
 	formatPercent,
 	formatPrice,
@@ -201,5 +202,27 @@ describe("formatRelativePeriod", () => {
 		expect(formatRelativePeriod({ unit: "week", count: 1 }, "en")).toBe(
 			"Last week",
 		);
+	});
+});
+
+describe("formatHours", () => {
+	test("an hour or more is one number", () => {
+		const down = [60, 65, 75, 90, 599, 600, 810];
+		expect(down.map((minutes) => formatHours(minutes))).toEqual([
+			"1h",
+			"1h",
+			"1.2h",
+			"1.5h",
+			"9.9h",
+			"10h",
+			"13h",
+		]);
+		const up = [61, 75, 595, 610];
+		expect(up.map((minutes) => formatHours(minutes, "up"))).toEqual([
+			"1.1h",
+			"1.3h",
+			"10h",
+			"11h",
+		]);
 	});
 });

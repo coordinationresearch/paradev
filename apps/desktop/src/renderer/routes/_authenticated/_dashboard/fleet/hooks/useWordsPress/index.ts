@@ -1,0 +1,1 @@
+export { useWordsPress } from "./useWordsPress";

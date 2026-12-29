@@ -13,6 +13,29 @@ const tagSettings = [
 	},
 ];
 
+const renamed = {
+	eventType: "updated" as const,
+	project: {
+		id: "project",
+		name: "Renamed",
+		repoPath: "/tmp/project",
+		repoOwner: null,
+		repoName: null,
+		repoUrl: null,
+		worktreeBaseDir: null,
+		icon: null,
+		color: null,
+		createdAt: 1,
+		updatedAt: 2,
+	},
+};
+
+test("a project event before the first list isn't the list", () => {
+	expect(applyProjectChangedEvent(undefined, renamed, "project")).toBe(
+		undefined,
+	);
+});
+
 describe("old-host tag settings compatibility", () => {
 	test("normalization preserves project.list tag settings", () => {
 		expect(
@@ -30,26 +53,7 @@ describe("old-host tag settings compatibility", () => {
 			repoPath: "/tmp/project",
 			tagSettings,
 		});
-		const next = applyProjectChangedEvent(
-			[existing],
-			{
-				eventType: "updated",
-				project: {
-					id: "project",
-					name: "Renamed",
-					repoPath: "/tmp/project",
-					repoOwner: null,
-					repoName: null,
-					repoUrl: null,
-					worktreeBaseDir: null,
-					icon: null,
-					color: null,
-					createdAt: 1,
-					updatedAt: 2,
-				},
-			},
-			"project",
-		);
+		const next = applyProjectChangedEvent([existing], renamed, "project");
 		expect(next?.[0]?.tagSettings).toEqual(tagSettings);
 	});
 });

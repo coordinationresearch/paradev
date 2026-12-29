@@ -3,6 +3,7 @@ import { env } from "main/env.main";
 import { isPaneViewContents } from "main/lib/browser/pane-views";
 import { isBrowserPanePopup } from "main/lib/browser/popup-window";
 import { loadReactDevToolsExtension } from "main/lib/extensions";
+import { leavesFleetPage } from "main/lib/fleet-pages";
 import { leavesHtmlPreview } from "main/lib/html-preview-protocol";
 import { safeOpenExternal } from "main/lib/safe-url";
 import { PLATFORM } from "shared/constants";
@@ -50,9 +51,15 @@ function guardWebContents(
 	});
 	contents.on("will-frame-navigate", (event) => {
 		if (event.isMainFrame) return;
-		if (leavesHtmlPreview(event.frame?.url ?? "", event.url)) {
+		if (
+			leavesHtmlPreview(event.frame?.url ?? "", event.url) ||
+			leavesFleetPage(contents, event)
+		) {
 			event.preventDefault();
 		}
+	});
+	contents.on("will-redirect", (event) => {
+		if (leavesFleetPage(contents, event)) event.preventDefault();
 	});
 }
 

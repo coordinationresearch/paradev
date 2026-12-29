@@ -28,6 +28,12 @@ const HOST_SERVICE_RUNTIME_KEYS = new Set([
 
 const NODE_APP_KEYS = new Set(["NODE_ENV", "NODE_OPTIONS", "NODE_PATH"]);
 
+/**
+ * Set by a Claude in the shells it runs. notify.sh reads it as "an agent in
+ * this terminal started this run", so a new terminal must start without it.
+ */
+const OUTER_AGENT_KEYS = new Set(["CLAUDE_CODE_EXECPATH"]);
+
 const STRIP_PREFIXES = [
 	"npm_",
 	"npm_config_",
@@ -61,6 +67,7 @@ export function stripTerminalRuntimeEnv(
 		if (SENSITIVE_AUTH_KEYS.has(key)) continue;
 		if (HOST_SERVICE_RUNTIME_KEYS.has(key)) continue;
 		if (NODE_APP_KEYS.has(key)) continue;
+		if (OUTER_AGENT_KEYS.has(key)) continue;
 		if (STRIP_PREFIXES.some((prefix) => key.startsWith(prefix))) continue;
 		if (key.startsWith("SUPERSET_") && !SUPERSET_KEEP_KEYS.has(key)) continue;
 		if (RESERVED_PARADEV_ENV_KEYS.includes(key)) continue;

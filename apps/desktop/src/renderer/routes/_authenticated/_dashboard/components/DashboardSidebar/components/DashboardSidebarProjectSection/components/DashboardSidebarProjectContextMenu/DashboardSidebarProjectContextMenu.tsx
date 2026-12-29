@@ -24,6 +24,8 @@ import {
 	LuX,
 } from "react-icons/lu";
 import { useUserPreferences } from "renderer/hooks/useUserPreferences";
+import { FleetTierMenuItems } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetTierMenuItems";
+import { FLEET_HIDDEN } from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectTiers";
 import { useDashboardSidebarProjectGroups } from "../../../../providers/DashboardSidebarProjectGroupsProvider";
 import type { DashboardSidebarProject } from "../../../../types";
 
@@ -112,7 +114,7 @@ export function DashboardSidebarProjectContextMenu({
 					</>
 				)}
 				<ContextMenuSub>
-					<ContextMenuSubTrigger>
+					<ContextMenuSubTrigger disabled={groupId === FLEET_HIDDEN}>
 						<LuList className="size-4 mr-2" />
 						<Trans>Section</Trans>
 					</ContextMenuSubTrigger>
@@ -145,10 +147,13 @@ export function DashboardSidebarProjectContextMenu({
 					</ContextMenuSubContent>
 				</ContextMenuSub>
 				<ContextMenuSeparator />
-				<ContextMenuItem onSelect={onHide}>
-					<LuEyeOff className="size-4 mr-2" />
-					<Trans>Hide from Sidebar</Trans>
-				</ContextMenuItem>
+				<FleetTierMenuItems projectId={projectId} groupId={groupId} />
+				{groupId !== FLEET_HIDDEN && (
+					<ContextMenuItem onSelect={onHide}>
+						<LuEyeOff className="size-4 mr-2" />
+						<Trans>Hide from Sidebar</Trans>
+					</ContextMenuItem>
+				)}
 				{onDelete ? (
 					<ContextMenuItem variant="destructive" onSelect={onDelete}>
 						<LuTrash2 className="size-4 mr-2" />

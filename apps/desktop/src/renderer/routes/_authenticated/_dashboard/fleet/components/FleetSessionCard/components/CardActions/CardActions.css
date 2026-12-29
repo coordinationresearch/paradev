@@ -1,0 +1,11 @@
+@keyframes fleet-card-countdown {
+	from {
+		transform: scaleX(1);
+	}
+	to {
+		transform: scaleX(0);
+	}
+}
+.fleet-card-countdown {
+	animation: fleet-card-countdown linear forwards;
+}

@@ -12,6 +12,7 @@ import {
 } from "main/lib/notification-sound";
 import { notificationsEmitter } from "main/lib/notifications/server";
 import { NOTIFICATION_EVENTS } from "shared/constants";
+import { getWorkspaceName } from "shared/env.shared";
 import type { NotificationSourceFocusTarget } from "shared/notification-types";
 import { z } from "zod";
 import { publicProcedure, router } from "..";
@@ -104,11 +105,15 @@ export const createNotificationsRouter = (
 		showNative: publicProcedure
 			.input(showNativeInputSchema)
 			.mutation(async ({ input }) => {
-				const sound = input.chime ? getSystemNotificationSound() : null;
+				// Fleet: a named build shows no notification banners.
+				// A banner can't carry the chime then, so the app plays it.
+				const bannersOff = Boolean(getWorkspaceName());
+				const sound =
+					input.chime && !bannersOff ? getSystemNotificationSound() : null;
 				const appChimes =
 					input.chime && sound === null && (await appMayChime());
 
-				if (!Notification.isSupported()) {
+				if (!Notification.isSupported() || bannersOff) {
 					return {
 						success: false as const,
 						reason: "unsupported" as const,

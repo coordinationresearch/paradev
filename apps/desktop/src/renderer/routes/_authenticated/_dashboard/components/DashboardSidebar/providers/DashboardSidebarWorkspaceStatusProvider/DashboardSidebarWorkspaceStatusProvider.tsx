@@ -25,6 +25,10 @@ import { getHostEventBus } from "renderer/lib/host-event-bus";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { hostQueryFn } from "renderer/lib/hostQueryFn";
 import { refreshQuery } from "renderer/lib/refreshQuery";
+import {
+	type HostUrls,
+	returnedWorkspaces,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/returnedWorkspaces";
 import { deriveWorkspaceStatus } from "renderer/routes/_authenticated/_dashboard/utils/deriveWorkspaceStatus";
 import { onHostReconnect } from "renderer/routes/_authenticated/_dashboard/utils/onHostReconnect";
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
@@ -292,6 +296,7 @@ export function DashboardSidebarWorkspaceStatusProvider({
 	// watch + git fan-out on every change) for as long as the dashboard was
 	// open. Inactive rows' cached counts are refreshed on activation
 	// instead (see the effect after this one).
+	const previousHostUrlsRef = useRef<HostUrls>(new Map());
 	useEffect(() => {
 		const cleanups: Array<() => void> = [];
 		const retainedHostUrls = new Set<string>();
@@ -323,6 +328,18 @@ export function DashboardSidebarWorkspaceStatusProvider({
 				),
 			),
 		);
+		// Fleet: a Mac that drops loses its URL here, and gets it back only after
+		// its bus has opened again, too late for onHostReconnect to see.
+		const hostUrls: HostUrls = new Map(
+			targets.map(({ workspaceId, hostUrl }) => [workspaceId, hostUrl]),
+		);
+		for (const workspaceId of returnedWorkspaces(
+			previousHostUrlsRef.current,
+			hostUrls,
+		)) {
+			refreshQuery(queryClient, getTerminalAgentBindingsQueryKey(workspaceId));
+		}
+		previousHostUrlsRef.current = hostUrls;
 
 		return () => {
 			for (const cleanup of cleanups) cleanup();
