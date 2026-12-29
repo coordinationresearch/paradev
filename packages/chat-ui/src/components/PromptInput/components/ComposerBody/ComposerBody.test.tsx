@@ -257,3 +257,19 @@ test("⌘↩ on an empty composer asks to steer the queue, and plain Enter does 
 	expect(onEmptyModifierSubmit).toHaveBeenCalledTimes(1);
 	expect(onSubmit).not.toHaveBeenCalled();
 });
+
+// Chromium moves focus with the selection only in the frame that has the
+// keyboard, so ⌘N from a page pane opened a composer without the cursor.
+test("a composer that opens takes the cursor even when moving the selection doesn't", async () => {
+	const frame = document.createElement("iframe");
+	document.body.append(frame);
+	frame.focus();
+	const view = render(
+		<PromptInput autoFocus commands={[]} mentionProviders={[]} />,
+	);
+	await act(async () => {});
+	expect(document.activeElement).toBe(
+		view.container.querySelector("[contenteditable]"),
+	);
+	frame.remove();
+});

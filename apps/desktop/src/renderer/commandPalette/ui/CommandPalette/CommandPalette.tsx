@@ -18,6 +18,14 @@ import {
 	useState,
 } from "react";
 import { resolveHotkeyFromEvent } from "renderer/hotkeys";
+import { FleetSwapFooter } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSwapFooter";
+import {
+	backToGrid,
+	focusPlaced,
+	newInGrid,
+	SWAP_PLACEHOLDER,
+	useGridSwapStore,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridSwap";
 import { useOpenNewWorkspaceInViewedProject } from "renderer/routes/_authenticated/_dashboard/hooks/useOpenNewWorkspaceInViewedProject";
 import { useCommandContext } from "../../core/ContextProvider";
 import { executeCommand } from "../../core/execute";
@@ -46,6 +54,9 @@ export function CommandPalette() {
 	const popFrame = useFrameStackStore((s) => s.popFrame);
 	const reset = useFrameStackStore((s) => s.reset);
 	const openNewWorkspace = useOpenNewWorkspaceInViewedProject();
+
+	const isSwapping = useGridSwapStore((s) => s.isOn);
+	const notePress = useGridSwapStore((s) => s.notePress);
 
 	const context = useCommandContext();
 	const [query, setQuery] = useState("");
@@ -123,14 +134,15 @@ export function CommandPalette() {
 	// defaultPrevented.
 	const handleRootKeyDown = useCallback(
 		(event: React.KeyboardEvent) => {
+			notePress(event.metaKey && event.key === "Enter");
 			if (
-				isSwitcher &&
+				(isSwitcher || isSwapping) &&
 				resolveHotkeyFromEvent(event.nativeEvent) === "NEW_WORKSPACE"
 			) {
 				event.preventDefault();
 				event.stopPropagation();
 				handleOpenChange(false);
-				openNewWorkspace();
+				if (!newInGrid()) openNewWorkspace();
 				return;
 			}
 			if (event.key !== "Enter") return;
@@ -140,7 +152,7 @@ export function CommandPalette() {
 			event.preventDefault();
 			button.click();
 		},
-		[isSwitcher, handleOpenChange, openNewWorkspace],
+		[isSwitcher, isSwapping, notePress, handleOpenChange, openNewWorkspace],
 	);
 
 	useEffect(() => {
@@ -173,9 +185,11 @@ export function CommandPalette() {
 			? t({
 					message: `Search in ${frameTitle}…`,
 				})
-			: isSwitcher
-				? t({ message: "Switch to…" })
-				: t({ message: "Search workspaces, commands, files…" });
+			: isSwapping
+				? SWAP_PLACEHOLDER
+				: isSwitcher
+					? t({ message: "Switch to…" })
+					: t({ message: "Search workspaces, commands, files…" });
 
 	// Radix would focus the first tabbable, which is the back arrow once a
 	// frame is open; typing is what the palette is for.
@@ -196,10 +210,20 @@ export function CommandPalette() {
 	);
 
 	return (
-		<Dialog open={open} onOpenChange={handleOpenChange}>
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (!next) backToGrid();
+				handleOpenChange(next);
+			}}
+		>
 			<DialogContent
 				showCloseButton={false}
 				onOpenAutoFocus={focusInput}
+				onCloseAutoFocus={(event) => {
+					if (focusPlaced()) event.preventDefault();
+				}}
+				onClickCapture={(event) => notePress(event.metaKey)}
 				onInteractOutside={(event) => {
 					// The toggle's own click closes the palette; closing here too would reopen it.
 					if (
@@ -248,7 +272,11 @@ export function CommandPalette() {
 							<CommandListView query={query} onSelect={handleSelect} />
 						)}
 					</QueryContext.Provider>
-					{!currentFrame && !isSwitcher ? <CommandPaletteFooter /> : null}
+					{currentFrame || isSwitcher ? null : !isSwapping ? (
+						<CommandPaletteFooter />
+					) : (
+						<FleetSwapFooter />
+					)}
 				</Command>
 			</DialogContent>
 		</Dialog>

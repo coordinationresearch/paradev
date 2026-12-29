@@ -40,7 +40,7 @@ export function BootsTable({
 	onRows,
 }: BootsTableProps) {
 	const { i18n } = useLingui();
-	const { formatDateTime, formatList, formatNumber } = useFormat();
+	const { formatDateTime, formatHours, formatNumber } = useFormat();
 	const { dollars } = useUsageFormat();
 	const loaded = pages.data?.pages ?? [];
 	const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
@@ -53,19 +53,13 @@ export function BootsTable({
 	}, [walking, isFetchingNextPage, fetchNextPage]);
 	const index = Math.max(0, Math.min(wanted, loaded.length - 1));
 	const boots = loaded[index]?.items ?? [];
-	const unit = (value: number, name: "hour" | "minute" | "second") =>
+	const unit = (value: number, name: "minute" | "second") =>
 		formatNumber(value, { style: "unit", unit: name, unitDisplay: "narrow" });
 	const duration = (minutes: number) => {
 		const seconds = Math.round(minutes * 60);
 		if (seconds < 60) return unit(seconds, "second");
-		const hours = Math.floor(seconds / 3600);
-		const rest = Math.floor((seconds % 3600) / 60);
-		return hours === 0
-			? unit(rest, "minute")
-			: formatList([unit(hours, "hour"), unit(rest, "minute")], {
-					type: "unit",
-					style: "narrow",
-				});
+		const whole = Math.floor(seconds / 60);
+		return whole < 60 ? unit(whole, "minute") : formatHours(whole);
 	};
 
 	if (walking || !pages.data) {

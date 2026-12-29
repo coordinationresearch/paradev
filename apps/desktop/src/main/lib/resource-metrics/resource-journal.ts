@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { listPtyDaemonManifests } from "@superset/host-service/daemon-manifest";
 import { rotateLogIfOversized } from "@superset/shared/rotating-log";
 import { app, webContents } from "electron";
-import { SUPERSET_HOME_DIR } from "../app-environment";
+import { HOST_HOME_DIR, SUPERSET_HOME_DIR } from "../app-environment";
 import { isPaneViewContents } from "../browser/pane-views";
 import { readManifest } from "../host-service-manifest";
 import {
@@ -149,17 +149,19 @@ function webContentsKindByPid(): Map<number, string> {
 }
 
 async function readRoots() {
-	const organizationIds = await readdir(
-		path.join(SUPERSET_HOME_DIR, "host"),
-	).catch(() => []);
+	const organizationIds = await readdir(path.join(HOST_HOME_DIR, "host")).catch(
+		() => [],
+	);
 	const hostServicePids = organizationIds.flatMap((organizationId) => {
 		const pid = readManifest(organizationId)?.pid;
 		return pid ? [{ organizationId, pid }] : [];
 	});
-	const ptyDaemonPids = listPtyDaemonManifests().map((manifest) => ({
-		organizationId: manifest.organizationId,
-		pid: manifest.pid,
-	}));
+	const ptyDaemonPids = listPtyDaemonManifests(HOST_HOME_DIR).map(
+		(manifest) => ({
+			organizationId: manifest.organizationId,
+			pid: manifest.pid,
+		}),
+	);
 	return { hostServicePids, ptyDaemonPids };
 }
 

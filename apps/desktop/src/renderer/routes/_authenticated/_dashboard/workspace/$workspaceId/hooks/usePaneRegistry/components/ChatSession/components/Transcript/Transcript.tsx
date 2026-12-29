@@ -475,7 +475,8 @@ export function Transcript({
 					<MessageScroller.Content
 						className={cn(
 							CHAT_COLUMN_CLASSNAME,
-							"flex select-text flex-col pt-4 pb-8",
+							// The scroller follows what the content grows by, and padding isn't content.
+							"flex select-text flex-col pt-4 pb-8 after:h-[var(--chat-box,0px)] after:shrink-0 after:content-['']",
 						)}
 					>
 						<TranscriptHarnessProvider value={snapshot.session?.harness}>
@@ -485,7 +486,7 @@ export function Transcript({
 						</TranscriptHarnessProvider>
 					</MessageScroller.Content>
 				</MessageScroller.Viewport>
-				<div className="pointer-events-none absolute inset-x-0 bottom-9 flex justify-center">
+				<div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--chat-box,0px)+2.25rem)] flex justify-center">
 					<ScrollToBottomButton />
 				</div>
 				{replySelection.selection && onQuote && viewport && (

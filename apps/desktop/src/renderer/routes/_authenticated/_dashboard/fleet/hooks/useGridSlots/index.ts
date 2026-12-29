@@ -1,0 +1,1 @@
+export { useGridSlots } from "./useGridSlots";

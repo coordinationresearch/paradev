@@ -18,6 +18,24 @@ export interface HarnessSessionQuery {
 	env: HarnessEnv;
 }
 
+export type HarnessTurn =
+	| {
+			/** `notice` is text the harness put in the user's place. */
+			kind: "user" | "assistant" | "summary" | "notice";
+			text: string;
+	  }
+	| { kind: "command"; command: string; output: string; failed: boolean }
+	| { kind: "edit"; path: string };
+
+/**
+ * What one chunk of a session file holds. A call and its result can sit in
+ * different chunks, so they stay apart until `resolveOutcomes` has them all.
+ */
+export type HarnessRecord =
+	| HarnessTurn
+	| { kind: "call"; id: string; command?: string; path?: string }
+	| { kind: "result"; id: string; output: string; failed: boolean };
+
 /**
  * A harness that keeps one file per session: where to find it and how to read
  * the conversation out of it. The lookup order, the trust rule for a reported
@@ -29,11 +47,8 @@ export interface HarnessSessionQuery {
 export interface HarnessSessionFiles {
 	/** The session's file, found from the harness's layout under `env`. */
 	locate(query: HarnessSessionQuery): string | null;
-	/**
-	 * The conversation turns in a chunk of a session file, for handing it to
-	 * another agent. The chunk may start mid-line.
-	 */
-	parseTurns?(raw: string): string[];
+	/** A chunk's records, oldest first. The chunk may start mid-line. */
+	parse?(raw: string): HarnessRecord[];
 }
 
 /**

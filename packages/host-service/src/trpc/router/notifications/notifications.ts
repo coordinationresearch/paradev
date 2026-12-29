@@ -179,7 +179,7 @@ export const notificationsRouter = router({
 		if (repeatsOpenPrompt) {
 			return { success: true, ignored: true as const };
 		}
-		ctx.terminalAgentStore.recordEvent({
+		const recorded = ctx.terminalAgentStore.recordEvent({
 			account,
 			launchId: trimOrUndefined(input.launchId),
 			terminalId: input.terminalId,
@@ -190,6 +190,9 @@ export const notificationsRouter = router({
 			...(agent?.definitionId ? { definitionId: agent.definitionId } : {}),
 			occurredAt,
 		});
+		if (!recorded) {
+			return { success: true, ignored: true as const };
+		}
 		const transcriptPath = trimOrUndefined(input.transcriptPath);
 		if (
 			agent?.sessionId &&

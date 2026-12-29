@@ -15,6 +15,7 @@ import { PlusIcon } from "lucide-react";
 import {
 	type ComponentProps,
 	type ReactNode,
+	type Ref,
 	useCallback,
 	useLayoutEffect,
 	useRef,
@@ -60,6 +61,8 @@ interface TabBarProps<TData> {
 	className?: string;
 	/** Keeps a window-drag gap after the tabs, for a bar in a window title bar. */
 	dragGutter?: boolean;
+	/** Gets the element where the open pane may draw its header (`PaneDefinition.headerInTabBar`). */
+	headerSlotRef?: Ref<HTMLDivElement>;
 	store: StoreApi<WorkspaceStore<TData>>;
 	tabs: Tab<TData>[];
 	registry: PaneRegistry<TData>;
@@ -148,6 +151,7 @@ function AddTabButton<_TData>({
 export function TabBar<TData>({
 	className,
 	dragGutter = false,
+	headerSlotRef,
 	store,
 	tabs,
 	registry,
@@ -399,6 +403,7 @@ export function TabBar<TData>({
 		>
 			{renderTabBarLeading && (
 				<div
+					data-tab-bar-end=""
 					className={cn(
 						"flex h-full shrink-0 items-stretch",
 						!isCards && "border-b border-border",
@@ -520,8 +525,16 @@ export function TabBar<TData>({
 					)}
 				/>
 			)}
+			{isCards && (
+				<div
+					ref={headerSlotRef}
+					data-tab-bar-header=""
+					className="no-drag flex h-full min-w-0 max-w-1/2 shrink-0 items-center gap-0.5 overflow-hidden empty:hidden"
+				/>
+			)}
 			{renderTabBarTrailing && (
 				<div
+					data-tab-bar-end=""
 					className={cn(
 						"no-drag flex h-full shrink-0 items-center px-1",
 						!isCards && "border-b border-border",

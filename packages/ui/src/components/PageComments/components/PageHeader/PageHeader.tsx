@@ -19,6 +19,8 @@ interface PageHeaderProps extends PageHeaderActions {
 	versions: PageHeaderVersion[];
 	currentUserId: string | undefined;
 	leading?: ReactNode;
+	/** Beside the title, e.g. the way back to the version before. */
+	afterTitle?: ReactNode;
 	trailing?: ReactNode;
 	className?: string;
 	/** The empty space between the title and the actions, e.g. a window-drag region. */
@@ -32,6 +34,7 @@ export function PageHeader({
 	versions,
 	currentUserId,
 	leading,
+	afterTitle,
 	trailing,
 	className,
 	fillerClassName,
@@ -86,6 +89,7 @@ export function PageHeader({
 						onPreviewVersion={onPreviewVersion}
 						now={now}
 					/>
+					{afterTitle}
 					{!isOwner && page.owner ? (
 						<span className="ml-2 min-w-0 truncate text-muted-foreground text-xs">
 							{page.owner.name}

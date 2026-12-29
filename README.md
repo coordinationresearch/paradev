@@ -1,3 +1,17 @@
+> ### ParaFleet
+>
+> This fork adds a sidebar for [Fleet](https://github.com/coordinationresearch/fleet), which files each agent
+> session by what it waits on. [FLEET.md](FLEET.md) lists what it adds.
+>
+> **Download:** [macOS, Apple silicon (.dmg)](https://github.com/coordinationresearch/parafleet/releases/latest/download/ParaFleet-arm64.dmg)
+>
+> It isn't made or supported by Paradev. Everything below is the official app's README, and its download links
+> install the official app.
+>
+> <img src="docs/images/parafleet-window.png" width="100%" alt="ParaFleet on a desktop of misty tea hills, which tint its glass sidebar. The sidebar lists marked and recent sessions, then each project's sessions by stage. An agent's chat is open beside it.">
+>
+> The projects and sessions in this picture are made up.
+
 <div align="center">
 
 <a href="https://paradev.com"><img width="100%" alt="Paradev: run many coding agents in parallel. The Paradev desktop app with a sidebar of agent sessions grouped by project, and Claude Code finishing one task while other agents work." src="apps/marketing/public/images/readme/banner.gif" /></a>

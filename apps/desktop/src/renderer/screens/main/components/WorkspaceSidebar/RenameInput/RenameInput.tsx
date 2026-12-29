@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 interface RenameInputProps {
 	value: string;
@@ -8,6 +8,8 @@ interface RenameInputProps {
 	"aria-label": string;
 	className?: string;
 	maxLength?: number;
+	/** Fleet: no menu is closing, so the first key typed already lands here. */
+	focusAtOnce?: boolean;
 }
 
 export function RenameInput({
@@ -18,10 +20,19 @@ export function RenameInput({
 	"aria-label": ariaLabel,
 	className,
 	maxLength,
+	focusAtOnce = false,
 }: RenameInputProps) {
 	const inputRef = useRef<HTMLInputElement>(null);
 
+	useLayoutEffect(() => {
+		if (!focusAtOnce) return;
+		// The caret starts at the end, and scrolling to it hides a long name's start.
+		inputRef.current?.focus({ preventScroll: true });
+		inputRef.current?.select();
+	}, [focusAtOnce]);
+
 	useEffect(() => {
+		if (focusAtOnce) return;
 		// Delay to allow context menu to fully close
 		const timer = setTimeout(() => {
 			if (inputRef.current) {
@@ -30,7 +41,7 @@ export function RenameInput({
 			}
 		}, 100);
 		return () => clearTimeout(timer);
-	}, []);
+	}, [focusAtOnce]);
 
 	const handleKeyDown = (e: React.KeyboardEvent) => {
 		e.stopPropagation();

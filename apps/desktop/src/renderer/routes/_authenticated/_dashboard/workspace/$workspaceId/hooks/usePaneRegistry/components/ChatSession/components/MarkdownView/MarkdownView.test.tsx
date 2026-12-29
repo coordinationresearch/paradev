@@ -128,3 +128,18 @@ test("workspace images need a workspace, while HTTPS images retain Streamdown's 
 	expect(images[0]?.getAttribute("src")).toBe("https://example.com/shot.png");
 	expect(images[0]?.getAttribute("alt")).toBe("Web");
 });
+
+test("a finished reply keeps a bracket or an asterisk that never closes", () => {
+	const text = 'Starts with "[Request interrupted" here.\n\nThen **two stars.';
+	const router = createRouter({
+		routeTree: createRootRoute(),
+		history: createMemoryHistory(),
+	});
+	const view = render(
+		<RouterContextProvider router={router}>
+			<MarkdownView final text={text} />
+		</RouterContextProvider>,
+	);
+	expect(view.container.textContent).toContain('"[Request interrupted"');
+	expect(view.container.textContent).toContain("**two stars");
+});

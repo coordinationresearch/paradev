@@ -37,7 +37,7 @@ export function useRightSidebarHotkeys({
 	isExpanded: boolean;
 	open: () => void;
 	activeAreaRef: MutableRefObject<PaneArea>;
-}): void {
+}): { focusSidebarWhenInteractive: () => void } {
 	const isFocusInSidebar = useCallback(
 		() => isOpen && activeAreaRef.current === "right",
 		[isOpen, activeAreaRef],
@@ -98,4 +98,6 @@ export function useRightSidebarHotkeys({
 		},
 		{ enabled },
 	);
+
+	return { focusSidebarWhenInteractive };
 }

@@ -12,8 +12,8 @@ describe("formatResetIn", () => {
 		expect(formatResetIn(at(14), NOW)).toBe("14m");
 	});
 
-	it("formats hours and minutes", () => {
-		expect(formatResetIn(at(3 * 60 + 12), NOW)).toBe("3h 12m");
+	it("formats a part of an hour as tenths", () => {
+		expect(formatResetIn(at(3 * 60 + 12), NOW)).toBe("3.2h");
 	});
 
 	it("formats whole hours without minutes", () => {
@@ -41,7 +41,7 @@ describe("formatResetIn", () => {
 describe("formatResetLabel", () => {
 	it("uses clock time within 24h", () => {
 		const label = formatResetLabel(at(3 * 60 + 12), NOW);
-		expect(label).toStartWith("Resets in 3h 12m · ");
+		expect(label).toStartWith("Resets in 3.2h · ");
 		expect(label).toMatch(/\d{1,2}:\d{2}/);
 	});
 

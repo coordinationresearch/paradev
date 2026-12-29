@@ -16,6 +16,8 @@ type HostRow = RouterOutputs["host"]["roster"][number];
 export type KnownHostRow = HostRow & {
 	isOnline: boolean;
 	isConnecting: boolean;
+	/** Fleet: the relay answered, and this host isn't connected to it. */
+	isAbsent: boolean;
 };
 
 const NO_ROWS: HostRow[] = [];
@@ -63,6 +65,7 @@ export function useKnownHosts(): {
 			rows.map((row) => ({
 				...row,
 				...hostPresence(presence.get(row.machineId)),
+				isAbsent: presence.get(row.machineId)?.probe?.status === 503,
 			})),
 		[rows, presence],
 	);

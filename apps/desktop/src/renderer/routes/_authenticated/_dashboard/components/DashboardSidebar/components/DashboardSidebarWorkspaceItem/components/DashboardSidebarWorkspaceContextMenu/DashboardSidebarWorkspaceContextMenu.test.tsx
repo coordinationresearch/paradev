@@ -7,7 +7,9 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
+import type { ContextType } from "react";
 import { env } from "renderer/env.renderer";
+import { HostWorkspacesContext } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { DashboardSidebarHoverProvider } from "../../../../providers/DashboardSidebarHoverProvider";
 import { DashboardSidebarWorkspaceContextMenu } from "./DashboardSidebarWorkspaceContextMenu";
 
@@ -15,6 +17,10 @@ afterEach(cleanup);
 
 const WORKSPACE_ID = "b502bf30-8693-4815-be65-795035e0ce5f";
 const noop = () => {};
+// Fleet: the merge menu reads the session's Mac and project from the list.
+const hostWorkspaces = { workspaces: [] } as unknown as NonNullable<
+	ContextType<typeof HostWorkspacesContext>
+>;
 
 const KINDS = [
 	{ kind: "local", isLocalWorkspace: true, isCloudWorkspace: false },
@@ -33,31 +39,33 @@ function openMenu({
 }) {
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<DashboardSidebarHoverProvider>
-				<DashboardSidebarWorkspaceContextMenu
-					workspaceId={WORKSPACE_ID}
-					projectId="project-1"
-					isLocalWorkspace={isLocalWorkspace}
-					isCloudWorkspace={isCloudWorkspace}
-					isPinned={false}
-					isUnread={false}
-					hasStatus={false}
-					hasPullRequest={false}
-					onTogglePin={noop}
-					onCreateSection={noop}
-					onMoveToSection={noop}
-					onCopyPath={noop}
-					onCopyBranchName={noop}
-					onCopyWorkspaceId={noop}
-					onToggleUnread={noop}
-					onClearStatus={noop}
-					onRemovePullRequest={noop}
-					onArchive={noop}
-					onDelete={onDelete}
-				>
-					<span>workspace row</span>
-				</DashboardSidebarWorkspaceContextMenu>
-			</DashboardSidebarHoverProvider>
+			<HostWorkspacesContext.Provider value={hostWorkspaces}>
+				<DashboardSidebarHoverProvider>
+					<DashboardSidebarWorkspaceContextMenu
+						workspaceId={WORKSPACE_ID}
+						projectId="project-1"
+						isLocalWorkspace={isLocalWorkspace}
+						isCloudWorkspace={isCloudWorkspace}
+						isPinned={false}
+						isUnread={false}
+						hasStatus={false}
+						hasPullRequest={false}
+						onTogglePin={noop}
+						onCreateSection={noop}
+						onMoveToSection={noop}
+						onCopyPath={noop}
+						onCopyBranchName={noop}
+						onCopyWorkspaceId={noop}
+						onToggleUnread={noop}
+						onClearStatus={noop}
+						onRemovePullRequest={noop}
+						onArchive={noop}
+						onDelete={onDelete}
+					>
+						<span>workspace row</span>
+					</DashboardSidebarWorkspaceContextMenu>
+				</DashboardSidebarHoverProvider>
+			</HostWorkspacesContext.Provider>
 		</QueryClientProvider>,
 	);
 	fireEvent.contextMenu(screen.getByText("workspace row"));

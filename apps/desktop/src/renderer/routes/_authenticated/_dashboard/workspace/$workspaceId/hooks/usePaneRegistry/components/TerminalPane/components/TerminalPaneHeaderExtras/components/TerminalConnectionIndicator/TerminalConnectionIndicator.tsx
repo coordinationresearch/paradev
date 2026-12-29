@@ -22,6 +22,7 @@ import {
 	type TerminalLogEntry,
 	terminalRuntimeRegistry,
 } from "renderer/lib/terminal/terminal-runtime-registry";
+import { paneLinks } from "renderer/routes/_authenticated/_dashboard/fleet/utils/paneLinks";
 import { useHostReachability } from "renderer/routes/_authenticated/_dashboard/workspace/hooks/useHostReachability";
 import { useWorkspace } from "renderer/routes/_authenticated/_dashboard/workspace/providers/WorkspaceProvider";
 
@@ -121,6 +122,9 @@ export function TerminalConnectionIndicator({
 	);
 	const { hostUrl } = useWorkspace();
 	const host = useHostReachability(hostUrl);
+	const isInPill = useSyncExternalStore(paneLinks.subscribe, () =>
+		paneLinks.has(terminalInstanceId),
+	);
 	const [creatingShell, setCreatingShell] = useState(false);
 	const newShell = async () => {
 		if (creatingShell) return;
@@ -206,7 +210,11 @@ export function TerminalConnectionIndicator({
 			: gaveUp
 				? "disconnected"
 				: "reconnecting";
-	if (mode === "reconnecting" && (host.isReconnecting || host.isDegraded)) {
+	// Fleet: the connection pill says so too when only this terminal waits.
+	if (
+		mode === "reconnecting" &&
+		(host.isReconnecting || host.isDegraded || isInPill)
+	) {
 		return null;
 	}
 	const reconnecting = connectionState === "connecting";

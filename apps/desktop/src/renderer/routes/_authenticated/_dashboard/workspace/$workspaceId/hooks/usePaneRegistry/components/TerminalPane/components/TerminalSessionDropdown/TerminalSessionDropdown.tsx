@@ -476,10 +476,12 @@ export function TerminalSessionDropdown({
 						)}
 						onClick={(event) => event.stopPropagation()}
 					>
-						<TerminalPaneIcon
-							workspaceId={workspaceId}
-							terminalId={terminalId}
-						/>
+						<span className="contents in-data-tab-bar-header:hidden">
+							<TerminalPaneIcon
+								workspaceId={workspaceId}
+								terminalId={terminalId}
+							/>
+						</span>
 						{workspaceRunState && (
 							<span
 								className={
@@ -494,7 +496,7 @@ export function TerminalSessionDropdown({
 								})}
 							/>
 						)}
-						<span className="min-w-0 flex-1 truncate text-left">
+						<span className="min-w-0 flex-1 truncate text-left in-data-tab-bar-header:hidden">
 							{triggerTitle}
 						</span>
 						<ChevronDown className="size-3 shrink-0 opacity-60" />

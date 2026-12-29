@@ -210,6 +210,37 @@ describe("initialCommand delivery", () => {
 		assert.equal(fs.existsSync(sentinel), false);
 	});
 
+	test("a short agent launch is staged, and its script goes once it runs", async () => {
+		const terminalId = `e2e-stagedshort-${randomUUID().slice(0, 8)}`;
+		const outFile = path.join(TEST_HOME, `staged-${terminalId}`);
+		const staged = () =>
+			fs
+				.readdirSync(os.tmpdir())
+				.filter((f) => f.startsWith(`superset-launch-${terminalId}`));
+
+		const session = await createTerminalSessionInternal({
+			terminalId,
+			workspaceId,
+			db,
+			listed: true,
+			initialCommand: `printf ran > "${outFile}"`,
+			stageInitialCommand: true,
+		});
+		assert.ok(!("error" in session), "error" in session ? session.error : "");
+		if ("error" in session) return;
+
+		// On disk before Enter, so a launch whose typing is lost keeps its prompt.
+		await waitFor(() => staged().length === 1, 5_000);
+		await waitFor(
+			() =>
+				fs.existsSync(outFile) && fs.readFileSync(outFile, "utf8") === "ran",
+			10_000,
+		);
+		assert.deepEqual(staged(), []);
+
+		await disposeSessionAndWait(terminalId, db);
+	});
+
 	test("short commands are still typed verbatim into the PTY", async () => {
 		const terminalId = `e2e-shortcmd-${randomUUID().slice(0, 8)}`;
 		const id = randomUUID().slice(0, 6);

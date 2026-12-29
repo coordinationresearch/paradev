@@ -1,3 +1,4 @@
+import { FleetViewToggle } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetViewToggle";
 import type { SubagentPaneData } from "../../../../../../types";
 import { TerminalConnectionIndicator } from "./components/TerminalConnectionIndicator";
 import { TerminalPageWatchChip } from "./components/TerminalPageWatchChip";
@@ -34,6 +35,11 @@ export function TerminalPaneHeaderExtras({
 			<TerminalPageWatchChip
 				workspaceId={workspaceId}
 				terminalId={terminalId}
+			/>
+			<FleetViewToggle
+				workspaceId={workspaceId}
+				terminalId={terminalId}
+				paneId={terminalInstanceId}
 			/>
 		</div>
 	);

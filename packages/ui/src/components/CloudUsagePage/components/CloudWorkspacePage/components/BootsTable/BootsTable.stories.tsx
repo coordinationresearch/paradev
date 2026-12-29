@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import {
 	pagesQuery,
 	withSettingsShell,
@@ -48,7 +49,7 @@ const everyEnding: Boot[] = [
 	boot(18, 42, null, true),
 	boot(17, 185, "idle"),
 	boot(16, 96, "user"),
-	boot(15, 310, "usage_limit"),
+	boot(15, 810, "usage_limit"),
 	boot(14, 12, "archived"),
 	boot(13, 61, "restarted"),
 	boot(12, 0.4, "failed"),
@@ -88,7 +89,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Every ending a boot can have, a boot still running, and one whose ending was not recorded. */
-export const EveryEnding: Story = {};
+export const EveryEnding: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		for (const length of ["3h", "1.6h", "13h", "12m", "2.5h"])
+			await expect(canvas.getByText(length)).toBeVisible();
+	},
+};
 
 export const NoBoots: Story = {
 	args: { pages: pagesQuery([page([])]), rowCount: 0 },

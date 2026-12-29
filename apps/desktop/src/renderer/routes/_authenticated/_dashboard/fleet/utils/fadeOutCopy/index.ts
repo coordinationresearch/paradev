@@ -1,0 +1,1 @@
+export { fadeOutCopy } from "./fadeOutCopy";

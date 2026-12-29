@@ -15,6 +15,7 @@ import {
 	connect,
 	createTransport as createRealTransport,
 	disconnect,
+	disposeTransport,
 	INBOUND_SILENCE_LIMIT_MS,
 	INPUT_SILENCE_LIMIT_MS,
 	park,
@@ -23,6 +24,11 @@ import {
 	sendResize,
 	setVisible,
 } from "./terminal-ws-transport";
+import {
+	__resetWindowUseForTesting,
+	noteWindowUse,
+	WINDOW_VIEWER_ID,
+} from "./window-use";
 
 // The transport builds on createRelaySocket (partysocket) — reconnection,
 // backoff, and the relay preflight live inside the shared socket. We inject a
@@ -124,8 +130,8 @@ class FakeRelaySocket {
 const createSocket = ((options: Record<string, unknown>) =>
 	new FakeRelaySocket(options)) as unknown as typeof createRelaySocket;
 
-function createTransport() {
-	return createRealTransport({ createSocket });
+function createTransport(options: { now?: () => number } = {}) {
+	return createRealTransport({ createSocket, ...options });
 }
 
 // `window` is aliased to `globalThis` by the xterm-env-polyfill preload, and
@@ -458,6 +464,181 @@ describe("terminal-ws-transport", () => {
 			{ type: "input", data: "a" },
 			{ type: "input", data: "b" },
 		]);
+	});
+
+	describe("use of this window", () => {
+		beforeEach(__resetWindowUseForTesting);
+		afterEach(__resetWindowUseForTesting);
+
+		type Sent = { type: string; ago?: number; visible?: boolean };
+		const attach = () => {
+			let now = 0;
+			const transport = createTransport({ now: () => now });
+			const terminal = createMockTerminal();
+			connect(transport, terminal, "ws://host/terminal/t1");
+			const socket = FakeRelaySocket.instances.at(-1);
+			if (!socket) throw new Error("expected relay socket instance");
+			socket.open();
+			socket.message(JSON.stringify({ type: "attached", terminalId: "t1" }));
+			const sent = () =>
+				socket.sent.map((payload) => JSON.parse(payload) as Sent);
+			return {
+				transport,
+				socket,
+				sent,
+				used: () => sent().filter(({ type }) => type === "used").length,
+				advance: (ms: number) => {
+					now += ms;
+				},
+			};
+		};
+
+		test("a window nobody used never says it was", () => {
+			const { transport, used } = attach();
+			setVisible(transport, false);
+			setVisible(transport, true);
+			expect(used()).toBe(0);
+		});
+
+		test("a test copy's scripted clicks never say it was", () => {
+			const { App } = window;
+			window.App = { ...App, ignoreWindowUse: true };
+			try {
+				const { transport, socket, used, advance } = attach();
+				noteWindowUse();
+				advance(10_000);
+				noteWindowUse();
+				setVisible(transport, false);
+				setVisible(transport, true);
+				expect(used()).toBe(0);
+				const buildUrl = socket.options.buildUrl as () => string;
+				const dial = new URL(buildUrl()).searchParams;
+				expect(dial.get("scripted")).toBe("1");
+			} finally {
+				window.App = App;
+			}
+		});
+
+		test("a test copy's scripted keys and clicks never reach the terminal", () => {
+			const { App } = window;
+			window.App = { ...App, ignoreWindowUse: true };
+			try {
+				const { terminal, socket } = connectAttached();
+				terminal.emitData("\x1b");
+				terminal.emitData("\x1b[<0;4;7M");
+				const sent = socket.sent.map(
+					(payload) => (JSON.parse(payload) as Sent).type,
+				);
+				expect(sent).not.toContain("input");
+			} finally {
+				window.App = App;
+			}
+		});
+
+		test("a pane says when its window was used before it counts for the size", () => {
+			noteWindowUse(Date.now() - 60_000);
+			const { transport, socket, sent } = attach();
+			expect(sent().map(({ type }) => type)).toEqual([
+				"used",
+				"visible",
+				"resize",
+			]);
+			expect(sent()[0]?.ago).toBeGreaterThanOrEqual(60_000);
+			expect(sent()[0]?.ago).toBeLessThan(70_000);
+			setVisible(transport, false);
+			socket.sent.length = 0;
+			setVisible(transport, true);
+			expect(sent().map(({ type }) => type)).toEqual(["used", "visible"]);
+		});
+
+		test("a click just after attaching is still reported", () => {
+			noteWindowUse(Date.now() - 60_000);
+			const { sent, used } = attach();
+			noteWindowUse();
+			expect(used()).toBe(2);
+			expect(sent().at(-1)?.ago).toBeLessThan(5_000);
+		});
+
+		test("use is reported at most once a second, and at once when sized elsewhere", () => {
+			const { transport, socket, used, advance } = attach();
+			noteWindowUse();
+			noteWindowUse();
+			expect(used()).toBe(1);
+			advance(1_000);
+			noteWindowUse();
+			expect(used()).toBe(2);
+
+			socket.message(JSON.stringify({ type: "size", cols: 73, rows: 27 }));
+			expect(transport.narrowedByOtherClient).toBe(true);
+			advance(100);
+			noteWindowUse();
+			expect(used()).toBe(3);
+
+			socket.message(JSON.stringify({ type: "size", cols: 120, rows: 27 }));
+			expect(transport.narrowedByOtherClient).toBe(false);
+			expect(transport.pausedByOtherClient).toBe(true);
+			socket.message(JSON.stringify({ type: "size", cols: 101, rows: 27 }));
+			expect(transport.pausedByOtherClient).toBe(false);
+		});
+
+		test("a hidden pane doesn't report use", () => {
+			const { transport, used } = attach();
+			setVisible(transport, false);
+			noteWindowUse();
+			expect(used()).toBe(0);
+		});
+
+		test("each dial names the pane, and its size while it is on screen", () => {
+			const { transport, socket } = attach();
+			const dial = () => {
+				const buildUrl = socket.options.buildUrl as () => string;
+				return new URL(buildUrl()).searchParams;
+			};
+			const first = dial();
+			expect(first.get("viewer")).toBe(WINDOW_VIEWER_ID);
+			expect(first.get("pane")).toBe(transport._paneId);
+			expect([first.get("cols"), first.get("rows")]).toEqual(["101", "27"]);
+			setVisible(transport, false);
+			const second = dial();
+			expect(second.get("pane")).toBe(transport._paneId);
+			expect(Number(second.get("dial"))).toBe(Number(first.get("dial")) + 1);
+			expect([second.get("cols"), second.get("rows")]).toEqual([null, null]);
+		});
+
+		test("a dial before the pane is measured names no size", () => {
+			const { transport, socket } = attach();
+			const size = () => {
+				const buildUrl = socket.options.buildUrl as () => string;
+				const { searchParams } = new URL(buildUrl());
+				return [searchParams.get("cols"), searchParams.get("rows")];
+			};
+			let isMeasured = false;
+			transport._isMeasured = () => isMeasured;
+			expect(size()).toEqual([null, null]);
+			isMeasured = true;
+			expect(size()).toEqual(["101", "27"]);
+		});
+
+		test("attaching before the pane is measured sends no size", () => {
+			const { transport, socket, sent } = attach();
+			const sizes = () =>
+				sent().filter((message) => message.type === "resize").length;
+			const attached = JSON.stringify({ type: "attached", terminalId: "t1" });
+			let isMeasured = false;
+			transport._isMeasured = () => isMeasured;
+			const before = sizes();
+			socket.message(attached);
+			expect(sizes()).toBe(before);
+			isMeasured = true;
+			socket.message(attached);
+			expect(sizes()).toBe(before + 1);
+		});
+
+		test("closing a pane says it left", () => {
+			const { transport, sent } = attach();
+			disposeTransport(transport);
+			expect(sent().at(-1)).toEqual({ type: "visible", visible: false });
+		});
 	});
 
 	test("asks for a repaint on the first resize after the screen went stale", () => {

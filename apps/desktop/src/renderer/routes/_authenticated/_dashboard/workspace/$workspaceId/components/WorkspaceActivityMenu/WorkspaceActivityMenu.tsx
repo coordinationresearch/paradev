@@ -37,6 +37,7 @@ import {
 import { clearTerminalBackgroundMarker } from "renderer/lib/terminal/terminal-background-intents";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
 import { WORKSPACE_SIDEBAR_ATTRIBUTE } from "renderer/routes/_authenticated/_dashboard/components/WorkspaceSidebarPanel";
+import { FleetAgentsGroup } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetAgentsGroup";
 import { usePageFavorites } from "renderer/routes/_authenticated/_dashboard/hooks/usePageFavorites";
 import { usePagesList } from "renderer/routes/_authenticated/_dashboard/hooks/usePagesList";
 import { PullRequestMergeFlowDialog } from "renderer/routes/_authenticated/_dashboard/pull-requests/components/PullRequestMergeFlowDialog";
@@ -668,23 +669,22 @@ export function WorkspaceActivityMenu({
 		);
 	};
 
-	const agentRows = (items: AgentWork[]) =>
-		items.map((work) => (
-			<AgentWorkRow
-				key={work.key}
-				work={work}
-				source={sourceOf(work.terminalId)}
-				now={now}
-				onOpen={(target) =>
-					agentActions.open(target, { subagent: target.kind === "subagent" })
-				}
-				pending={pendingWork.has(work.key)}
-				onStop={(target) => runPending(target, agentActions.stop)}
-				onMoveToBackground={(target) =>
-					runPending(target, agentActions.moveToBackground)
-				}
-			/>
-		));
+	const agentRow = (work: AgentWork, inTree = false) => (
+		<AgentWorkRow
+			key={work.key}
+			work={work}
+			source={inTree ? undefined : sourceOf(work.terminalId)}
+			now={now}
+			onOpen={(target) =>
+				agentActions.open(target, { subagent: target.kind === "subagent" })
+			}
+			pending={pendingWork.has(work.key)}
+			onStop={(target) => runPending(target, agentActions.stop)}
+			onMoveToBackground={(target) =>
+				runPending(target, agentActions.moveToBackground)
+			}
+		/>
+	);
 
 	const emptyRow = (message: ReactNode) => (
 		<div className="px-2 py-1.5 text-xs text-muted-foreground/70">
@@ -799,40 +799,40 @@ export function WorkspaceActivityMenu({
 								<div>{pullRequests.map(pullRequestRow)}</div>
 							</MenuGroup>
 						)}
-						{agentWork.subagents.length + agentWork.finished.length > 0 && (
-							<MenuGroup
-								title={<Trans>Subagents</Trans>}
-								count={agentWork.subagents.length}
-								collapse={
-									agentWork.finished.length > 0
-										? {
-												collapsed: subagentsCollapsed,
-												onChange: (collapsed) =>
-													setSubagentsCollapsed(workspaceId, collapsed),
-											}
-										: undefined
-								}
-								pinned={agentRows(agentWork.subagents)}
-							>
-								{agentWork.finished.map((entry) => (
-									<FinishedSubagentRow
-										key={entry.key}
-										entry={entry}
-										source={sourceOf(entry.terminalId)}
-										onOpen={(target) =>
-											agentActions.open(target, { subagent: true })
+						<FleetAgentsGroup
+							store={store}
+							workspaceId={workspaceId}
+							hostId={currentWorkspace.hostId}
+							subagents={agentWork.subagents}
+							renderSubagent={agentRow}
+							collapse={
+								agentWork.finished.length > 0
+									? {
+											collapsed: subagentsCollapsed,
+											onChange: (collapsed) =>
+												setSubagentsCollapsed(workspaceId, collapsed),
 										}
-									/>
-								))}
-							</MenuGroup>
-						)}
+									: undefined
+							}
+						>
+							{agentWork.finished.map((entry) => (
+								<FinishedSubagentRow
+									key={entry.key}
+									entry={entry}
+									source={sourceOf(entry.terminalId)}
+									onOpen={(target) =>
+										agentActions.open(target, { subagent: true })
+									}
+								/>
+							))}
+						</FleetAgentsGroup>
 						{processes.length + agentWork.shells.length > 0 && (
 							<MenuGroup
 								title={<Trans>Background processes</Trans>}
 								count={processes.length + agentWork.shells.length}
 							>
 								<div>
-									{agentRows(agentWork.shells)}
+									{agentWork.shells.map((work) => agentRow(work))}
 									{workRows(processes)}
 								</div>
 							</MenuGroup>

@@ -13,7 +13,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { claudeProjectDirName } from "@superset/agent-setup/claude-project-links";
 import { hasHarnessSession } from ".";
-import { readHarnessTranscript } from "./transcript";
+import { readHarnessHandoff, readHarnessTranscript } from "./transcript";
 
 const BUDGET = 36_000;
 
@@ -85,6 +85,31 @@ const toolResultLine = (bytes: number) =>
 			content: [{ type: "tool_result", content: "x".repeat(bytes) }],
 		},
 	});
+
+const said = (type: "user" | "assistant", content: string) =>
+	JSON.stringify({ type, message: { content } });
+const call = (id: string, name: string, input: object) =>
+	JSON.stringify({
+		type: "assistant",
+		message: { content: [{ type: "tool_use", id, name, input }] },
+	});
+const result = (
+	id: string,
+	content: unknown,
+	is_error = false,
+	toolUseResult?: object,
+) =>
+	JSON.stringify({
+		type: "user",
+		message: {
+			content: [{ type: "tool_result", tool_use_id: id, content, is_error }],
+		},
+		toolUseResult,
+	});
+const notices = (count: number) =>
+	Array.from({ length: count }, () =>
+		said("user", `<task-notification>${"n".repeat(1_000)}`),
+	);
 
 afterEach(() => {
 	for (const path of created.splice(0)) {
@@ -213,6 +238,107 @@ describe("readHarnessTranscript", () => {
 		expect(result?.harness).toBe("claude");
 		expect(result?.text).toBe(
 			"User: rename the widget\n\nAssistant: Renamed it in three files.",
+		);
+	});
+
+	test("hands over outcomes, and never calls harness text the user's", () => {
+		const { worktreePath, sessionId } = seedClaudeSession([
+			JSON.stringify({ type: "user", message: { content: "fix it" } }),
+			call("1", "Edit", { file_path: "/kept.ts" }),
+			result("1", "ok"),
+			call("2", "Write", { file_path: "/refused.ts" }),
+			result("2", "denied", true),
+			call("3", "Bash", { command: "bun test" }),
+			result("3", [{ type: "text", text: "1 fail" }], true),
+			JSON.stringify({
+				type: "user",
+				isCompactSummary: true,
+				message: { content: "what happened" },
+			}),
+			JSON.stringify({
+				type: "user",
+				message: { content: "<task-notification>build ended" },
+			}),
+		]);
+
+		expect(
+			readHarnessHandoff({ agentId: "claude", sessionId, worktreePath }, BUDGET)
+				?.text,
+		).toBe(
+			"User: fix it\n\nSummary of earlier turns: what happened\n\nNotice: <task-notification>build ended\n\nFiles edited, newest first:\n/kept.ts\n\nLast command (failed): bun test\n1 fail",
+		);
+	});
+
+	test("keeps the first request when the tail stops short of it", () => {
+		const { worktreePath, sessionId } = seedClaudeSession([
+			JSON.stringify({ type: "user", message: { content: "build it" } }),
+			...Array.from({ length: 80_000 }, (_, i) =>
+				JSON.stringify({
+					type: "assistant",
+					message: { content: `turn ${i}` },
+				}),
+			),
+			JSON.stringify({ type: "user", message: { content: "now ship it" } }),
+		]);
+
+		const text = readHarnessHandoff(
+			{ agentId: "claude", sessionId, worktreePath },
+			BUDGET,
+		)?.text;
+		expect(text).toStartWith("User: build it\n\n[earlier output omitted]");
+		expect(text).toEndWith("User: now ship it");
+	});
+
+	const handoffOf = (lines: string[], outcomeSearchBytes?: number) =>
+		readHarnessHandoff(
+			{ agentId: "claude", ...seedClaudeSession(lines) },
+			BUDGET,
+			outcomeSearchBytes,
+		)?.text;
+
+	test("reads back to the reply, and to the call of the command that finished last", () => {
+		const handoff = handoffOf([
+			said("user", "build it"),
+			said("assistant", "built, tests are next"),
+			call("slow", "Bash", { command: "bun test" }),
+			...notices(5_000),
+			call("fast", "Bash", { command: "ls" }),
+			result("fast", "a.ts"),
+			result("slow", "3 pass"),
+			said("user", "now ship it"),
+		]);
+		expect(handoff).toContain("Assistant: built, tests are next");
+		expect(handoff).toEndWith("Last command: bun test\n3 pass");
+	});
+
+	test("looks for an edit older than the conversation it needs, up to a limit", () => {
+		const session = [
+			said("user", "build it"),
+			call("1", "Edit", { file_path: "/a.ts" }),
+			result("1", "ok"),
+			...notices(5_000),
+			said("user", "go on"),
+			said("assistant", "going on"),
+			call("2", "Bash", { command: "bun test" }),
+			result("2", "3 pass"),
+		];
+		expect(handoffOf(session)).toContain("Files edited, newest first:\n/a.ts");
+		expect(handoffOf(session, 1)).not.toContain("Files edited");
+	});
+
+	test("skips a background command's start and lists files a command changed", () => {
+		expect(
+			handoffOf([
+				said("user", "fix it"),
+				call("1", "Bash", { command: "bun run format" }),
+				result("1", "formatted", false, {
+					bashEditDiff: { changedFiles: ["/a.ts"] },
+				}),
+				call("2", "Bash", { command: "bun dev", run_in_background: true }),
+				result("2", "running", false, { backgroundTaskId: "b1" }),
+			]),
+		).toBe(
+			"User: fix it\n\nFiles edited, newest first:\n/a.ts\n\nLast command: bun run format\nformatted",
 		);
 	});
 

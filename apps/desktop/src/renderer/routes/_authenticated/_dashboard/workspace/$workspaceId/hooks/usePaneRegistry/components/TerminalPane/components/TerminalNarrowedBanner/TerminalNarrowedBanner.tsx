@@ -28,14 +28,27 @@ export function TerminalNarrowedBanner({
 			),
 		[terminalId, terminalInstanceId],
 	);
+	const getPausedSnapshot = useCallback(
+		() =>
+			terminalRuntimeRegistry.isPausedByOtherClient(
+				terminalId,
+				terminalInstanceId,
+			),
+		[terminalId, terminalInstanceId],
+	);
 	const narrowed = useSyncExternalStore(subscribe, getSnapshot);
-	if (!narrowed) return null;
+	const paused = useSyncExternalStore(subscribe, getPausedSnapshot);
+	if (!narrowed && !paused) return null;
 
 	return (
 		<output className="-mx-2 -mt-2 mb-2 flex items-center border-b border-border bg-muted px-3 py-1.5 text-xs text-muted-foreground">
-			<Trans>
-				This terminal is also open on a smaller screen, so it's sized to fit
-			</Trans>
+			{paused ? (
+				<Trans>In use in another window. Click to use it here.</Trans>
+			) : (
+				<Trans>
+					This terminal is also open on a smaller screen, so it's sized to fit
+				</Trans>
+			)}
 		</output>
 	);
 }

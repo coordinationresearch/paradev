@@ -49,12 +49,14 @@ import { HeadlessTerminal } from "./headless-xterm.ts";
 import {
 	__resetSessionsForTesting,
 	__setClientPingIntervalForTesting,
+	__setLostPaneHoldForTesting,
 	createTerminalSessionInternal,
 	disposeSessionAndWait,
 	registerWorkspaceTerminalRoute,
 	snapshotSession,
 	writeInputToSession,
 } from "./terminal.ts";
+import { LOST_PANE_HOLD_MS } from "./terminal-viewers.ts";
 import { __setAccountShellForTesting } from "./user-shell.ts";
 
 type Headless = HeadlessTerminal;
@@ -149,6 +151,31 @@ while :; do
 done
 `;
 
+// Redraws as Claude Code does: Node emits `resize` only when the size it reads
+// after the signal differs from the last one. `stall <ms>` blocks its event loop
+// for 400 ms, and prints that far through.
+const SIZED_TUI_SCRIPT = String.raw`
+let draws = 0;
+const block = (ms) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+};
+process.stdin.setRawMode(true);
+process.stdout.on("resize", () => {
+  draws += 1;
+  const { rows, columns } = process.stdout;
+  process.stdout.write("\x1b[2J\x1b[HDRAWN " + rows + "x" + columns + " DRAW-" + draws + "\r\n");
+});
+process.stdin.on("data", (data) => {
+  const stall = /stall (\d+)/.exec(String(data));
+  if (!stall) return;
+  block(Number(stall[1]));
+  process.stdout.write("BUSY\r\n");
+  block(400 - Number(stall[1]));
+});
+process.stdout.write("READY-SIZED\r\n");
+`;
+
 // Echo-free line reader that reports focus escapes. Focus sequences arrive
 // with no newline, so they surface glued to the front of the next input
 // line — the pattern match catches them there. `$1 = on` enables mode 1004.
@@ -236,11 +263,18 @@ interface SyncedMessage {
  * `?seq=` on dial, counting armed by `synced`, every counted binary frame
  * recorded at its absolute stream position for byte-level comparison.
  */
+/** Counts up across the file, so a later dial of any pane has a higher number. */
+let dials = 0;
+
 class SeqRenderer {
 	term: Headless;
 	anchor: { epoch: string; seq: number } | null = null;
 	lastSynced: SyncedMessage | null = null;
 	lastSize: { cols: number; rows: number } | null = null;
+	/** Every size the host announced, in order. */
+	sizes: string[] = [];
+	/** The app window and pane this client is, as a desktop says on its dial. */
+	pane: { viewer: string; pane: string; dial?: number } | null = null;
 	/** Counted (post-synced) chunks at absolute positions, across all attaches. */
 	recorded: Array<{ start: number; bytes: Uint8Array }> = [];
 	countedThisAttach = 0;
@@ -282,14 +316,31 @@ class SeqRenderer {
 	 */
 	connect(
 		terminalId: string,
-		options: { seqOverride?: string; autoResize?: boolean } = {},
+		options: {
+			seqOverride?: string;
+			autoResize?: boolean;
+			replay?: string;
+			hidden?: boolean;
+		} = {},
 	): Promise<void> {
 		const seqValue =
 			options.seqOverride ??
 			(this.anchor ? `${this.anchor.epoch}:${this.anchor.seq}` : "new");
 		return new Promise((resolve, reject) => {
+			const query = new URLSearchParams({ seq: seqValue });
+			if (options.replay) query.set("replay", options.replay);
+			if (this.pane) {
+				dials += 1;
+				query.set("viewer", this.pane.viewer);
+				query.set("pane", this.pane.pane);
+				query.set("dial", String(this.pane.dial ?? dials));
+				if (!options.hidden) {
+					query.set("cols", String(this.term.cols));
+					query.set("rows", String(this.term.rows));
+				}
+			}
 			const ws = new WebSocket(
-				`ws://127.0.0.1:${httpPort}/terminal/${terminalId}?seq=${encodeURIComponent(seqValue)}`,
+				`ws://127.0.0.1:${httpPort}/terminal/${terminalId}?${query}`,
 			);
 			ws.binaryType = "arraybuffer";
 			this.ws = ws;
@@ -321,6 +372,7 @@ class SeqRenderer {
 					| { type: string };
 				if (message.type === "size" && "cols" in message) {
 					this.lastSize = { cols: message.cols, rows: message.rows };
+					this.sizes.push(`${message.rows}x${message.cols}`);
 					return;
 				}
 				if (message.type === "ping") {
@@ -330,6 +382,7 @@ class SeqRenderer {
 					return;
 				}
 				if (message.type === "attached") {
+					if (this.pane) this.sendVisible(!options.hidden);
 					if (options.autoResize !== false) {
 						this.sendResize(this.term.cols, this.term.rows);
 					}
@@ -366,6 +419,10 @@ class SeqRenderer {
 
 	sendVisible(visible: boolean): void {
 		this.ws?.send(JSON.stringify({ type: "visible", visible }));
+	}
+
+	sendUsed(ago = 0): void {
+		this.ws?.send(JSON.stringify({ type: "used", ago }));
 	}
 
 	sendFocus(focused: boolean): void {
@@ -469,13 +526,17 @@ async function quiesce(renderer: SeqRenderer): Promise<void> {
 	await renderer.drain();
 }
 
-/** Asks size.sh for the PTY's size as the kernel holds it, via `renderer`. */
-function makeSizeProbe(renderer: SeqRenderer): () => Promise<string> {
+/** Asks size.sh for the PTY's size as the kernel holds it, read in `renderer`. */
+function makeSizeProbe(
+	renderer: SeqRenderer,
+	terminalId: string,
+): () => Promise<string> {
 	let probes = 0;
 	return async () => {
 		probes += 1;
 		const marker = `SIZE ${String(probes).padStart(3, "0")} `;
-		renderer.sendInput("size\n");
+		// Not through a client: typing in one makes it the one in use.
+		sendCommand(terminalId, "size");
 		await renderer.waitVisible(marker);
 		await renderer.drain();
 		const line = visibleText(renderer.term)
@@ -484,6 +545,98 @@ function makeSizeProbe(renderer: SeqRenderer): () => Promise<string> {
 		assert.ok(line, `no size report for probe ${probes}`);
 		return line.slice(line.indexOf(marker) + marker.length).trim();
 	};
+}
+
+/** A terminal running size.sh, with a client that watches it and has no say in its size. */
+interface SizedTerminal {
+	id: string;
+	watcher: SeqRenderer;
+	/** Attaches one pane of a window, `rows` 30 unless given. */
+	open(
+		pane: { viewer: string; pane?: string; dial?: number } | null,
+		cols: number,
+		options?: {
+			anchor?: SeqRenderer["anchor"];
+			seq?: string;
+			replay?: string;
+			hidden?: boolean;
+		},
+	): Promise<SeqRenderer>;
+	/** Has the program print its size, and returns it once everyone has it. */
+	size(): Promise<string>;
+}
+
+function bashCommand(script: string): string {
+	return `exec bash '${path.join(TEST_HOME, script)}'`;
+}
+
+async function withSizedTerminal(
+	run: (terminal: SizedTerminal) => Promise<void>,
+	command = bashCommand("size.sh"),
+): Promise<void> {
+	const id = `seq-size-${randomUUID().slice(0, 8)}`;
+	const session = await createTerminalSessionInternal({
+		terminalId: id,
+		workspaceId,
+		db,
+		listed: true,
+		cols: 120,
+		rows: 30,
+		initialCommand: command,
+	});
+	if ("error" in session) assert.fail(session.error);
+	const clients: SeqRenderer[] = [];
+	const watcher = new SeqRenderer({ cols: 140, rows: 30 });
+	clients.push(watcher);
+	const probe = makeSizeProbe(watcher, id);
+	try {
+		await watcher.connect(id, { autoResize: false });
+		await watcher.waitVisible("READY");
+		await quiesce(watcher);
+		await run({
+			id,
+			watcher,
+			open: async (pane, cols, options = {}) => {
+				const client = new SeqRenderer({ cols, rows: 30 });
+				clients.push(client);
+				client.pane = pane && { pane: "main", ...pane };
+				client.anchor = options.anchor ? { ...options.anchor } : null;
+				await client.connect(id, {
+					seqOverride: options.seq,
+					replay: options.replay,
+					hidden: options.hidden,
+				});
+				await client.waitSynced();
+				await sleep(300);
+				return client;
+			},
+			size: async () => {
+				const size = await probe();
+				await sleep(200);
+				return size;
+			},
+		});
+	} finally {
+		for (const client of clients) {
+			await client.disconnect().catch(() => {});
+			client.dispose();
+		}
+		await disposeSessionAndWait(id, db).catch(() => {});
+	}
+}
+
+/** What `client` counted since `from` is the stream itself, nothing missing. */
+function assertCaughtUp(
+	client: SeqRenderer,
+	from: SeqRenderer["anchor"],
+	watcher: SeqRenderer,
+): void {
+	assert.equal(client.lastSynced?.mode, "exact");
+	assert.ok(from && client.anchor && client.anchor.seq > from.seq);
+	assert.deepEqual(
+		client.streamBytes(from.seq, client.anchor.seq),
+		watcher.streamBytes(from.seq, client.anchor.seq),
+	);
 }
 
 async function waitForTrackerText(
@@ -505,6 +658,7 @@ before(async () => {
 	fs.writeFileSync(path.join(TEST_HOME, "tui.sh"), TUI_SCRIPT);
 	fs.writeFileSync(path.join(TEST_HOME, "focus.sh"), FOCUS_SCRIPT);
 	fs.writeFileSync(path.join(TEST_HOME, "size.sh"), SIZE_SCRIPT);
+	fs.writeFileSync(path.join(TEST_HOME, "sized-tui.cjs"), SIZED_TUI_SCRIPT);
 
 	server = new Server({
 		socketPath: SOCK,
@@ -943,6 +1097,139 @@ test(
 	},
 );
 
+function sizedTuiCommand(): string {
+	const script = path.join(TEST_HOME, "sized-tui.cjs");
+	return `ELECTRON_RUN_AS_NODE=1 exec '${process.execPath}' '${script}'`;
+}
+
+/** Waits until the program last drew at `size`, which is what the pane shows. */
+async function assertDrawnAt(client: SeqRenderer, size: string): Promise<void> {
+	await client.waitVisible(`DRAWN ${size} `, 4_000);
+	await quiesce(client);
+	assert.match(visibleText(client.term), new RegExp(`DRAWN ${size} `));
+}
+
+/** One terminal running sized-tui.cjs, with one client at 120x30 whose screen is wiped. */
+async function withStaleClient(
+	run: (client: SeqRenderer, terminalId: string) => Promise<void>,
+): Promise<void> {
+	const terminalId = `seq-redraw-${randomUUID().slice(0, 8)}`;
+	const session = await createTerminalSessionInternal({
+		terminalId,
+		workspaceId,
+		db,
+		listed: true,
+		cols: 120,
+		rows: 30,
+		initialCommand: sizedTuiCommand(),
+	});
+	if ("error" in session) assert.fail(session.error);
+	const client = new SeqRenderer({ cols: 120, rows: 30 });
+	try {
+		await client.connect(terminalId);
+		await client.waitVisible("READY-SIZED");
+		await quiesce(client);
+		// Past RESIZE_RETURN_MS, so the attach has no part in what follows.
+		await sleep(400);
+		client.term.write("\x1b[2J");
+		await run(client, terminalId);
+	} finally {
+		await client.disconnect().catch(() => {});
+		client.dispose();
+		await disposeSessionAndWait(terminalId, db).catch(() => {});
+	}
+}
+
+test(
+	"redraw: a size that changes and comes straight back still redraws",
+	{ timeout: 20_000 },
+	async () => {
+		await withStaleClient(async (client) => {
+			client.sendResize(120, 25);
+			client.sendResize(120, 30);
+			await assertDrawnAt(client, "30x120");
+		});
+	},
+);
+
+test(
+	"redraw: a size that returns to one passed on the way still redraws",
+	{ timeout: 20_000 },
+	async () => {
+		await withStaleClient(async (client, terminalId) => {
+			client.sendResize(120, 25);
+			await client.waitVisible("DRAWN 25x120 ");
+			await new Promise<void>((resolve) =>
+				client.term.write("\x1b[2J", resolve),
+			);
+			sendCommand(terminalId, "stall 80");
+			await sleep(50);
+			client.sendResize(120, 20);
+			client.sendResize(120, 25);
+			await assertDrawnAt(client, "25x120");
+		});
+	},
+);
+
+for (const [when, ms] of [
+	["during the brief size", 80],
+	["after it", 200],
+] as const) {
+	test(
+		`redraw: a busy program that prints ${when} still redraws`,
+		{ timeout: 20_000 },
+		async () => {
+			await withStaleClient(async (client, terminalId) => {
+				sendCommand(terminalId, `stall ${ms}`);
+				await sleep(50);
+				client.sendResize(120, 30, { repaint: true });
+				await assertDrawnAt(client, "30x120");
+			});
+		},
+	);
+}
+
+test(
+	"redraw: the same size sent again doesn't cut a redraw short",
+	{ timeout: 20_000 },
+	async () => {
+		await withStaleClient(async (client) => {
+			client.sendResize(120, 30, { repaint: true });
+			client.sendResize(120, 30);
+			await assertDrawnAt(client, "30x120");
+		});
+	},
+);
+
+test(
+	"redraw: a pane reopened at an old size redraws at its real one",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, id }) => {
+			const before = await open({ viewer: "the user's" }, 120);
+			before.sendUsed();
+			await quiesce(before);
+			before.sendVisible(false);
+			await before.disconnect();
+			await sleep(400);
+
+			// It dials with its saved size, before it knows how big it is now.
+			const reopened = new SeqRenderer({ cols: 120, rows: 25 });
+			reopened.pane = { viewer: "the user's", pane: "reopened" };
+			try {
+				await reopened.connect(id, { autoResize: false });
+				reopened.sendUsed();
+				reopened.term.resize(120, 30);
+				reopened.sendResize(120, 30, { repaint: true });
+				await assertDrawnAt(reopened, "30x120");
+			} finally {
+				await reopened.disconnect().catch(() => {});
+				reopened.dispose();
+			}
+		}, sizedTuiCommand());
+	},
+);
+
 test(
 	"legacy clients (no ?seq=) keep the pre-seq contract",
 	{ timeout: 60_000 },
@@ -1150,7 +1437,7 @@ test(
 );
 
 test(
-	"the PTY runs at the smallest visible client, not whoever resized last",
+	"a phone sets the size while it shows the terminal, and gives it back",
 	{ timeout: 90_000 },
 	async () => {
 		const terminalId = `seq-dims-${randomUUID().slice(0, 8)}`;
@@ -1170,7 +1457,7 @@ test(
 		// that never speaks the message has to keep constraining the size.
 		const desktop = new SeqRenderer({ cols: 120, rows: 30 });
 		const phone = new SeqRenderer({ cols: 45, rows: 20 });
-		const probeSize = makeSizeProbe(desktop);
+		const probeSize = makeSizeProbe(desktop, terminalId);
 
 		try {
 			await desktop.connect(terminalId);
@@ -1183,13 +1470,13 @@ test(
 
 			// The phone attaching used to stomp the PTY for the desktop too, and
 			// the desktop's next resize stomped it back — the ping-pong behind
-			// the smushed mobile terminal. Now the phone sets the floor.
+			// the smushed mobile terminal. Now showing it counts as using it.
 			await phone.connect(terminalId);
 			await phone.waitSynced();
 			assert.equal(
 				await probeSize(),
 				"20x45",
-				"the smallest visible client sets the size",
+				"the client that showed the terminal last sets the size",
 			);
 			assert.deepEqual(
 				desktop.lastSize,
@@ -1243,6 +1530,398 @@ test(
 );
 
 test(
+	"the size follows the window last used, not an idle smaller one",
+	{ timeout: 90_000 },
+	async () => {
+		const terminalId = `seq-used-${randomUUID().slice(0, 8)}`;
+		const session = await createTerminalSessionInternal({
+			terminalId,
+			workspaceId,
+			db,
+			listed: true,
+			cols: COLS,
+			rows: ROWS,
+			initialCommand: `exec bash '${path.join(TEST_HOME, "size.sh")}'`,
+		});
+		if ("error" in session) assert.fail(session.error);
+
+		// The user's Mac, and a window left open on another Mac.
+		const inUse = new SeqRenderer({ cols: 120, rows: 30 });
+		const idle = new SeqRenderer({ cols: 73, rows: 24 });
+		const reconnected = new SeqRenderer({ cols: 120, rows: 30 });
+		const attach = async (client: SeqRenderer, viewer: string) => {
+			client.pane = { viewer, pane: "main" };
+			await client.connect(terminalId);
+			await client.waitSynced();
+			await sleep(300);
+		};
+		const probeSize = makeSizeProbe(inUse, terminalId);
+
+		try {
+			await attach(inUse, "the user's");
+			inUse.sendUsed();
+			await inUse.waitVisible("READY-SIZE");
+			await attach(idle, "other");
+			assert.equal(await probeSize(), "30x120", "an idle window has no say");
+			assert.deepEqual(
+				idle.lastSize,
+				{ cols: 120, rows: 30 },
+				"the idle window is told the terminal is bigger than it is",
+			);
+			const heldBack = idle.countedThisAttach;
+			await probeSize();
+			assert.equal(
+				idle.countedThisAttach,
+				heldBack,
+				"output laid out for a bigger window is withheld",
+			);
+
+			// Redialing from where output was withheld must not replay it.
+			await idle.disconnect();
+			await attach(idle, "other");
+			assert.equal(idle.lastSynced?.mode, "reanchor");
+			assert.equal(idle.countedThisAttach, 0, "the missed output stays out");
+
+			idle.sendUsed();
+			await sleep(400);
+			assert.equal(await probeSize(), "24x73", "using a window takes the size");
+			await idle.waitVisible("SIZE 003");
+			assert.equal(idle.lastSynced?.mode, "reanchor");
+
+			inUse.sendUsed();
+			await sleep(400);
+			assert.equal(await probeSize(), "30x120", "and using the user's takes it back");
+
+			// The link drops with no goodbye. The other window was used too, and
+			// still doesn't get the size, so the reconnect catches up exactly.
+			const { anchor } = inUse;
+			await inUse.disconnect();
+			await sleep(400);
+			reconnected.anchor = anchor;
+			await attach(reconnected, "the user's");
+			assert.equal(reconnected.lastSynced?.mode, "exact");
+			sendCommand(terminalId, "size");
+			await reconnected.waitVisible("SIZE 005 30x120");
+
+			// Leaving says so first, and then the other window may have it.
+			reconnected.sendVisible(false);
+			await sleep(400);
+			sendCommand(terminalId, "size");
+			await idle.waitVisible("SIZE 006 24x73");
+		} finally {
+			for (const client of [inUse, idle, reconnected]) {
+				await client.disconnect().catch(() => {});
+				client.dispose();
+			}
+			await disposeSessionAndWait(terminalId, db).catch(() => {});
+		}
+	},
+);
+
+test(
+	"sizing: a pane that no longer fits reanchors, though its old link is half open",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size }) => {
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			const idle = await open({ viewer: "other" }, 130);
+			idle.sendResize(100, 30);
+			await sleep(200);
+			await size();
+			const redialed = await open({ viewer: "other" }, 100, {
+				anchor: idle.anchor,
+			});
+			assert.equal(redialed.lastSynced?.mode, "reanchor");
+			assert.equal(redialed.countedThisAttach, 0);
+		});
+	},
+);
+
+test(
+	"sizing: a pane that shrank while disconnected reanchors",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size }) => {
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			const idle = await open({ viewer: "other" }, 130);
+			const { anchor } = idle;
+			await idle.disconnect();
+			await size();
+			const redialed = await open({ viewer: "other" }, 100, { anchor });
+			assert.equal(redialed.lastSynced?.mode, "reanchor");
+			assert.equal(redialed.countedThisAttach, 0);
+		});
+	},
+);
+
+test(
+	"sizing: a pane that fits again catches up on what was withheld",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size, watcher }) => {
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			const idle = await open({ viewer: "other" }, 130);
+			idle.sendResize(100, 30);
+			await sleep(200);
+			await size();
+			const { anchor } = idle;
+			await idle.disconnect();
+			const redialed = await open({ viewer: "other" }, 130, { anchor });
+			assertCaughtUp(redialed, anchor, watcher);
+		});
+	},
+);
+
+test(
+	"sizing: redialing over a half-open link resizes nothing",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size, watcher }) => {
+			const other = await open({ viewer: "other" }, 73);
+			other.sendUsed();
+			await sleep(50);
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			await sleep(200);
+			// A position right at a resize never catches up, so print something.
+			await size();
+			watcher.sizes = [];
+			const redialed = await open({ viewer: "the user's" }, 120, {
+				anchor: the user's.anchor,
+			});
+			assert.deepEqual(watcher.sizes, []);
+			const { anchor } = redialed;
+			await redialed.disconnect();
+			await size();
+			assertCaughtUp(
+				await open({ viewer: "the user's" }, 120, { anchor }),
+				anchor,
+				watcher,
+			);
+		});
+	},
+);
+
+test(
+	"sizing: what one pane missed doesn't cost another its catch-up",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size, watcher }) => {
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			const idle = await open({ viewer: "other" }, 73);
+			await idle.disconnect();
+			const { anchor } = the user's;
+			await the user's.disconnect();
+			await size();
+			assertCaughtUp(
+				await open({ viewer: "the user's" }, 120, { anchor }),
+				anchor,
+				watcher,
+			);
+		});
+	},
+);
+
+test(
+	"sizing: a dropped pane keeps the size, with another pane of its window hidden",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size, watcher }) => {
+			const other = await open({ viewer: "other" }, 73);
+			other.sendUsed();
+			await sleep(50);
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			await open({ viewer: "the user's", pane: "hidden" }, 90, { hidden: true });
+			watcher.sizes = [];
+			await the user's.disconnect();
+			await sleep(300);
+			assert.equal(await size(), "30x120");
+			assert.deepEqual(watcher.sizes, []);
+		});
+	},
+);
+
+test(
+	"sizing: a second window dropping doesn't keep the first from taking its size back",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size }) => {
+			const other = await open({ viewer: "other" }, 73);
+			other.sendUsed();
+			await sleep(50);
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			await sleep(200);
+			await the user's.disconnect();
+			await sleep(200);
+			await other.disconnect();
+			await sleep(200);
+			await open({ viewer: "the user's" }, 110);
+			assert.equal(await size(), "30x110");
+		});
+	},
+);
+
+test(
+	"sizing: a reconnect reports old use, which doesn't beat newer use",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size }) => {
+			const other = await open({ viewer: "other" }, 73);
+			other.sendUsed(3_000);
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed(1_000);
+			await sleep(200);
+			assert.equal(await size(), "30x120");
+			other.sendUsed(3_200);
+			await sleep(200);
+			assert.equal(await size(), "30x120");
+			other.sendUsed();
+			await sleep(200);
+			assert.equal(await size(), "30x73");
+		});
+	},
+);
+
+test(
+	"sizing: an older client's terminal answers aren't typing",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, watcher }) => {
+			const older = await open(null, 73);
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			await sleep(200);
+			watcher.sizes = [];
+			older.sendInput("\x1b[?1;2c");
+			await sleep(200);
+			assert.deepEqual(watcher.sizes, []);
+			older.sendInput("x");
+			await sleep(200);
+			assert.deepEqual(watcher.sizes, ["30x73"]);
+		});
+	},
+);
+
+test(
+	"sizing: an older desktop reconnecting by itself isn't use, a phone opening is",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, watcher }) => {
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			await sleep(200);
+			watcher.sizes = [];
+			await open(null, 73, { seq: "none", replay: "0" });
+			assert.deepEqual(watcher.sizes, []);
+			await open(null, 50);
+			assert.deepEqual(watcher.sizes, ["30x50"]);
+		});
+	},
+);
+
+test(
+	"sizing: a too-small pane reconnecting doesn't redraw the user's terminal",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, watcher }) => {
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			await quiesce(watcher);
+			const before = watcher.anchor?.seq;
+			const idle = await open({ viewer: "other" }, 73, { seq: "none" });
+			idle.sendResize(73, 30, { repaint: true });
+			// Past the host's fallback nudge, 2 s after a reanchor.
+			await sleep(2_600);
+			assert.equal(watcher.anchor?.seq, before);
+		}, bashCommand("tui.sh"));
+	},
+);
+
+test(
+	"sizing: an earlier dial arriving late doesn't replace the pane's connection",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, id, size }) => {
+			const the user's = await open({ viewer: "the user's", dial: 9_002 }, 120);
+			the user's.sendUsed();
+			const late = new SeqRenderer({ cols: 73, rows: 30 });
+			late.pane = { viewer: "the user's", pane: "main", dial: 9_001 };
+			void late.connect(id).catch(() => {});
+			let closed = false;
+			void late.droppedByHost.then(() => {
+				closed = true;
+			});
+			await waitFor(() => closed, 5_000, "the late dial to be closed");
+			late.dispose();
+			assert.equal(await size(), "30x120");
+			await the user's.waitVisible("SIZE 001");
+		});
+	},
+);
+
+test(
+	"sizing: a lost pane's size is given up after the hold, and at once by one that said it left",
+	{ timeout: 20_000 },
+	async () => {
+		__setLostPaneHoldForTesting(700);
+		try {
+			await withSizedTerminal(async ({ open, watcher }) => {
+				const other = await open({ viewer: "other" }, 73);
+				other.sendUsed();
+				await sleep(50);
+				const the user's = await open({ viewer: "the user's" }, 120);
+				the user's.sendUsed();
+				await sleep(200);
+				watcher.sizes = [];
+				await the user's.disconnect();
+				await sleep(300);
+				assert.deepEqual(watcher.sizes, []);
+				await sleep(700);
+				assert.deepEqual(watcher.sizes, ["30x73"]);
+				const back = await open({ viewer: "the user's" }, 120);
+				back.sendUsed();
+				await sleep(200);
+				watcher.sizes = [];
+				back.sendVisible(false);
+				await back.disconnect();
+				await sleep(200);
+				assert.deepEqual(watcher.sizes, ["30x73"]);
+			});
+		} finally {
+			__setLostPaneHoldForTesting(LOST_PANE_HOLD_MS);
+		}
+	},
+);
+
+test(
+	"sizing: the user's window back at a new size catches up first, then resizes once",
+	{ timeout: 20_000 },
+	async () => {
+		await withSizedTerminal(async ({ open, size, watcher }) => {
+			const the user's = await open({ viewer: "the user's" }, 120);
+			the user's.sendUsed();
+			await sleep(200);
+			const { anchor } = the user's;
+			await the user's.disconnect();
+			await size();
+			watcher.sizes = [];
+			assertCaughtUp(
+				await open({ viewer: "the user's" }, 140, { anchor }),
+				anchor,
+				watcher,
+			);
+			assert.deepEqual(watcher.sizes, ["30x140"]);
+		});
+	},
+);
+
+test(
 	"a client that stops answering pings is dropped and its size constraint released",
 	{ timeout: 90_000 },
 	async () => {
@@ -1273,7 +1952,7 @@ test(
 		// A current build that goes half-open mid-session: the socket stays up
 		// from the host's point of view, but nothing ever comes back on it.
 		const phone = new SeqRenderer({ cols: 45, rows: 20 });
-		const probeSize = makeSizeProbe(desktop);
+		const probeSize = makeSizeProbe(desktop, terminalId);
 
 		try {
 			await desktop.connect(terminalId);
@@ -1504,7 +2183,7 @@ test(
 
 		const desktop = new SeqRenderer({ cols: 120, rows: 30 });
 		const phone = new SeqRenderer({ cols: 45, rows: 20 });
-		const probeSize = makeSizeProbe(desktop);
+		const probeSize = makeSizeProbe(desktop, terminalId);
 		const wasDropped = () =>
 			Promise.race([
 				phone.droppedByHost.then(() => true),

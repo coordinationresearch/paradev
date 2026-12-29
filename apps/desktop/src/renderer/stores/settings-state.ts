@@ -17,6 +17,7 @@ export type SettingsSection =
 	| "terminal"
 	| "files"
 	| "experimental"
+	| "fleet"
 	| "integrations"
 	| "plugins"
 	| "billing"

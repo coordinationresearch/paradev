@@ -125,6 +125,10 @@ import {
 	CommandTypeaheadOption,
 	MentionTypeaheadOption,
 } from "../../utils/typeaheadOptions";
+import {
+	matchSpacedCommand,
+	registerTypedCommand,
+} from "../../utils/typedCommand";
 import { AttachmentPills } from "../AttachmentPills";
 import { CodeFencePlugin } from "../CodeFencePlugin";
 import { CommandMenu } from "../CommandMenu";
@@ -296,7 +300,13 @@ export function ComposerBody({
 	onDraftChangeRef.current = onDraftChange;
 	const focusAtEnd = useCallback(() => {
 		editor.update(() => $getRoot().selectEnd());
-		editor.focus();
+		// Fleet: Lexical takes focus by moving the selection, which Chromium
+		// ignores while an iframe or another view has the keyboard.
+		editor.focus(() => {
+			const root = editor.getRootElement();
+			if (root && !root.contains(document.activeElement))
+				root.focus({ preventScroll: true });
+		});
 	}, [editor]);
 	const [attachments, setAttachments] = useState<PromptInputAttachment[]>([]);
 	const attachmentsRef = useRef(attachments);
@@ -559,7 +569,8 @@ export function ComposerBody({
 	);
 	const browseSections = useMemo<MentionSection[]>(
 		() => [
-			...(activeTrigger === DEFAULT_TRIGGER
+			...(activeTrigger === DEFAULT_TRIGGER &&
+			!activeProviders.some((provider) => provider.solo)
 				? [
 						{
 							providerId: "add",
@@ -591,7 +602,7 @@ export function ComposerBody({
 					section.entries.length > 0 && !links.browsed.has(section.providerId),
 			),
 		],
-		[activeTrigger, links, sections, t],
+		[activeTrigger, activeProviders, links, sections, t],
 	);
 	const browseEntries = useMemo(
 		() => browseSections.flatMap((section) => section.entries),
@@ -629,6 +640,20 @@ export function ComposerBody({
 		select: (option: CommandTypeaheadOption) => void;
 	} | null>(null);
 	const completingRef = useRef(false);
+	const commandsRef = useRef(commands);
+	commandsRef.current = commands;
+	const typedCommandRef = useRef<{
+		settle: (setting: string) => void;
+	} | null>(null);
+	useEffect(() => {
+		const typed = registerTypedCommand(editor, {
+			commands: () => commandsRef.current ?? [],
+			isMenuOpen: () => Boolean(commandMenuRef.current),
+			onPick: (command) => void command.onSelect(actionContextRef.current),
+		});
+		typedCommandRef.current = typed;
+		return typed.unregister;
+	}, [editor]);
 	const mentionMenuRef = useRef<{
 		option: MentionTypeaheadOption | undefined;
 		select: (option: MentionTypeaheadOption) => void;
@@ -1298,6 +1323,8 @@ export function ComposerBody({
 					commandMenuRef.current = null;
 				}}
 				onSelectOption={(option, nodeToReplace, closeMenu) => {
+					if (option.command.typed)
+						typedCommandRef.current?.settle(option.command.typed);
 					editor.update(() => {
 						nodeToReplace?.remove();
 						closeMenu();
@@ -1313,7 +1340,16 @@ export function ComposerBody({
 				triggerFn={(text) => {
 					const match = $isInCode()
 						? null
-						: matchCommandToken(text, $commandTokenStart(), $textAfterCaret());
+						: (matchCommandToken(
+								text,
+								$commandTokenStart(),
+								$textAfterCaret(),
+							) ??
+							matchSpacedCommand(
+								text,
+								$commandTokenStart(),
+								$textAfterCaret(),
+							));
 					if (
 						match &&
 						rankForToken(commands ?? [], match, match.matchingString).length ===

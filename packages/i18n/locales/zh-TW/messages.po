@@ -1175,6 +1175,9 @@ msgstr "{hidden, plural, one {顯示 # 則回覆} other {顯示 # 則回覆}}"
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, other {查看另外 # 則回覆}}"
 
+msgid "{hidden} more not shown"
+msgstr "另有 {hidden} 個未顯示"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {再顯示 # 個檔案} other {再顯示 # 個檔案}}"
 
@@ -1187,17 +1190,17 @@ msgstr "還有 {hiddenLabel} 個。輸入以縮小清單範圍。"
 msgid "{hostName} is offline"
 msgstr "{hostName}已離線"
 
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} 已離線。恢復連線後會顯示此代理程式。"
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName} 需要更新，其代理程式才能顯示在此處。"
+
 msgid "{hotkeyText} to hide"
 msgstr "按{hotkeyText}隱藏"
 
 msgid "{hours} hours per seat each month"
 msgstr "每席位每月 {hours} 小時"
-
-msgid "{hours}h"
-msgstr "{hours}小時"
-
-msgid "{hours}h {minutes}m"
-msgstr "{hours}小時{minutes}分"
 
 msgid "{imported, plural, one {Imported # worktree as a workspace} other {Imported # worktrees as workspaces}}"
 msgstr "{imported, plural, one {已將#個worktree匯入為工作區} other {已將#個worktree匯入為工作區}}"
@@ -2033,6 +2036,9 @@ msgstr "多數生產變更在無人閱讀差異的情況下合併。"
 
 msgid "A manifest and a few skill files. Paradev puts it where every agent looks."
 msgstr "一個資訊清單檔加幾個技能檔案。Paradev 會把它放到每個代理程式查找的位置。"
+
+msgid "A menu is open in the terminal. Close it first."
+msgstr "終端中有開啟的選單。請先關閉。"
 
 msgid "A new version of Paradev is out. Reload to continue."
 msgstr "Paradev 已有新版本。請重新載入以繼續。"
@@ -3876,6 +3882,9 @@ msgstr "返回排行榜"
 msgid "Back to triggers"
 msgstr "返回觸發器"
 
+msgid "Back to version {version}"
+msgstr "返回版本{version}"
+
 msgid "Backed by"
 msgstr "投資方"
 
@@ -5655,6 +5664,9 @@ msgstr "component-showcase"
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "可組合的表單佈局——搭配@superset/ui/form用於react-hook-form"
 
+msgid "Computer"
+msgstr "電腦"
+
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Conductor 聊天紀錄。請在 Conductor 的 Settings → Account 中匯出"
 
@@ -6695,6 +6707,9 @@ msgstr "無法檢查"
 msgid "Couldn't check connected accounts."
 msgstr "無法檢查已連線的帳號。"
 
+msgid "Couldn't check for a newer version"
+msgstr "無法檢查是否有較新的版本"
+
 msgid "Couldn't check the move"
 msgstr "無法檢查移動狀態"
 
@@ -6926,6 +6941,9 @@ msgstr "無法連線到工作區"
 
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "無法讀取它的筆記。請稍後再試。"
+
+msgid "Couldn't read this session. Trying again."
+msgstr "無法讀取此會話。正在重試。"
 
 msgid "Couldn't read this terminal's context."
 msgstr "無法讀取這個終端的上下文。"
@@ -9818,6 +9836,9 @@ msgstr "篩選或命名群組"
 msgid "Filter pages"
 msgstr "篩選頁面"
 
+msgid "Filter private pages on this Mac"
+msgstr "篩選此 Mac 上的私有頁面"
+
 msgid "Filter projects"
 msgstr "篩選專案"
 
@@ -9952,6 +9973,9 @@ msgstr "標誌"
 
 msgid "Flame"
 msgstr "火焰"
+
+msgid "Fleet"
+msgstr "Fleet"
 
 msgid "Fleets of agents plan, implement, review, and test each other's work. Humans set direction, arbitrate exceptions, and own taste. The unit of human attention is no longer the pull request. It is the decision."
 msgstr "成群的代理程式規劃、實現、審查並測試彼此的工作。人類定方向、裁決例外、把握品味。人類注意力的單位不再是拉取請求，而是決策。"
@@ -10524,11 +10548,20 @@ msgstr "回到首頁"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "重新完成首次使用的步驟。你的專案和設定保持不變。"
 
+msgid "Go to {name}"
+msgstr "前往 {name}"
+
 msgid "Go to Archived"
 msgstr "前往已歸檔"
 
 msgid "Go to home"
 msgstr "前往主頁"
+
+msgid "Go to its chat"
+msgstr "前往其聊天"
+
+msgid "Go to its workspace"
+msgstr "前往其工作區"
 
 msgid "Go to next page"
 msgstr "轉到下一頁"
@@ -11276,6 +11309,9 @@ msgstr "本期"
 msgid "In under a year, more than 145,000 developers across 180 countries have run {productName} and created over 1.85 million agent workspaces."
 msgstr "不到一年，來自 180 個國家、超過 145,000 名開發者執行過 {productName}，並建立了超過 185 萬個 agent 工作區。"
 
+msgid "In use in another window. Click to use it here."
+msgstr "正在另一個視窗中使用。按一下即可在此處使用。"
+
 msgid "In your next chat"
 msgstr "下一次聊天中"
 
@@ -12009,6 +12045,9 @@ msgstr "最近代理程式活動{0}"
 msgid "Last agent message"
 msgstr "最近一則代理程式訊息"
 
+msgid "Last checked {ago}"
+msgstr "上次檢查：{ago}"
+
 msgid "Last day of each month"
 msgstr "每月最後一天"
 
@@ -12017,6 +12056,9 @@ msgstr "每月最後一天{time}"
 
 msgid "Last hour"
 msgstr "過去 1 小時"
+
+msgid "Last reply"
+msgstr "最後回覆"
 
 msgid "Last run"
 msgstr "上次執行"
@@ -13940,6 +13982,9 @@ msgstr "暫無代理程式"
 msgid "No agents yet."
 msgstr "暫無代理程式。"
 
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "暫無代理程式。在此啟動的代理程式，以及它們在其他 Mac 上啟動的代理程式，都會顯示在此清單中。"
+
 msgid "No API keys yet."
 msgstr "暫無API金鑰。"
 
@@ -14272,6 +14317,10 @@ msgstr "此處沒有可用的行動模擬器。需要雲端沙盒上的 EAS 模�
 msgid "No name on file"
 msgstr "未登記姓名"
 
+msgctxt "agent status"
+msgid "No news"
+msgstr "沒有消息"
+
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "還沒有人新增代理程式帳戶或發出代理程式呼叫。"
 
@@ -14344,9 +14393,6 @@ msgstr "尚無連接埠。在此工作區的終端機中啟動伺服器，然後
 
 msgid "No posts yet."
 msgstr "暫無文章。"
-
-msgid "No PR for this branch"
-msgstr "此分支沒有PR"
 
 msgid "No prefix"
 msgstr "無字首"
@@ -14894,6 +14940,10 @@ msgstr "官方配額 · 每5分鐘重新整理"
 msgid "offline"
 msgstr "離線"
 
+msgid "Offline"
+msgstr "離線"
+
+msgctxt "agent status"
 msgid "Offline"
 msgstr "離線"
 
@@ -16517,6 +16567,9 @@ msgstr "選擇一個聲音或新增自己的。自訂音訊支援.mp3、.wav和.
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "選擇一個主題，或跟隨系統外觀。瀏覽<0>市場<1/></0>或<2>文件<3/></2>。"
 
+msgid "Pick an agent to read along or reply."
+msgstr "選擇一個代理程式以查看進度或回覆。"
+
 msgid "Pick an environment"
 msgstr "選擇環境"
 
@@ -16720,9 +16773,6 @@ msgstr "埠號"
 
 msgid "Ports"
 msgstr "埠"
-
-msgid "Ports in top bar dropdown"
-msgstr "頂欄下拉選單中的埠"
 
 msgid "Ports on remote hosts"
 msgstr "遠端主機上的連接埠"
@@ -16960,6 +17010,15 @@ msgstr "隱私政策"
 
 msgid "Private"
 msgstr "私有"
+
+msgid "Private page"
+msgstr "私有頁面"
+
+msgid "Private pages"
+msgstr "私有頁面"
+
+msgid "Private pages are off on this Mac"
+msgstr "此 Mac 已關閉私有頁面"
 
 msgid "Private. It reads this only in your chat with it."
 msgstr "私密。它只在與你的聊天中讀取這些內容。"
@@ -17324,6 +17383,9 @@ msgstr "排隊中 · {position}"
 msgid "Queued messages"
 msgstr "佇列中的訊息"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "在此 Mac 上排隊中，尚無版本號碼"
+
 msgid "Queued to Merge"
 msgstr "排隊等待合併"
 
@@ -17633,6 +17695,10 @@ msgstr "正在讀取工作區活動"
 msgid "Reading your local usage…"
 msgstr "正在讀取本地用量…"
 
+msgid "Ready"
+msgstr "就緒"
+
+msgctxt "agent status"
 msgid "Ready"
 msgstr "就緒"
 
@@ -19454,6 +19520,9 @@ msgstr "搜尋模型"
 msgid "Search pages"
 msgstr "搜尋頁面"
 
+msgid "Search Paradev pages"
+msgstr "搜尋 Paradev 頁面"
+
 msgid "Search people..."
 msgstr "搜尋成員..."
 
@@ -20014,6 +20083,9 @@ msgstr "會話快照與回退"
 msgid "Session status"
 msgstr "工作階段狀態"
 
+msgid "Session view"
+msgstr "會話檢視"
+
 msgid "Sessions"
 msgstr "會話"
 
@@ -20277,6 +20349,9 @@ msgstr "顯示"
 msgid "Show {0} more"
 msgstr "再顯示 {0} 個"
 
+msgid "Show {hidden} more"
+msgstr "再顯示 {hidden} 個"
+
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "退出應用時顯示確認對話方塊"
 
@@ -20324,9 +20399,6 @@ msgstr "顯示詳情"
 
 msgid "Show Details"
 msgstr "顯示詳情"
-
-msgid "Show detected ports as a dropdown in the top bar instead of a chip under each workspace in the sidebar."
-msgstr "在頂欄以下拉選單顯示檢測到的埠，而不是在側邊欄每個工作區下顯示標籤。"
 
 msgid "Show device toolbar"
 msgstr "顯示裝置工具列"
@@ -20432,6 +20504,9 @@ msgstr "為此代理程式顯示狀態併發送通知。"
 
 msgid "Show text"
 msgstr "顯示文字"
+
+msgid "Show the active terminal's agent as a chat, or as its terminal"
+msgstr "以聊天或終端形式顯示使用中終端的代理"
 
 msgid "Show the next tab in the right sidebar without moving focus"
 msgstr "顯示右側邊欄中的下一個分頁，不移動焦點"
@@ -21258,6 +21333,10 @@ msgstr "啟動中"
 msgid "Starting"
 msgstr "啟動中"
 
+msgctxt "agent status"
+msgid "Starting"
+msgstr "啟動中"
+
 msgid "Starting {agentLabel}"
 msgstr "正在啟動{agentLabel}"
 
@@ -21426,6 +21505,9 @@ msgstr "因使用上限而停止"
 msgid "Stopped moving {name}"
 msgstr "已停止移動 {name}"
 
+msgid "Stopped on an API error"
+msgstr "因 API 錯誤而停止"
+
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "已停止關注頁面"
@@ -21588,6 +21670,9 @@ msgstr "切換帳號"
 msgid "Switch account?"
 msgstr "切換帳號？"
 
+msgid "Switch Between Terminal and Chat"
+msgstr "在終端與聊天之間切換"
+
 msgid "Switch from Orca to {companyName}"
 msgstr "從 Orca 切換到 {companyName}"
 
@@ -21654,35 +21739,11 @@ msgstr "切換到分頁8"
 msgid "Switch to Tab 9"
 msgstr "切換到分頁9"
 
-msgid "Switch to Workspace 1"
-msgstr "切換到工作區1"
-
-msgid "Switch to Workspace 2"
-msgstr "切換到工作區2"
-
-msgid "Switch to Workspace 3"
-msgstr "切換到工作區3"
-
-msgid "Switch to Workspace 4"
-msgstr "切換到工作區4"
-
-msgid "Switch to Workspace 5"
-msgstr "切換到工作區5"
-
-msgid "Switch to Workspace 6"
-msgstr "切換到工作區6"
-
-msgid "Switch to Workspace 7"
-msgstr "切換到工作區7"
-
-msgid "Switch to Workspace 8"
-msgstr "切換到工作區8"
-
-msgid "Switch to Workspace 9"
-msgstr "切換到工作區9"
-
 msgid "Switch to…"
 msgstr "切換至…"
+
+msgid "Switch view ({keys})"
+msgstr "切換檢視 ({keys})"
 
 msgid "Switch workspace"
 msgstr "切換工作區"
@@ -22114,6 +22175,15 @@ msgstr "代理複製該對話，分支在新分頁中開啟"
 
 msgid "The agent crashed"
 msgstr "代理當機了"
+
+msgid "The agent has stopped."
+msgstr "代理已停止。"
+
+msgid "The agent is asking something. Answer it first."
+msgstr "代理正在提問。請先回答。"
+
+msgid "The agent is asking something. Answer it in the terminal."
+msgstr "代理正在提問。請在終端中回答。"
 
 msgid "The agent is signed out"
 msgstr "代理程式已登出"
@@ -22581,6 +22651,12 @@ msgstr "該團隊邀請已過期或不存在。請向團隊擁有者索取新連
 msgid "The template for new workspaces could not be made; the current build was kept"
 msgstr "無法建立供新工作區使用的範本；已保留目前的建置"
 
+msgid "The terminal didn't take it."
+msgstr "終端未接受該訊息。"
+
+msgid "The terminal has words you typed and didn't send."
+msgstr "終端中有你輸入但未傳送的文字。"
+
 msgid "The title shows everywhere this page is listed and in its link preview."
 msgstr "標題會顯示在此頁面列出的所有位置以及連結預覽中。"
 
@@ -22717,11 +22793,17 @@ msgstr "此代理程式無法在雲端工作區中執行"
 msgid "This agent doesn't let you message its subagents."
 msgstr "此代理程式不允許你傳送訊息給其子代理程式。"
 
+msgid "This agent has finished."
+msgstr "此代理程式已完成。"
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "所選裝置上已不存在這個代理程式（它的代理程式可能被重置過）。在你選擇新的代理程式之前，執行都會失敗。"
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "此代理僅顯示儲存在 Paradev 中的聊天。"
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "此代理程式在聊天中執行。請在聊天中閱讀和回覆。"
 
 msgid "This also:"
 msgstr "同時還會："
@@ -22930,6 +23012,9 @@ msgstr "本機"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "你的組織不提供此機器規格。請選擇其他規格"
 
+msgid "This may not be the newest version"
+msgstr "這可能不是最新版本"
+
 msgid "This message is too long"
 msgstr "此訊息過長"
 
@@ -22977,6 +23062,9 @@ msgstr "這個頁面屬於另一個組織"
 
 msgid "This page isn't here"
 msgstr "找不到這個頁面"
+
+msgid "This page isn't on this Mac yet"
+msgstr "此頁面尚未同步到此 Mac"
 
 msgid "This page no longer exists"
 msgstr "這個頁面已不存在"
@@ -24010,6 +24098,9 @@ msgstr "請更新這台電腦上的 Paradev 以重新命名帳號。"
 msgid "Update Paradev on this host to edit its workspace config."
 msgstr "請更新此主機上的 Paradev，以編輯其工作區設定。"
 
+msgid "Update Paradev on this session's Mac to see its chat."
+msgstr "請更新此會話所在 Mac 上的 Paradev 以檢視聊天。"
+
 msgid "Update payment method"
 msgstr "更新支付方式"
 
@@ -24369,6 +24460,7 @@ msgid "Version"
 msgstr "版本"
 
 #. placeholder {0}: entry.version
+#. placeholder {0}: shown.version
 msgid "Version {0}"
 msgstr "版本{0}"
 
@@ -25473,6 +25565,10 @@ msgstr "你停止了這則回覆"
 msgid "You stopped this response at a tool call"
 msgstr "你在工具呼叫時停止了這則回覆"
 
+#. placeholder {0}: said.asked
+msgid "You: {0}"
+msgstr "你：{0}"
+
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total
 msgid "You'd be <0>#{0}</0> of {1}."
@@ -25599,6 +25695,9 @@ msgstr "你的 GitHub 連結來自登入所用的帳號，因此顯示為已驗�
 
 msgid "Your last payment failed."
 msgstr "上次付款失敗。"
+
+msgid "Your message may be in the terminal's box, not sent."
+msgstr "你的訊息可能還在終端的輸入框中，尚未傳送。"
 
 msgid "Your name"
 msgstr "你的姓名"

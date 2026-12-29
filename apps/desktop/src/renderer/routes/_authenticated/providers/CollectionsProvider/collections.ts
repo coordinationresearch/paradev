@@ -9,7 +9,6 @@ import {
 	localStorageCollectionOptions,
 } from "@tanstack/react-db";
 import type { inferRouterOutputs } from "@trpc/server";
-import { reclaimTerminalStateForQuota } from "renderer/lib/terminal/terminal-buffer-gc";
 import type { z } from "zod";
 import {
 	type DashboardSidebarProjectRow,
@@ -72,9 +71,8 @@ const hardenLocalCollection = <T>(
 	withQuotaGuard(
 		withReadHeal({ ...options, startSync: true, gcTime: 0 } as T, heal),
 		{
-			// Oldest-first by the terminal GC's persisted-at index (24h pressure TTL)
-			// — survives relaunches, unlike registry membership.
-			reclaim: () => reclaimTerminalStateForQuota(),
+			// Terminal copies are files now, so localStorage holds nothing to spare.
+			reclaim: () => 0,
 			// Not passed by reference: the guard's second argument is the error, which
 			// would land in the notice's optional `mode` slot.
 			onPersistFailed: (storageKey) => notifyQuotaExhausted(storageKey),

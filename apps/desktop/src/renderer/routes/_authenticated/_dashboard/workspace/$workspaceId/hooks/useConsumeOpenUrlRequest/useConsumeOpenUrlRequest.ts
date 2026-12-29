@@ -24,7 +24,10 @@ export function useConsumeOpenUrlRequest({
 	const consumedRef = useRef<Set<string>>(new Set());
 
 	useEffect(() => {
-		if (!url) return;
+		if (!url) {
+			consumedRef.current.clear();
+			return;
+		}
 		const resolvedTarget = target ?? "current-tab";
 		const key = getOpenUrlRequestConsumeKey({
 			url,

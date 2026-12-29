@@ -140,16 +140,15 @@ export function useArchiveWorkspaceFlow(): UseArchiveWorkspaceFlow {
 			const captured = new Map(
 				targets.map(({ row }) => [row.id, toHostWorkspaceRow(row)] as const),
 			);
-			for (const row of captured.values()) {
-				cache.upsertWorkspace({ ...row, archivedAt, archiveReason: "user" });
-			}
+			const releases = [...captured.values()].map((row) =>
+				cache.holdWorkspace(row, { archivedAt, archiveReason: "user" }),
+			);
 
 			const settled = await Promise.allSettled(
-				targets.map(({ row, hostUrl }) =>
-					getHostServiceClientByUrl(hostUrl).workspace.archive.mutate({
-						workspaceId: row.id,
-						source,
-					}),
+				targets.map(({ row, hostUrl }, index) =>
+					getHostServiceClientByUrl(hostUrl)
+						.workspace.archive.mutate({ workspaceId: row.id, source })
+						.finally(releases[index]),
 				),
 			);
 

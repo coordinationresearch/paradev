@@ -68,6 +68,9 @@ export function useTerminalInterruptClear({
 			const isInterrupt =
 				(domEvent.key === "c" && domEvent.ctrlKey) || domEvent.key === "Escape";
 			if (!isInterrupt) return;
+			// Fleet: over a saved copy the key waits, so nothing was interrupted.
+			if (terminalRuntimeRegistry.getSavedCopy(terminalId, terminalInstanceId))
+				return;
 			recordInterrupt();
 		});
 		return () => subscription.dispose();

@@ -4,12 +4,15 @@ interface PagePaneUiState {
 	commentsEnabled: boolean;
 	shareOpen: boolean;
 	previewVersion: number | null;
+	/** The version a newer one took the place of by itself. */
+	replacedVersion: number | null;
 }
 
 const EMPTY: PagePaneUiState = {
 	commentsEnabled: false,
 	shareOpen: false,
 	previewVersion: null,
+	replacedVersion: null,
 };
 
 const states = new Map<string, PagePaneUiState>();
@@ -47,6 +50,7 @@ export function usePagePaneUi(paneId: string) {
 		commentsEnabled: state.commentsEnabled,
 		shareOpen: state.shareOpen,
 		previewVersion: state.previewVersion,
+		replacedVersion: state.replacedVersion,
 		setCommentsEnabled: useCallback(
 			(commentsEnabled: boolean) => patch(paneId, { commentsEnabled }),
 			[paneId],
@@ -56,7 +60,12 @@ export function usePagePaneUi(paneId: string) {
 			[paneId],
 		),
 		setPreviewVersion: useCallback(
-			(previewVersion: number | null) => patch(paneId, { previewVersion }),
+			(previewVersion: number | null) =>
+				patch(paneId, { previewVersion, replacedVersion: null }),
+			[paneId],
+		),
+		setReplacedVersion: useCallback(
+			(replacedVersion: number) => patch(paneId, { replacedVersion }),
 			[paneId],
 		),
 	};

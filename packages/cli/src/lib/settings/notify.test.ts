@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { notifyDesktopSettingsChanged } from "./notify";
+import {
+	desktopNotificationsPort,
+	notifyDesktopSettingsChanged,
+} from "./notify";
 
 let server: ReturnType<typeof Bun.serve> | undefined;
 
@@ -10,6 +13,19 @@ afterEach(() => {
 });
 
 describe("desktop settings nudge", () => {
+	test("reaches the app whose home the settings were written to", () => {
+		const previous = process.env.SUPERSET_HOME_DIR;
+		try {
+			process.env.SUPERSET_HOME_DIR = "/Users/me/.paradev-fleet";
+			expect(desktopNotificationsPort()).toBe("51841");
+			process.env.SUPERSET_HOME_DIR = "/Users/me/.paradev";
+			expect(desktopNotificationsPort()).toBe("51741");
+		} finally {
+			if (previous === undefined) delete process.env.SUPERSET_HOME_DIR;
+			else process.env.SUPERSET_HOME_DIR = previous;
+		}
+	});
+
 	test("returns true when a desktop app acknowledges", async () => {
 		let hit = false;
 		server = Bun.serve({

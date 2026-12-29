@@ -6,6 +6,7 @@ import {
 } from "@superset/workspace-client/relay-socket";
 import type { ITheme, Terminal as XTerm } from "@xterm/xterm";
 import { ensureFreshJwt } from "renderer/lib/auth-client";
+import { isDirectSocketUrl } from "renderer/lib/direct-macs/direct-socket";
 import { posthog } from "renderer/lib/posthog";
 import {
 	type AttachRetryState,
@@ -18,12 +19,25 @@ import {
 	resetAttachRetryState,
 	shouldSurfaceDiagnosis,
 } from "./attach-retry-diagnosis";
+import type { CatchUp } from "./terminal-catch-up";
 import { terminalQueryColors } from "./terminal-query-colors";
 import { writeReplayedOutput } from "./terminal-replay-write";
+import {
+	inputKind,
+	interruptOf,
+	onTerminalInput,
+	pressesReturn,
+} from "./terminal-typed-keys";
 import {
 	classifyTerminalFailure,
 	type TerminalFailureClassification,
 } from "./terminalConnectionDiagnostics";
+import {
+	isScriptedWindow,
+	onWindowUse,
+	WINDOW_VIEWER_ID,
+	windowUsedAgo,
+} from "./window-use";
 import { createWriteCoalescer, type WriteCoalescer } from "./write-coalescer";
 
 export type ConnectionState = "disconnected" | "connecting" | "open" | "closed";
@@ -69,6 +83,19 @@ type TerminalServerMessage =
 	// minimum for everyone else.
 	| { type: "ping" };
 
+/** Fleet */
+export interface SentInput {
+	data: string;
+	secret: boolean;
+}
+
+export interface HeldKeys {
+	data: string[];
+	secret: boolean;
+	/** False once the terminal may show another session, or while it shows a copy. */
+	isSameLink: boolean;
+}
+
 export interface TerminalTransport {
 	connectionState: ConnectionState;
 	/** The token-bearing URL the socket is currently pointed at. */
@@ -76,6 +103,8 @@ export interface TerminalTransport {
 	title: string | null | undefined;
 	stateListeners: Set<() => void>;
 	titleListeners: Set<() => void>;
+	/** Fleet: told when the user presses Return here. */
+	returnListeners: Set<() => void>;
 	/**
 	 * Transport-level status log (WebSocket close/error/reconnect notices).
 	 * Surfaced to the pane UI instead of being written into the xterm buffer,
@@ -110,6 +139,11 @@ export interface TerminalTransport {
 	 * (another device, or a narrower split) is showing the same terminal.
 	 */
 	narrowedByOtherClient: boolean;
+	/**
+	 * Fleet: true while the PTY is bigger than this pane because another window
+	 * was used last. The host withholds output until this window is used.
+	 */
+	pausedByOtherClient: boolean;
 	narrowedListeners: Set<() => void>;
 
 	/** Internal: the shared reconnecting relay socket (partysocket). Created
@@ -123,6 +157,8 @@ export interface TerminalTransport {
 	_onDataDisposable: { dispose(): void } | null;
 	/** Internal: keystrokes typed while the pane was still attaching. */
 	_pendingInput: { data: string; queuedAt: number } | null;
+	/** Fleet: the keys typed while an answer goes in. Null when none does. */
+	_heldKeys: HeldKeys | null;
 	_now: () => number;
 	_pendingColorReset: boolean;
 	/** Internal: title-change debounce timer; see TITLE_COALESCE_MS. */
@@ -216,6 +252,10 @@ export interface TerminalTransport {
 	_lastLivenessTick: number;
 	/** Internal: `_now()` when the current socket last delivered any frame. */
 	_lastInboundAt: number;
+	/** Fleet: when the user last typed, so a move between paths never reorders keys. */
+	_lastInputAt: number;
+	/** Fleet: when it last moved onto a direct link. */
+	_movedDirectAt: number;
 	/**
 	 * Internal: the host pings this terminal, so silence from it means the
 	 * relay path is dead even though the socket still reads OPEN. Old hosts
@@ -241,9 +281,49 @@ export interface TerminalTransport {
 	 * on every attach: a reconnecting socket starts out assumed visible.
 	 */
 	_visible: boolean;
+	/** Fleet: names this pane to the host across reconnects. */
+	_paneId: string;
+	/**
+	 * Fleet: whether the terminal has its pane's size yet. A dial that named an
+	 * earlier size would resize the program to it, and back a moment later.
+	 */
+	_isMeasured: () => boolean;
+	/** Fleet: counts this pane's connections, so the host keeps the latest. */
+	_dial: number;
+	/** Fleet: when a click or key in this window was last reported. */
+	_usedSentAt: number;
+	/** Fleet: stops listening for use of this window. */
+	_disposeUseListener: (() => void) | null;
 	/** Hidden with its relay socket still open. If that socket drops, it parks
 	 * instead of redialing, so hidden panes stay out of reconnect storms. */
 	_backgrounded: boolean;
+	/** Fleet: set while the pane shows its saved copy instead of the live session. */
+	_catchUp: CatchUp | null;
+	/** Fleet: when the contents were last known to be current; null if never. */
+	_currentAt: number | null;
+	/**
+	 * Fleet: the contents plus the bytes counted since are what the host has. Only
+	 * then can an exact replay show that the screen is the live one. A reanchor
+	 * ends that for good: nothing the host sends says its repaint is whole.
+	 */
+	_screenProven: boolean;
+	/**
+	 * Fleet: the terminal has parsed all the history the host first sent, or the
+	 * first output after the host said none is coming. Stays true.
+	 */
+	_historyIn: boolean;
+	/** Fleet: how many chunks of output came, so a copy is saved only after more. */
+	_outputCount: number;
+	/** Fleet: takes what xterm sends while the pane shows its saved copy. */
+	_onInputToCopy: ((data: string, isTyped: boolean) => void) | null;
+	/** Fleet: takes input typed while a live link is down; false when it won't. */
+	_onInputWhileDown: ((data: string, isTyped: boolean) => boolean) | null;
+	/** Fleet: takes input a dead link may not have delivered. */
+	_onInputInDoubt: ((input: SentInput) => void) | null;
+	/** Fleet: whether the screen asks for a password, so its input stays hidden. */
+	_asksForSecret: (() => boolean) | null;
+	/** Fleet: typed input the host may not have yet, oldest first. */
+	_unansweredInput: (SentInput & { at: number })[];
 }
 
 const MAX_LOG_ENTRIES = 200;
@@ -321,12 +401,18 @@ function maybeSurfaceDiagnosis(
 	});
 }
 
-function setNarrowedByOtherClient(
+function setSizedByOtherClient(
 	transport: TerminalTransport,
-	narrowed: boolean,
+	{ narrowed, paused }: { narrowed: boolean; paused: boolean },
 ) {
-	if (transport.narrowedByOtherClient === narrowed) return;
+	if (
+		transport.narrowedByOtherClient === narrowed &&
+		transport.pausedByOtherClient === paused
+	) {
+		return;
+	}
 	transport.narrowedByOtherClient = narrowed;
+	transport.pausedByOtherClient = paused;
 	for (const listener of transport.narrowedListeners) {
 		listener();
 	}
@@ -354,6 +440,7 @@ function markSessionEnded(
 ) {
 	transport.exitStatus ??= exitStatus;
 	transport.sessionEnded = true;
+	transport._catchUp?.finish();
 }
 
 // Input typed before an attach completes is sent once it attaches. Input older
@@ -370,6 +457,70 @@ function queuePendingInput(transport: TerminalTransport, data: string) {
 	}
 	if (pending.data.length + data.length > PENDING_INPUT_MAX_CHARS) return;
 	pending.data += data;
+}
+
+// Longer than a round trip over the relay. What comes in sooner may have left
+// the host before the input reached it.
+const INPUT_ANSWERED_AFTER_MS = 1_000;
+
+function settleAnsweredInput(transport: TerminalTransport) {
+	const sentBefore = transport._now() - INPUT_ANSWERED_AFTER_MS;
+	const unanswered = transport._unansweredInput;
+	while (unanswered[0] && unanswered[0].at <= sentBefore) unanswered.shift();
+}
+
+function takeInputInDoubt(transport: TerminalTransport): SentInput | null {
+	const unanswered = transport._unansweredInput;
+	transport._unansweredInput = [];
+	if (unanswered.length === 0) return null;
+	return {
+		data: unanswered.map(({ data }) => data).join(""),
+		secret: unanswered.some(({ secret }) => secret),
+	};
+}
+
+/** Fleet: false when the link is down, with nothing sent. */
+export function sendInput(
+	transport: TerminalTransport,
+	data: string,
+	{
+		secret = transport._asksForSecret?.() ?? false,
+		isTyped = true,
+	}: { secret?: boolean; isTyped?: boolean } = {},
+): boolean {
+	const socket = transport._socket;
+	if (
+		transport.connectionState !== "open" ||
+		socket?.readyState !== WebSocket.OPEN
+	) {
+		return false;
+	}
+	transport._lastInputAt = transport._now();
+	if (transport._onInputInDoubt && inputKind(data, isTyped) === "keys") {
+		transport._unansweredInput.push({ data, secret, at: transport._now() });
+	}
+	socket.send(JSON.stringify({ type: "input", data }));
+	return true;
+}
+
+/**
+ * Whether the key waits for the answer that is going in. The answer's Return
+ * comes half a second after its text and would send what the user types in between.
+ */
+function holdsKey(
+	transport: TerminalTransport,
+	data: string,
+	isTyped: boolean,
+): boolean {
+	const held = transport._heldKeys;
+	if (!held || inputKind(data, isTyped) !== "keys") return false;
+	const interrupt = held.isSameLink ? interruptOf(data) : null;
+	// Ctrl+C clears the agent's box, so what waits for it goes too.
+	if (interrupt === "ctrl-c") held.data = [];
+	if (interrupt) return false;
+	held.data.push(data);
+	held.secret ||= transport._asksForSecret?.() ?? false;
+	return true;
 }
 
 function flushPendingInput(transport: TerminalTransport) {
@@ -460,18 +611,21 @@ export function createTransport(
 		title: undefined,
 		stateListeners: new Set(),
 		titleListeners: new Set(),
+		returnListeners: new Set(),
 		logs: [],
 		logListeners: new Set(),
 		lastDiagnosis: null,
 		sessionEnded: false,
 		exitStatus: null,
 		narrowedByOtherClient: false,
+		pausedByOtherClient: false,
 		narrowedListeners: new Set(),
 		_socket: null,
 		_createSocket: options.createSocket ?? createRelaySocket,
 		_terminal: null,
 		_onDataDisposable: null,
 		_pendingInput: null,
+		_heldKeys: null,
 		_now: options.now ?? Date.now,
 		_pendingColorReset: false,
 		_titleNotifyTimer: null,
@@ -494,12 +648,41 @@ export function createTransport(
 		_livenessTimer: null,
 		_lastLivenessTick: 0,
 		_lastInboundAt: 0,
+		_lastInputAt: Number.NEGATIVE_INFINITY,
+		_movedDirectAt: Number.NEGATIVE_INFINITY,
 		_hostPings: false,
 		_resumeListener: null,
 		_disposeFocusListeners: null,
 		_visible: true,
+		_paneId: crypto.randomUUID(),
+		_isMeasured: () => true,
+		_dial: 0,
+		_usedSentAt: Number.NEGATIVE_INFINITY,
+		_disposeUseListener: null,
 		_backgrounded: false,
+		_catchUp: null,
+		_currentAt: null,
+		_screenProven: true,
+		_historyIn: false,
+		_outputCount: 0,
+		_onInputToCopy: null,
+		_onInputWhileDown: null,
+		_onInputInDoubt: null,
+		_asksForSecret: null,
+		_unansweredInput: [],
 	};
+}
+
+/** Fleet: when what this terminal shows was last known to be current. */
+export function getCurrentAt(transport: TerminalTransport): number {
+	if (
+		transport.connectionState === "open" &&
+		transport._visible &&
+		!transport._catchUp
+	) {
+		return Date.now();
+	}
+	return transport._currentAt ?? Date.now();
 }
 
 // Wall-clock watchdog cadence and the gap that counts as a suspend. A tick gap
@@ -560,9 +743,41 @@ function forceReconnect(transport: TerminalTransport) {
 	setConnectionState(transport, "connecting");
 }
 
-// DOM resume signal (online/focus/visibilitychange). Reconnect only if the
-// socket is actually dead — a healthy or still-connecting socket is left alone.
-function handleResume(transport: TerminalTransport) {
+// Longer than a slow relay takes to deliver the last key: a redial sooner
+// could put newer keys ahead of it.
+const MOVE_IDLE_MS = 3_000;
+// A move that lands back on the relay, or a direct socket that never opens,
+// must not cost a working session more than this often.
+const MOVE_AGAIN_MS = 10 * 60_000;
+
+/** Fleet: redial onto the other path. `waiting` while the user is typing. */
+export function moveToPath(
+	transport: TerminalTransport,
+	direct: boolean,
+): "same" | "moved" | "waiting" {
+	const socket = transport._socket;
+	if (!socket || transport._terminated || transport._backgrounded)
+		return "same";
+	if (isDirectSocketUrl(socket.url) === direct) return "same";
+	if (direct) {
+		if (transport.connectionState === "connecting") return "waiting";
+		if (transport.connectionState !== "open") return "same";
+		if (transport._now() - transport._lastInputAt < MOVE_IDLE_MS) {
+			return "waiting";
+		}
+		if (transport._now() - transport._movedDirectAt < MOVE_AGAIN_MS) {
+			return "waiting";
+		}
+		transport._movedDirectAt = transport._now();
+	}
+	forceReconnect(transport);
+	return "moved";
+}
+
+// Resume signal: online/focus/visibilitychange, or the host's event bus came
+// back. Reconnect only if the socket is actually dead — a healthy or
+// still-connecting socket is left alone.
+export function handleResume(transport: TerminalTransport) {
 	if (transport._terminated) return;
 	const socket = transport._socket;
 	if (!socket) return;
@@ -580,6 +795,9 @@ function handleResume(transport: TerminalTransport) {
 }
 
 function setupLiveness(transport: TerminalTransport) {
+	transport._disposeUseListener ??= onWindowUse(() =>
+		handleWindowUse(transport),
+	);
 	if (transport._livenessTimer === null) {
 		transport._lastLivenessTick = Date.now();
 		transport._livenessTimer = setInterval(() => {
@@ -609,6 +827,8 @@ function setupLiveness(transport: TerminalTransport) {
 }
 
 function teardownLiveness(transport: TerminalTransport) {
+	transport._disposeUseListener?.();
+	transport._disposeUseListener = null;
 	if (transport._livenessTimer !== null) {
 		clearInterval(transport._livenessTimer);
 		transport._livenessTimer = null;
@@ -778,7 +998,20 @@ export function connect(
 				: transport._xtermHadContent || transport._hasReceivedBytes
 					? "none"
 					: "new";
-			return appendQueryParam(current, "seq", seqValue);
+			current = appendQueryParam(current, "seq", seqValue);
+			// Fleet: who this pane is and its size, so the host puts it in its old
+			// connection's place before it picks what to replay.
+			current = appendQueryParam(current, "viewer", WINDOW_VIEWER_ID);
+			current = appendQueryParam(current, "pane", transport._paneId);
+			transport._dial += 1;
+			current = appendQueryParam(current, "dial", String(transport._dial));
+			if (isScriptedWindow()) {
+				current = appendQueryParam(current, "scripted", "1");
+			}
+			if (!transport._visible || !transport._isMeasured()) return current;
+			const { cols, rows } = transport._terminal ?? terminal;
+			current = appendQueryParam(current, "cols", String(cols));
+			return appendQueryParam(current, "rows", String(rows));
 		},
 		getToken: () =>
 			isRelayHostUrl(transport.currentUrl)
@@ -856,6 +1089,7 @@ function attachSocketListeners(
 		// Ignore events from a socket we've detached (teardown nulls _socket).
 		if (transport._socket !== socket) return;
 		transport._lastInboundAt = transport._now();
+		settleAnsweredInput(transport);
 		const data = (event as { data: unknown }).data;
 
 		// Binary frame = PTY output bytes (data + replay collapsed onto one
@@ -880,8 +1114,24 @@ function attachSocketListeners(
 				writeReplayedOutput(terminal, replayed);
 			}
 			if (bytes.byteLength > 0) transport._writeCoalescer?.push(bytes);
+			transport._catchUp?.output(transport._replayBytesLeft);
 			transport._hasReceivedBytes = true;
 			transport._bytesSinceAttach = true;
+			transport._outputCount++;
+			if (
+				!transport._historyIn &&
+				transport._seqCounting &&
+				transport._replayBytesLeft === 0
+			) {
+				transport._writeCoalescer?.flushSync();
+				terminal.write("", () => {
+					transport._historyIn = true;
+				});
+			}
+			// Hidden, the host may hold output back, so only what comes is current.
+			if (!transport._visible && !transport._catchUp) {
+				transport._currentAt = Date.now();
+			}
 			return;
 		}
 
@@ -909,7 +1159,11 @@ function attachSocketListeners(
 			if (transport._repaintRequest === "sent") {
 				transport._repaintRequest = "none";
 			}
-			setNarrowedByOtherClient(transport, message.cols < terminal.cols);
+			setSizedByOtherClient(transport, {
+				narrowed: message.cols < terminal.cols,
+				paused: message.cols > terminal.cols || message.rows > terminal.rows,
+			});
+			transport._catchUp?.sized();
 			return;
 		}
 
@@ -931,7 +1185,9 @@ function attachSocketListeners(
 			transport._bytesSinceAttach = false;
 			transport._replayBytesLeft = 0;
 			setConnectionState(transport, "open");
+			transport._catchUp?.attached();
 			sendColors(transport, terminal.options?.theme);
+			sendUsed(transport);
 			sendVisibleState(transport);
 			// The last connection ended before the host answered the request.
 			if (transport._repaintRequest === "sent") {
@@ -962,6 +1218,8 @@ function attachSocketListeners(
 			// only when the program enabled mode 1004.
 			transport._writeCoalescer?.flushSync();
 			terminal.write("", () => sendFocusState(transport));
+			if (message.mode === "reanchor") transport._screenProven = false;
+			transport._catchUp?.synced(message.mode, transport._replayBytesLeft);
 			return;
 		}
 
@@ -1059,10 +1317,16 @@ function attachSocketListeners(
 		// it set would make a later park() misread the ended connection's
 		// counted bytes as uncounted and drop a valid anchor.
 		transport._bytesSinceAttach = false;
-		setNarrowedByOtherClient(transport, false);
-		setConnectionState(transport, "closed");
+		setSizedByOtherClient(transport, { narrowed: false, paused: false });
 		// Per-connection outcome flags; consumed once per close.
 		const connAttached = transport._connAttached;
+		if (connAttached && transport._visible && !transport._catchUp) {
+			transport._currentAt = transport._lastInboundAt;
+		}
+		const inDoubt = takeInputInDoubt(transport);
+		if (inDoubt) transport._onInputInDoubt?.(inDoubt);
+		transport._catchUp?.closed();
+		setConnectionState(transport, "closed");
 		const hadRetryableError = transport._connHadRetryableError;
 		transport._connAttached = false;
 		transport._connHadRetryableError = false;
@@ -1131,17 +1395,21 @@ function attachSocketListeners(
 	});
 
 	transport._onDataDisposable?.dispose();
-	transport._onDataDisposable = terminal.onData((data) => {
+	transport._onDataDisposable = onTerminalInput(terminal, (data, isTyped) => {
+		if (isScriptedWindow() && inputKind(data, isTyped) !== "reply") return;
+		if (holdsKey(transport, data, isTyped)) return;
+		if (isTyped && pressesReturn(data)) {
+			for (const listener of transport.returnListeners) listener();
+		}
 		if (isInboundStale(transport, INPUT_SILENCE_LIMIT_MS)) {
 			reconnectSilentSocket(transport);
 		}
-		if (
-			transport.connectionState === "open" &&
-			socket.readyState === WebSocket.OPEN
-		) {
-			socket.send(JSON.stringify({ type: "input", data }));
+		if (transport._catchUp && transport._onInputToCopy) {
+			transport._onInputToCopy(data, isTyped);
 			return;
 		}
+		if (sendInput(transport, data, { isTyped })) return;
+		if (transport._onInputWhileDown?.(data, isTyped)) return;
 		queuePendingInput(transport, data);
 	});
 }
@@ -1164,6 +1432,9 @@ function attachSocketListeners(
  */
 export function park(transport: TerminalTransport) {
 	transport._backgrounded = false;
+	if (transport.connectionState === "open") {
+		transport._currentAt = getCurrentAt(transport);
+	}
 	// A pre-seq host (bytes delivered, `synced` never seen) cannot replay a
 	// parked gap: it ignores `?seq=` and `replay=0` suppresses its legacy
 	// FIFO replay, so closing this socket would silently drop everything
@@ -1173,6 +1444,7 @@ export function park(transport: TerminalTransport) {
 	// a first-ever connection parked before its `synced` arrived.
 	if (transport._hasReceivedBytes && !transport._seqEverSynced) return;
 	teardownLiveness(transport);
+	transport._catchUp?.closed();
 	const socket = transport._socket;
 	if (socket) {
 		// Null before close() so the close listener's stale-socket guard drops
@@ -1256,6 +1528,7 @@ export function disconnect(transport: TerminalTransport) {
 	transport.lastDiagnosis = null;
 	resetAttachRetryState(transport._attachRetry);
 	setTerminalTitle(transport, undefined);
+	transport._catchUp?.closed();
 	setConnectionState(transport, "disconnected");
 }
 
@@ -1293,16 +1566,45 @@ function sendVisibleState(transport: TerminalTransport) {
 	socket.send(JSON.stringify({ type: "visible", visible: transport._visible }));
 }
 
+const USED_INTERVAL_MS = 1_000;
+const USED_INTERVAL_SIZED_ELSEWHERE_MS = 100;
+
+/** Fleet: tell the host when this window was last used. The latest sets the size. */
+function sendUsed(transport: TerminalTransport) {
+	const socket = transport._socket;
+	if (!socket || socket.readyState !== WebSocket.OPEN) return;
+	const ago = windowUsedAgo();
+	if (ago === null) return;
+	socket.send(JSON.stringify({ type: "used", ago }));
+}
+
+function handleWindowUse(transport: TerminalTransport) {
+	if (!transport._visible || transport.connectionState !== "open") return;
+	const interval =
+		transport.narrowedByOtherClient || transport.pausedByOtherClient
+			? USED_INTERVAL_SIZED_ELSEWHERE_MS
+			: USED_INTERVAL_MS;
+	const now = transport._now();
+	if (now - transport._usedSentAt < interval) return;
+	transport._usedSentAt = now;
+	sendUsed(transport);
+}
+
 /**
  * Tell the host whether this pane is on screen. Only visible clients constrain
  * the PTY size, so parking a pane hands its width back to the other clients.
  */
 export function setVisible(transport: TerminalTransport, visible: boolean) {
 	if (transport._visible === visible) return;
+	if (!visible && transport.connectionState === "open") {
+		transport._currentAt = getCurrentAt(transport);
+	}
 	transport._visible = visible;
 	// The host does not ping hidden clients; restart the silence clock.
 	if (visible) transport._lastInboundAt = transport._now();
 	if (transport.connectionState !== "open") return;
+	// Fleet: before it counts for the size, so it counts as what it is.
+	if (visible) sendUsed(transport);
 	sendVisibleState(transport);
 }
 
@@ -1314,6 +1616,8 @@ export function sendResize(
 	const socket = transport._socket;
 	if (!socket || socket.readyState !== WebSocket.OPEN) return;
 	if (transport.connectionState !== "open") return;
+	// Fleet: a pane's first fit reports its size.
+	if (!transport._isMeasured()) return;
 	const repaint = transport._repaintRequest === "needed" || undefined;
 	if (repaint) {
 		transport._repaintRequest = "sent";
@@ -1328,7 +1632,17 @@ export function sendDispose(transport: TerminalTransport) {
 }
 
 export function disposeTransport(transport: TerminalTransport) {
+	// Fleet: say goodbye, or the host takes a closed tab for a lost link and
+	// holds its size.
+	setVisible(transport, false);
 	teardownLiveness(transport);
+	transport._catchUp?.dispose();
+	transport._catchUp = null;
+	transport._onInputToCopy = null;
+	transport._onInputWhileDown = null;
+	transport._onInputInDoubt = null;
+	transport._asksForSecret = null;
+	transport._unansweredInput = [];
 	transport._disposeFocusListeners?.();
 	transport._disposeFocusListeners = null;
 	if (transport._socket) {
@@ -1355,8 +1669,10 @@ export function disposeTransport(transport: TerminalTransport) {
 		transport._titleNotifyTimer = null;
 	}
 	transport.titleListeners.clear();
+	transport.returnListeners.clear();
 	transport.logs = [];
 	transport.logListeners.clear();
 	transport.narrowedByOtherClient = false;
+	transport.pausedByOtherClient = false;
 	transport.narrowedListeners.clear();
 }

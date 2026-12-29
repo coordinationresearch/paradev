@@ -90,6 +90,8 @@ export const SETTING_ITEM_ID = {
 	EXPERIMENTAL_RESTART_ONBOARDING: "experimental-restart-onboarding",
 	EXPERIMENTAL_NEW_LAYOUT: "experimental-new-layout",
 
+	FLEET_ROW_MACS: "fleet-row-macs",
+
 	BILLING_OVERVIEW: "billing-overview",
 	BILLING_PLANS: "billing-plans",
 	BILLING_USAGE: "billing-usage",
@@ -1353,6 +1355,28 @@ const SETTINGS_ITEMS: SettingsItem[] = [
 		],
 	},
 	{
+		id: SETTING_ITEM_ID.FLEET_ROW_MACS,
+		section: "fleet",
+		title: "Show each session's Mac",
+		description:
+			"Show an icon on each session in the sidebar that runs on another Mac",
+		keywords: [
+			"fleet",
+			"mac",
+			"host",
+			"computer",
+			"remote",
+			"local",
+			"wifi",
+			"offline",
+			"sidebar",
+			"queue",
+			"icon",
+			"toggle",
+			"switch",
+		],
+	},
+	{
 		id: SETTING_ITEM_ID.EXPERIMENTAL_V1_MIGRATION,
 		section: "experimental",
 		title: "V1 to V2 Migration",
@@ -1373,9 +1397,9 @@ const SETTINGS_ITEMS: SettingsItem[] = [
 	{
 		id: SETTING_ITEM_ID.EXPERIMENTAL_INLINE_WORKSPACE_PORTS,
 		section: "experimental",
-		title: "Ports in top bar dropdown",
+		title: "Hide workspace ports",
 		description:
-			"Show detected ports as a dropdown in the top bar instead of a chip under each workspace",
+			"Don't show a chip with its detected ports under each workspace in the sidebar",
 		keywords: [
 			"experimental",
 			"ports",
