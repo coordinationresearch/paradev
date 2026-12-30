@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { withQuotedReplies } from "@superset/chat/core";
 import type { UserMessage } from "@superset/chat/protocol";
-import {
-	act,
-	cleanup,
-	fireEvent,
-	render,
-	waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { ChatPaneActionsProvider } from "../../../../providers/ChatPaneActionsProvider";
 import { elementsForChips } from "../../../../utils/messageElements";
 import { copySourceText } from "../../utils/copySourceText";
@@ -155,84 +149,22 @@ test("editing a message sends the new text in place of the old one", () => {
 	expect(view.queryByRole("textbox")).toBeNull();
 });
 
-function installTextLayout(initialHeight: number) {
-	let height = initialHeight;
-	const observed = new Map<object, () => void>();
-	const originalObserver = globalThis.ResizeObserver;
-	const originalHeight = Object.getOwnPropertyDescriptor(
-		HTMLElement.prototype,
-		"clientHeight",
-	);
-	const lineHeight = document.createElement("style");
-	lineHeight.textContent = "[data-find-item] { line-height: 20px; }";
-	document.head.append(lineHeight);
-	Object.defineProperty(HTMLElement.prototype, "clientHeight", {
-		configurable: true,
-		get(this: HTMLElement) {
-			return this.isConnected && this.matches("[data-find-item]") ? height : 0;
-		},
-	});
-	Object.assign(globalThis, {
-		ResizeObserver: class {
-			constructor(private readonly callback: () => void) {}
-			observe() {
-				observed.set(this, this.callback);
-			}
-			unobserve() {}
-			disconnect() {
-				observed.delete(this);
-			}
-		},
-	});
-	const reportResizes = () =>
-		act(() => {
-			for (const callback of [...observed.values()]) callback();
-		});
-	return {
-		reportResizes,
-		resizeTo: (next: number) => {
-			height = next;
-			reportResizes();
-		},
-		restore: () => {
-			lineHeight.remove();
-			Object.assign(globalThis, { ResizeObserver: originalObserver });
-			if (originalHeight)
-				Object.defineProperty(
-					HTMLElement.prototype,
-					"clientHeight",
-					originalHeight,
-				);
-		},
-	};
-}
-
-test("the bubble shape follows the text height after Edit and Cancel", () => {
-	const layout = installTextLayout(60);
-	try {
-		const view = render(
-			<ChatPaneActionsProvider
-				editMessage={() => {}}
-				editableMessageIds={new Set(["user-1"])}
-			>
+test("leaving the editor gives the keyboard back to the message the arrows are on", () => {
+	const view = render(
+		<ChatPaneActionsProvider
+			editMessage={mock()}
+			editableMessageIds={new Set(["user-1"])}
+		>
+			<div data-testid="row" data-walked="" tabIndex={-1}>
 				<UserMessageRow harness={undefined} item={message(TYPED)} />
-			</ChatPaneActionsProvider>,
-		);
-		const bubbleClass = () =>
-			view.container.querySelector("[data-find-item]")?.parentElement
-				?.className;
-		expect(bubbleClass()).toContain("rounded-xl");
-
+			</div>
+		</ChatPaneActionsProvider>,
+	);
+	for (const key of ["Escape", "Enter"]) {
 		fireEvent.click(view.getByRole("button", { name: "Edit message" }));
-		layout.reportResizes();
-		fireEvent.click(view.getByRole("button", { name: "Cancel" }));
-		expect(bubbleClass()).toContain("rounded-xl");
-
-		layout.resizeTo(20);
-		expect(bubbleClass()).toContain("rounded-full");
-	} finally {
-		cleanup();
-		layout.restore();
+		fireEvent.keyDown(view.getByRole("textbox"), { key });
+		expect(view.queryByRole("textbox")).toBeNull();
+		expect(document.activeElement).toBe(view.getByTestId("row"));
 	}
 });
 

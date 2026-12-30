@@ -1,0 +1,1 @@
+export { ClosingPage } from "./ClosingPage";

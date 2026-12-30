@@ -15,6 +15,7 @@ import type {
 	PaneLayoutOp,
 	PaneSplitDirection,
 } from "@superset/shared/pane-layout-ops";
+import { isNewTab } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/components/RightPaneNewTab/constants";
 import { DEFAULT_BROWSER_URL } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/usePaneRegistry/components/BrowserPane/constants";
 import { preserveLocalPaneSelection } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useWorkspacePaneLayout/utils/preserveLocalPaneSelection";
 import type {
@@ -585,15 +586,19 @@ export function applyPaneLayoutOp(
 				);
 				placed = { paneId, tabId: tabIdOf(next, paneId) ?? "" };
 			}
-			if (op.background) return done(next, placed.paneId, placed.tabId);
 			const { paneId, tabId } = placed;
+			const isPanelInUse = !areas.sidebar.tabs.every(isNewTab);
+			if (op.background && isPanelInUse) return done(next, paneId, tabId);
 			const shown = {
 				...next,
-				sidebar: runInStore(next.sidebar, (store) =>
-					store.setActivePane({ tabId, paneId }),
-				),
+				sidebar: runInStore(next.sidebar, (store) => {
+					store.setActivePane({ tabId, paneId });
+					for (const tab of next.sidebar.tabs) {
+						if (isNewTab(tab)) store.removeTab(tab.id);
+					}
+				}),
 			};
-			return done(shown, paneId, tabId, true);
+			return done(shown, paneId, tabId, !op.background);
 		}
 	}
 }

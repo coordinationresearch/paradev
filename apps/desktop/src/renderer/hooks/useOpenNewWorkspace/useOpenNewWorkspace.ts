@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { openFleetNewWorkspace } from "renderer/routes/_authenticated/_dashboard/fleet/utils/newWorkspaceOverlay";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { useNewWorkspaceDraftStore } from "renderer/stores/new-workspace-draft";
 
@@ -17,6 +18,14 @@ export function openNewWorkspace(
 	if (projectId) {
 		useNewWorkspaceDraftStore.getState().selectProject(projectId, repository);
 	}
+	// Fleet: an overlay over the open screen; the page only where there is none.
+	if (
+		openFleetNewWorkspace({
+			projectId: projectId ?? null,
+			hostId: requestedHostId ?? null,
+		})
+	)
+		return;
 	void navigate({
 		to: "/new-workspace",
 		search:
@@ -28,6 +37,7 @@ export function openNewWorkspace(
 
 export function openNewSession({ navigate }: NewWorkspaceHandoff) {
 	useNewWorkspaceDraftStore.getState().selectSession();
+	if (openFleetNewWorkspace({ session: true })) return;
 	void navigate({ to: "/new-workspace", search: { session: true } });
 }
 

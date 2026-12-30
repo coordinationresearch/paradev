@@ -19,6 +19,8 @@ export function ToolContentList({
 				const key = `${itemId}:${index}`;
 				switch (content.type) {
 					case "diff":
+						if (content.isExcerpt && !content.oldText && !content.newText)
+							return null;
 						return (
 							<DiffContent content={content} key={key} streaming={streaming} />
 						);

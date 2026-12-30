@@ -47,4 +47,32 @@ describe("parseTextToEditorContent", () => {
 			{ type: "text", text: "mail avi@linear" },
 		]);
 	});
+
+	it("Fleet: makes chips of known names alone, and leaves other tokens as text", () => {
+		const doc = parseTextToEditorContent(
+			"Ask @Ana Ruiz, then @Core about @src/app.ts",
+			[],
+			[
+				{ kind: "person", id: "1", name: "Ana Ruiz" },
+				{ kind: "project", id: "2", name: "Core" },
+			],
+		);
+		expect(doc.content?.[0]?.content).toEqual([
+			{ type: "text", text: "Ask " },
+			{ type: "fleet-name", attrs: { name: "Ana Ruiz" } },
+			{ type: "text", text: ", then " },
+			{ type: "fleet-name", attrs: { name: "Core" } },
+			{ type: "text", text: " about @src/app.ts" },
+		]);
+	});
+
+	it("Fleet: makes a chip of a session mention", () => {
+		const href = "https://app.example.com/workspaces/w1?host=h1";
+		const doc = parseTextToEditorContent(`Ask [🔭 Market](${href}).`, [], []);
+		expect(doc.content?.[0]?.content).toEqual([
+			{ type: "text", text: "Ask " },
+			{ type: "fleet-name", attrs: { name: "🔭 Market", href } },
+			{ type: "text", text: "." },
+		]);
+	});
 });

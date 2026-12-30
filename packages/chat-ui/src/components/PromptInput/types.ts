@@ -73,6 +73,8 @@ export type ComposerMentionProvider = {
 	priority: number;
 	// The character that opens this provider's menu; "@" when unset.
 	trigger?: string;
+	// Fleet: the trigger's menu lists only providers' entries, with no Add row.
+	solo?: boolean;
 	icon?: ReactNode;
 	browse?: ComposerMentionBrowse;
 	source: ComposerMentionSource;
@@ -91,6 +93,11 @@ export type PromptInputCommand = {
 	completion?: ComposerChip;
 	// Offered mid-sentence too, not only when the command starts the message.
 	inline?: boolean;
+	// Fleet: typing past the title picks it too, and the title may hold a space.
+	// Names the setting it changes, which typing picks once per prompt.
+	typed?: string;
+	// Fleet: a `typed` command listed only once a space follows its first word.
+	variant?: boolean;
 	onSelect(ctx: ComposerActionContext): void | Promise<void>;
 };
 
@@ -162,6 +169,7 @@ export type PromptInputHandle = {
 	/** Adds a quote card and focuses the prompt; a quote already there is kept once. */
 	addQuote(text: string): void;
 	openFileDialog(): void;
+	startDictation(): void;
 	openPanel(panel: ComposerPanelContent): void;
 	focus(): void;
 	recallPreviousPrompt(): void;
@@ -204,6 +212,8 @@ export type PromptInputProps = {
 	/** ⌘↩ with nothing typed. */
 	onEmptyModifierSubmit?: () => void;
 	allowEmptySubmit?: boolean;
+	/** Fleet: a stacked footer without +, the microphone and Send. The caller offers files and dictation itself. Send still shows while recording or starting. */
+	keysOnly?: boolean;
 	disabled?: boolean;
 	pending?: boolean;
 	/** Attached files still uploading: each shows a spinner, and send waits until they finish. */

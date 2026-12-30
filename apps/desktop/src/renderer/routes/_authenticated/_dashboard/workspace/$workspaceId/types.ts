@@ -88,6 +88,20 @@ export interface PagePaneData {
 	title?: string;
 }
 
+/** Fleet: a kind of its own, so no build ever looks one up as a cloud page. */
+export const FLEET_PAGE_PANE_KIND = "fleet-page";
+
+/** Saved with the layout, so it never holds a title, an address or a publish. */
+export interface FleetPagePaneData {
+	page: string;
+	/** The version last read here. Unset: the newest. */
+	revision?: number;
+	/** A newer version takes `revision`'s place. Unset, the user picked an old one. */
+	follows?: true;
+	/** The page's own zoom. Unset: 100%. */
+	zoom?: number;
+}
+
 /** Persisted in saved layouts; the value predates terminal launches. */
 export const PENDING_CLOUD_LAUNCH_PANE_KIND = "pending-cloud-chat";
 
@@ -151,6 +165,14 @@ export interface PagesListPaneData {
 	page?: PagePaneData;
 }
 
+export const AGENTS_PANE_KIND = "agents";
+
+export interface AgentsPaneData {
+	kind: typeof AGENTS_PANE_KIND;
+	/** The key of the agent tree's row that is open. */
+	selected?: string;
+}
+
 export const NEW_TAB_PANE_KIND = "new-tab";
 
 export interface NewTabPaneData {
@@ -206,11 +228,13 @@ export type PaneViewerData =
 	| CommentPaneData
 	| PullRequestPaneData
 	| PagePaneData
+	| FleetPagePaneData
 	| DesktopPaneData
 	| MobilePaneData
 	| FilesPaneData
 	| ChangesListPaneData
 	| ReviewPaneData
+	| AgentsPaneData
 	| PagesListPaneData
 	| NewTabPaneData
 	| SubagentPaneData;

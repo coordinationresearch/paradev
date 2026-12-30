@@ -8,6 +8,7 @@ import {
 	DropdownMenuTrigger,
 } from "@superset/ui/dropdown-menu";
 import { useRunAfterMenuClose } from "@superset/ui/hooks/use-run-after-menu-close";
+import { HEADER_PILL_ICON_BUTTON_CLASS } from "@superset/ui/lib/header-pill";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -19,7 +20,7 @@ import {
 	Square,
 	X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, type Ref, useRef, useState } from "react";
 import { useHotkeyDisplay } from "renderer/hotkeys";
 import { SaveCheckpointDialog } from "renderer/routes/_authenticated/_dashboard/components/SaveCheckpointDialog";
 import { useSaveCheckpoint } from "renderer/routes/_authenticated/_dashboard/hooks/useSaveCheckpoint";
@@ -40,6 +41,9 @@ interface WorkspaceMoreMenuProps {
 	canForceStop: boolean;
 	onToggleRun: () => void | Promise<void>;
 	onForceStopRun: () => void | Promise<void>;
+	/** Fleet: what the title bar's own buttons were, first in the menu. */
+	renderTopItems?: (openAfterClose: (action: () => void) => void) => ReactNode;
+	triggerRef?: Ref<HTMLButtonElement>;
 }
 
 export function WorkspaceMoreMenu({
@@ -50,6 +54,8 @@ export function WorkspaceMoreMenu({
 	canForceStop,
 	onToggleRun,
 	onForceStopRun,
+	renderTopItems,
+	triggerRef,
 }: WorkspaceMoreMenuProps) {
 	const { t } = useLingui();
 	const configureRun = useConfigureWorkspaceRun(projectId, runDefinition);
@@ -155,9 +161,14 @@ export function WorkspaceMoreMenu({
 					<TooltipTrigger asChild>
 						<DropdownMenuTrigger asChild>
 							<button
+								ref={triggerRef}
 								type="button"
 								aria-label={label}
-								className="no-drag flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground aria-expanded:bg-foreground/15 aria-expanded:text-foreground aria-expanded:hover:bg-foreground/20"
+								className={
+									renderTopItems
+										? HEADER_PILL_ICON_BUTTON_CLASS
+										: "no-drag flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground aria-expanded:bg-foreground/15 aria-expanded:text-foreground aria-expanded:hover:bg-foreground/20"
+								}
 							>
 								<Ellipsis className="size-4" strokeWidth={1.5} />
 							</button>
@@ -174,6 +185,7 @@ export function WorkspaceMoreMenu({
 						onCloseAutoFocus(event);
 					}}
 				>
+					{renderTopItems?.(openAfterClose)}
 					<WorkspaceMoreMenuItems
 						workspace={workspace}
 						runItems={runItems}

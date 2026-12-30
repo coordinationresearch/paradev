@@ -5,6 +5,7 @@ import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import {
 	createPromptInputAttachmentsStore,
+	createPromptInputTextStore,
 	PromptInput,
 	PromptInputActionAddAttachments,
 	PromptInputActionMenu,
@@ -227,5 +228,51 @@ export const SubmitsOnEnter: Story = {
 			),
 		);
 		await expect(textarea).toHaveValue("");
+	},
+};
+
+let failSend = () => {};
+
+function TwoViews() {
+	const [stores] = useState(() => ({
+		textStore: createPromptInputTextStore(),
+		attachmentsStore: createPromptInputAttachmentsStore(),
+	}));
+	const [view, setView] = useState("one");
+	const send = () =>
+		new Promise<void>((_, reject) => {
+			failSend = () => reject(new Error("The agent didn't answer"));
+		});
+	return (
+		<>
+			<PromptInputProvider key={view} {...stores}>
+				<PromptInput onSubmit={send}>
+					<PromptInputBody>
+						<PromptInputTextarea />
+					</PromptInputBody>
+					<PromptInputFooter>
+						<PromptInputSubmit />
+					</PromptInputFooter>
+				</PromptInput>
+			</PromptInputProvider>
+			<button onClick={() => setView("two")} type="button">
+				Change the view
+			</button>
+		</>
+	);
+}
+
+export const FailedSendAfterTheViewChanged: Story = {
+	render: () => <TwoViews />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.type(canvas.getByRole("textbox"), "Fix the build{Enter}");
+		await waitFor(() => expect(canvas.getByRole("textbox")).toHaveValue(""));
+		await userEvent.click(canvas.getByText("Change the view"));
+		await expect(canvas.getByRole("textbox")).toHaveValue("");
+		failSend();
+		await waitFor(() =>
+			expect(canvas.getByRole("textbox")).toHaveValue("Fix the build"),
+		);
 	},
 };

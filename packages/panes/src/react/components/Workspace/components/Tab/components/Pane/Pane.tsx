@@ -1,7 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@superset/ui/button";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useDrop } from "react-dnd";
+import { createPortal } from "react-dom";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
 import type { WorkspaceStore } from "../../../../../../../core/store";
@@ -20,6 +28,11 @@ import {
 } from "../../../../../../hooks/usePaneAppearance";
 import { usePaneAside } from "../../../../../../hooks/usePaneAside";
 import { PaneFocusContext } from "../../../../../../hooks/usePaneFocus";
+import {
+	HeaderInTabBarContext,
+	showsHeaderInTabBar,
+	usePaneTabBarHeader,
+} from "../../../../../../hooks/usePaneTabBarHeader";
 import type {
 	ContextMenuActionConfig,
 	PaneActionConfig,
@@ -105,6 +118,14 @@ export function Pane<TData>({
 			? "min-h-[160px] min-w-0"
 			: PANE_MIN_SIZE_CLASS_NAME;
 	const definition = registry[pane.kind];
+	const tabBarHeader = usePaneTabBarHeader();
+	const isHeaderInTabBar =
+		(definition?.headerInTabBar === "small"
+			? tabBarHeader.hasSmallRoom
+			: tabBarHeader.hasRoom) &&
+		showsHeaderInTabBar(definition, parentDirection, isCards);
+
+	const isAlone = parentDirection === null;
 
 	const tabs = store.getState().tabs;
 	const tabPosition = tabs.findIndex((t) => t.id === tab.id);
@@ -163,7 +184,14 @@ export function Pane<TData>({
 		);
 
 		ctx.headerActions = (
-			<PaneHeaderActions actions={finalActions} context={ctx} />
+			<PaneHeaderActions
+				actions={
+					isHeaderInTabBar
+						? finalActions.filter((action) => action.key !== "close")
+						: finalActions
+				}
+				context={ctx}
+			/>
 		);
 
 		return ctx;
@@ -176,6 +204,7 @@ export function Pane<TData>({
 		paneActions,
 		parentDirection,
 		tabPosition,
+		isHeaderInTabBar,
 	]);
 
 	const resolvedContextMenuActions = useMemo(() => {
@@ -320,6 +349,9 @@ export function Pane<TData>({
 	const toolbar = definition?.renderToolbar?.(context);
 
 	const isDropTarget = isOver && canDrop;
+	const hasHeaderRow = !isHeaderInTabBar && !definition?.hideHeader?.(context);
+	const runsUnderTabBar =
+		isAlone && !hasHeaderRow && definition?.runsUnderTabBar === true;
 
 	return (
 		<PaneFocusContext.Provider value={registerFocus}>
@@ -337,9 +369,30 @@ export function Pane<TData>({
 							? `@container/pane-header relative flex h-full w-full ${minimumSizeClassName} flex-col overflow-hidden bg-background outline-none${flush ? "" : " rounded-[10px] border border-border"}`
 							: `@container/pane-header relative flex h-full w-full ${minimumSizeClassName} flex-col overflow-hidden border-2 border-transparent outline-none`
 					}
+					style={
+						{
+							paddingTop:
+								isAlone && !runsUnderTabBar
+									? "var(--tab-bar-inset, 0px)"
+									: undefined,
+							"--pane-top-inset": runsUnderTabBar
+								? "var(--tab-bar-inset, 0px)"
+								: "0px",
+						} as CSSProperties
+					}
 					onPointerDownCapture={context.actions.focus}
 				>
-					{!definition?.hideHeader?.(context) && (
+					{isHeaderInTabBar &&
+						tabBarHeader.element &&
+						createPortal(
+							<HeaderInTabBarContext.Provider value={true}>
+								{titleContent}
+								{headerExtras}
+								{context.headerActions}
+							</HeaderInTabBarContext.Provider>,
+							tabBarHeader.element,
+						)}
+					{hasHeaderRow && (
 						<PaneHeader
 							title={title}
 							icon={icon}

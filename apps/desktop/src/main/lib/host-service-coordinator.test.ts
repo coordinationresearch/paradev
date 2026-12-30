@@ -55,8 +55,9 @@ const showAlertMock = mock(async () => ({
 	checkboxChecked: false,
 }));
 
-const createCoordinator = () =>
+const createCoordinator = ({ onlyAdopts = false } = {}) =>
 	new HostServiceCoordinator({
+		onlyAdopts,
 		readManifest: readManifestMock,
 		removeManifest: removeManifestMock,
 		isProcessAlive: isProcessAliveMock,
@@ -1067,6 +1068,24 @@ describe("HostServiceCoordinator single-flight / adoption", () => {
 
 		expect(spawnMock).not.toHaveBeenCalled();
 		expect(conn.port).toBe(55555);
+	});
+
+	test("a test copy waits for the installed app's host and never starts or resets one", async () => {
+		const copy = createCoordinator({ onlyAdopts: true });
+		(copy as unknown as AdoptableInternals).spawn = spawnMock;
+		manifestStore.current = baseManifest(4321, "http://127.0.0.1:55555");
+		readManifestMock.mockImplementationOnce(() => null);
+		readManifestMock.mockImplementationOnce(() => null);
+		pollHealthCheckMock.mockImplementation(() => Promise.resolve(true));
+
+		const conn = await copy.start("org-1", spawnConfig);
+
+		expect(conn.port).toBe(55555);
+		expect(spawnMock).not.toHaveBeenCalled();
+		await expect(copy.reset("org-1", spawnConfig)).rejects.toThrow("test copy");
+		expect(killedPids).toHaveLength(0);
+		expect(removeManifestMock).not.toHaveBeenCalled();
+		copy.stopAll();
 	});
 
 	test("adopted fast-path drops a dead foreign entry and re-spawns", async () => {

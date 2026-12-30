@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { hostQueryFn } from "renderer/lib/hostQueryFn";
+import { electronQueryClient } from "renderer/providers/ElectronTRPCProvider";
 import { useWorkspaceConnectionRefresh } from "../useWorkspaceConnectionRefresh";
 import { useWorkspaceEvent } from "../useWorkspaceEvent";
 import { useWorkspaceHostUrl } from "../useWorkspaceHostUrl";
@@ -54,6 +55,9 @@ export function useTerminalAgentBindings(
 			),
 		),
 		staleTime: 30_000,
+		// Fleet: a pane's cache is its own Mac's, so it starts from what the sidebar already read.
+		placeholderData: () =>
+			electronQueryClient.getQueryData<TerminalAgentBindings>(queryKey),
 	});
 
 	const invalidate = useWorkspaceConnectionRefresh(

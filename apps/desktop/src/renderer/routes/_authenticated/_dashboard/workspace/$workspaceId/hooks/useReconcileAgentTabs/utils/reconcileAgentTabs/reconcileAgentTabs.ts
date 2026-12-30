@@ -26,6 +26,7 @@ type Layout = WorkspaceState<PaneViewerData>;
 export interface ListedTerminalSession {
 	terminalId: string;
 	createdAt?: number;
+	label?: string;
 }
 
 export interface AgentTabHiding {
@@ -62,6 +63,7 @@ interface PaneChange {
 interface NewTab {
 	at: number;
 	chat: boolean;
+	label?: string;
 	pane: CreatePaneInput<PaneViewerData>;
 }
 
@@ -315,6 +317,7 @@ function tabsToAdd(
 		newTabs.push({
 			at: terminal.createdAt ?? 0,
 			chat: false,
+			label: terminal.label,
 			pane: {
 				kind: "terminal",
 				data: { terminalId } satisfies TerminalPaneData,
@@ -349,7 +352,11 @@ function withNewTabs(
 	const addedTabIds: string[] = [];
 	let newestChatTabId: string | null = null;
 	for (const newTab of newTabs) {
-		store.getState().addTab({ panes: [newTab.pane], focus: false });
+		store.getState().addTab({
+			...(newTab.label ? { titleOverride: newTab.label } : {}),
+			panes: [newTab.pane],
+			focus: false,
+		});
 		const tabId = store.getState().activeTabId;
 		if (!tabId) continue;
 		addedTabIds.push(tabId);

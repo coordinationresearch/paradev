@@ -1,5 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import { type RendererContext, usePaneFocus } from "@superset/panes";
+import {
+	type RendererContext,
+	useIsTabVisible,
+	usePaneAreaFocused,
+	usePaneFocus,
+} from "@superset/panes";
 import { toast } from "@superset/ui/sonner";
 import { cn } from "@superset/ui/utils";
 import { workspaceTrpc } from "@superset/workspace-client";
@@ -14,6 +19,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { useTerminalAgentBinding } from "renderer/hooks/host-service/useTerminalAgentBindings";
 import { useTerminalAppearance } from "renderer/hooks/useTerminalAppearance";
 import { useHotkey } from "renderer/hotkeys";
 import {
@@ -31,6 +37,26 @@ import {
 	type ConnectionState,
 	terminalRuntimeRegistry,
 } from "renderer/lib/terminal/terminal-runtime-registry";
+import { FleetChatView } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetChatView";
+import { useHeldPane } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetLivePane/heldPane";
+import { FleetSuggestionStrip } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSuggestionStrip";
+import { useAgentTurn } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useAgentTurn";
+import { useFleetHost } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetHost";
+import { useFleetTerminalWsUrl } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetTerminalWsUrl";
+import { useShowsChat } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useShowsChat";
+import { useStartingAgent } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useStartingAgent";
+import { useTypeAnswer } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useTypeAnswer";
+import {
+	askPlace,
+	useFleetAsksStore,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/fleetAsks";
+import { notConnectedToast } from "renderer/routes/_authenticated/_dashboard/fleet/utils/notConnectedToast";
+import {
+	hasChatView,
+	shownIn,
+	terminalView,
+	useIsChatView,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/terminalView";
 import { usePaneHotkeyEnabled } from "renderer/routes/_authenticated/_dashboard/hooks/usePaneHotkeyEnabled";
 import { useOpenInExternalEditor } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useOpenInExternalEditor";
 import { useRevealInFinder } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useRevealInFinder";
@@ -39,7 +65,6 @@ import type {
 	PaneViewerData,
 	TerminalPaneData,
 } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
-import { useWorkspaceWsUrl } from "renderer/routes/_authenticated/_dashboard/workspace/providers/WorkspaceTrpcProvider/WorkspaceTrpcProvider";
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { ScrollToBottomButton } from "renderer/screens/main/components/WorkspaceView/ContentView/TabsContent/Terminal/ScrollToBottomButton";
@@ -62,7 +87,10 @@ import { LinkActionMenu } from "./components/LinkActionMenu";
 import { TerminalAgentAutoResume } from "./components/TerminalAgentAutoResume";
 import { TerminalCopiedIndicator } from "./components/TerminalCopiedIndicator";
 import { TerminalNarrowedBanner } from "./components/TerminalNarrowedBanner";
-import { TerminalRichInput } from "./components/TerminalRichInput";
+import {
+	TerminalRichInput,
+	useIsDraftEmpty,
+} from "./components/TerminalRichInput";
 import { TerminalSessionEndedFooter } from "./components/TerminalSessionEndedFooter";
 import { terminalContextMenuLinkStore } from "./contextMenuLinkStore";
 import { useCopyOnSelect } from "./hooks/useCopyOnSelect";
@@ -116,6 +144,9 @@ export function TerminalPane({
 	const { terminalId } = paneData;
 	const terminalInstanceId = ctx.pane.id;
 	const containerRef = useRef<HTMLDivElement | null>(null);
+	const held = useHeldPane();
+	const heldRef = useRef(held);
+	heldRef.current = held;
 	// Link actions are fired from event handlers (xterm clicks, context-menu
 	// selections) that outlive the render they were registered in, so the deps
 	// are read through a ref.
@@ -144,6 +175,36 @@ export function TerminalPane({
 	// the mounted pane being re-pointed across terminals (tab switch, session
 	// dropdown).
 	const isRichInputOpen = useTerminalRichInputOpen();
+	// Fleet: the agent's session as a chat, over the terminal.
+	const reported = useTerminalAgentBinding(workspaceId, terminalId);
+	const shown = shownIn(terminalInstanceId, terminalId);
+	const wantsChat = useIsChatView(shown);
+	const sessionEnd = useTerminalSessionEnd(terminalId, terminalInstanceId);
+	const { agent: starting, launchPrompt: startedWith } = useStartingAgent({
+		workspaceId,
+		terminalId,
+		isUnreported: !reported && !sessionEnd.ended,
+		// The terminal would take the keys the user is typing.
+		staysLate: !useIsDraftEmpty(terminalId),
+	});
+	const agent = reported ?? starting ?? undefined;
+	const chatAgent = hasChatView(agent) ? agent : null;
+	const isChat = useShowsChat({
+		isChosen: wantsChat,
+		workspaceId,
+		terminalId,
+		agent: chatAgent,
+	});
+	const chatFocusRef = useRef<(() => void) | null>(null);
+	const [chatField, setChatField] = useState<HTMLElement | null>(null);
+	const [cardSlot, setCardSlot] = useState<HTMLElement | null>(null);
+	const [draftSlot, setDraftSlot] = useState<HTMLElement | null>(null);
+	const isHere = useIsTabVisible() && ctx.isActive;
+	const isAreaFocused = usePaneAreaFocused();
+	useEffect(() => {
+		if (!isHere) return;
+		return () => terminalView.leave(shown);
+	}, [isHere, shown]);
 
 	const appearance = useTerminalAppearance();
 	const appearanceRef = useRef(appearance);
@@ -155,7 +216,7 @@ export function TerminalPane({
 	const themeType = resolveTerminalThemeType({
 		activeThemeType: activeTheme?.type,
 	});
-	const baseWebsocketUrl = useWorkspaceWsUrl(`/terminal/${terminalId}`);
+	const baseWebsocketUrl = useFleetTerminalWsUrl(terminalId);
 	const themedUrl = new URL(baseWebsocketUrl);
 	themedUrl.searchParams.set("workspaceId", workspaceId);
 	themedUrl.searchParams.set("themeType", themeType);
@@ -201,7 +262,27 @@ export function TerminalPane({
 		[terminalId, terminalInstanceId],
 	);
 	const connectionState = useSyncExternalStore(subscribe, getSnapshot);
-	const sessionEnd = useTerminalSessionEnd(terminalId, terminalInstanceId);
+
+	// Fleet: while another window holds the size, this one's output waits. Dim it
+	// so a frozen screen doesn't look live.
+	const subscribePaused = useCallback(
+		(callback: () => void) =>
+			terminalRuntimeRegistry.onNarrowedChange(
+				terminalId,
+				callback,
+				terminalInstanceId,
+			),
+		[terminalId, terminalInstanceId],
+	);
+	const getPaused = useCallback(
+		() =>
+			terminalRuntimeRegistry.isPausedByOtherClient(
+				terminalId,
+				terminalInstanceId,
+			),
+		[terminalId, terminalInstanceId],
+	);
+	const isPaused = useSyncExternalStore(subscribePaused, getPaused);
 	const closePaneRef = useRef(ctx.actions.close);
 	closePaneRef.current = ctx.actions.close;
 	useEffect(() => {
@@ -244,12 +325,7 @@ export function TerminalPane({
 			container,
 			appearanceRef.current,
 			terminalInstanceId,
-		);
-
-		terminalRuntimeRegistry.connect(
-			terminalId,
-			websocketUrlRef.current,
-			terminalInstanceId,
+			{ held: heldRef.current },
 		);
 
 		return () => {
@@ -257,22 +333,37 @@ export function TerminalPane({
 		};
 	}, [terminalId, terminalInstanceId]);
 
+	useEffect(() => {
+		if (held) return;
+		terminalRuntimeRegistry.connect(
+			terminalId,
+			websocketUrlRef.current,
+			terminalInstanceId,
+		);
+	}, [held, terminalId, terminalInstanceId]);
+
+	// Fleet: a suggested answer open for editing takes the pane's keys.
+	const suggestionFieldRef = useRef<HTMLTextAreaElement | null>(null);
+
 	usePaneFocus(() => {
+		if (isChat) return chatFocusRef.current?.();
 		if (isRichInputOpen) return;
+		if (suggestionFieldRef.current) return suggestionFieldRef.current.focus();
 		terminalRuntimeRegistry
 			.getTerminal(terminalId, terminalInstanceId)
 			?.focus();
 	});
 
 	useEffect(() => {
-		if (!ctx.isActive) return;
+		if (!ctx.isActive || isChat) return;
 		// Don't pull focus back to xterm while the rich-input overlay owns it.
 		if (isRichInputOpen) return;
+		if (suggestionFieldRef.current) return suggestionFieldRef.current.focus();
 
 		terminalRuntimeRegistry
 			.getTerminal(terminalId, terminalInstanceId)
 			?.focus();
-	}, [ctx.isActive, terminalId, terminalInstanceId, isRichInputOpen]);
+	}, [ctx.isActive, terminalId, terminalInstanceId, isRichInputOpen, isChat]);
 
 	const lastInvalidatedOpenSessionRef = useRef<string | null>(null);
 	useEffect(() => {
@@ -437,11 +528,18 @@ export function TerminalPane({
 		Boolean(machineId) &&
 		workspaceHostId !== machineId;
 
+	const fleetHost = useFleetHost(workspaceHostId ?? "");
+
 	const sendAttachments = useSendAttachments(workspaceId);
 
 	// Fire-and-forget: ship files to the workspace, then paste the paths.
 	const uploadAndPasteFiles = useCallback(
 		(files: File[]) => {
+			// Fleet: they are in the user's message from now on, so no Return sends a suggested answer.
+			const place =
+				workspaceHostId && askPlace(workspaceHostId, workspaceId, terminalId);
+			const { attaching, typed } = useFleetAsksStore.getState();
+			const endAttaching = place ? attaching(place) : undefined;
 			void (async () => {
 				try {
 					const paths = await sendAttachments(files);
@@ -450,6 +548,7 @@ export function TerminalPane({
 						shellEscapePaths(paths),
 						terminalInstanceId,
 					);
+					if (place) typed(place, "\x16");
 				} catch (error) {
 					console.error("[v2 Terminal] remote file upload failed", error);
 					toast.error(
@@ -463,14 +562,23 @@ export function TerminalPane({
 										message: "Failed to send the files to the remote workspace",
 									}),
 					);
+				} finally {
+					endAttaching?.();
 				}
 			})();
 		},
-		[terminalId, terminalInstanceId, sendAttachments, t],
+		[
+			terminalId,
+			terminalInstanceId,
+			sendAttachments,
+			t,
+			workspaceHostId,
+			workspaceId,
+		],
 	);
 
 	useEffect(() => {
-		if (!isRemoteHost) return;
+		if (!isRemoteHost || held) return;
 
 		terminalRuntimeRegistry.setImagePasteOverride(
 			terminalId,
@@ -484,7 +592,7 @@ export function TerminalPane({
 				terminalInstanceId,
 			);
 		};
-	}, [terminalId, terminalInstanceId, isRemoteHost, uploadAndPasteFiles]);
+	}, [terminalId, terminalInstanceId, isRemoteHost, held, uploadAndPasteFiles]);
 
 	useTerminalInterruptClear({
 		terminalId,
@@ -500,7 +608,7 @@ export function TerminalPane({
 		() => {
 			terminalRuntimeRegistry.clear(terminalId, terminalInstanceId);
 		},
-		{ enabled: ctx.isActive },
+		{ enabled: ctx.isActive && !isChat },
 	);
 
 	useHotkey(
@@ -513,13 +621,21 @@ export function TerminalPane({
 
 	const findEnabled = usePaneHotkeyEnabled(ctx.isActive);
 	useHotkey("FIND_IN_TERMINAL", () => setIsSearchOpen((prev) => !prev), {
-		enabled: findEnabled,
+		enabled: findEnabled && !isChat,
+		preventDefault: true,
+	});
+
+	useHotkey("TOGGLE_TERMINAL_CHAT", () => terminalView.choose(!wantsChat), {
+		enabled: ctx.isActive && chatAgent !== null,
 		preventDefault: true,
 	});
 
 	useHotkey(
 		"TOGGLE_TERMINAL_RICH_INPUT",
-		() => terminalRichInputOpenStore.toggle("hotkey"),
+		() => {
+			if (isChat) chatFocusRef.current?.();
+			else terminalRichInputOpenStore.toggle("hotkey");
+		},
 		{ enabled: ctx.isActive, preventDefault: true },
 	);
 
@@ -530,18 +646,40 @@ export function TerminalPane({
 			?.focus();
 	}, [terminalId, terminalInstanceId]);
 
+	// Fleet: a saved copy has a terminal before anything connects.
+	const showsCopy = useSyncExternalStore(
+		useCallback(
+			(listener: () => void) =>
+				terminalRuntimeRegistry.onSavedCopyChange(
+					terminalId,
+					listener,
+					terminalInstanceId,
+				),
+			[terminalId, terminalInstanceId],
+		),
+		() =>
+			terminalRuntimeRegistry.getSavedCopy(terminalId, terminalInstanceId) !==
+			null,
+	);
+
 	// connectionState in deps ensures terminal ref re-derives after connect/disconnect
-	// biome-ignore lint/correctness/useExhaustiveDependencies: connectionState is intentionally included to trigger re-derive
+	// biome-ignore lint/correctness/useExhaustiveDependencies: connectionState and showsCopy are intentionally included to trigger re-derive
 	const terminal = useMemo(
 		() => terminalRuntimeRegistry.getTerminal(terminalId, terminalInstanceId),
-		[terminalId, terminalInstanceId, connectionState],
+		[terminalId, terminalInstanceId, connectionState, showsCopy],
 	);
+	useAgentTurn({ hostId: workspaceHostId ?? null, workspaceId, terminalId });
+	const typeAnswer = useTypeAnswer({
+		workspaceId,
+		terminalId,
+		terminalInstanceId,
+	});
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: connectionState is intentionally included to trigger re-derive
 	const searchAddon = useMemo(
 		() =>
 			terminalRuntimeRegistry.getSearchAddon(terminalId, terminalInstanceId),
-		[terminalId, terminalInstanceId, connectionState],
+		[terminalId, terminalInstanceId, connectionState, showsCopy],
 	);
 
 	const [isDropActive, setIsDropActive] = useState(false);
@@ -583,7 +721,14 @@ export function TerminalPane({
 		event.preventDefault();
 		dragCounterRef.current = 0;
 		setIsDropActive(false);
-		if (connectionState === "closed") return;
+		// Fleet: a file can't wait for its Mac, so say that it wasn't added.
+		const isLateFile =
+			event.dataTransfer.files.length > 0 &&
+			(showsCopy || connectionState !== "open");
+		if (connectionState === "closed" || held || isLateFile) {
+			notConnectedToast(fleetHost?.name);
+			return;
+		}
 
 		// Dropped OS paths are local paths — meaningless on the machine a
 		// remote workspace's PTY runs on. When every dropped entry is a plain
@@ -620,17 +765,31 @@ export function TerminalPane({
 	return (
 		<div
 			role="application"
-			className="relative flex h-full w-full flex-col p-2"
+			className={cn(
+				"relative flex h-full w-full flex-col p-2 pt-[calc(0.5rem+var(--pane-top-inset,0px))]",
+				isChat && "chat-over-strip",
+			)}
 			onDragEnter={handleDragEnter}
 			onDragOver={handleDragOver}
 			onDragLeave={handleDragLeave}
 			onDrop={handleDrop}
 		>
-			<TerminalNarrowedBanner
-				terminalId={terminalId}
-				terminalInstanceId={terminalInstanceId}
-			/>
-			<div className="relative min-h-0 flex-1 overflow-hidden">
+			{!isChat && (
+				<TerminalNarrowedBanner
+					terminalId={terminalId}
+					terminalInstanceId={terminalInstanceId}
+				/>
+			)}
+			<div
+				className={cn(
+					"relative min-h-0 flex-1",
+					// Fleet: the chat runs up behind the title bar's pills, and the terminal under it keeps its size.
+					// The message box glows a little past the chat's edge.
+					isChat
+						? "-mt-[calc(0.5rem+var(--pane-top-inset,0px))] overflow-clip pt-[calc(0.5rem+var(--pane-top-inset,0px))] [overflow-clip-margin:8px]"
+						: "overflow-hidden",
+				)}
+			>
 				<TerminalSearch
 					searchAddon={searchAddon}
 					isOpen={isSearchOpen}
@@ -638,26 +797,74 @@ export function TerminalPane({
 				/>
 				<div
 					ref={containerRef}
-					className="h-full w-full"
+					className={cn(
+						"h-full w-full transition-opacity duration-100",
+						isPaused && "opacity-50",
+					)}
 					style={{ backgroundColor: appearance.background }}
+					inert={isChat}
 				/>
-				<ScrollToBottomButton terminal={terminal} />
-				<TerminalCopiedIndicator terminalInstanceId={terminalInstanceId} />
-				<TerminalAgentAutoResume
+				{/* Fleet: these stay above the suggestion strip's line. */}
+				<div className="absolute inset-x-0 bottom-8 h-0">
+					<ScrollToBottomButton terminal={terminal} />
+					<TerminalCopiedIndicator terminalInstanceId={terminalInstanceId} />
+				</div>
+				{!held && (
+					<TerminalAgentAutoResume
+						key={terminalId}
+						workspaceId={workspaceId}
+						terminalId={terminalId}
+						connectionState={connectionState}
+						ctx={ctx}
+					/>
+				)}
+				{isChat && chatAgent && (
+					<FleetChatView
+						key={terminalId}
+						hostId={workspaceHostId ?? null}
+						workspaceId={workspaceId}
+						terminalId={terminalId}
+						terminalInstanceId={terminalInstanceId}
+						agent={chatAgent}
+						startedWith={startedWith}
+						worktreePath={worktreePath}
+						isActive={ctx.isActive}
+						focusRef={chatFocusRef}
+						onField={setChatField}
+						onCardSlot={setCardSlot}
+						onDraftSlot={setDraftSlot}
+						onOpenFile={onOpenFile}
+					/>
+				)}
+			</div>
+			{/* Fleet: what to open and the agent's recommendation, over the terminal's corner. */}
+			{!held && (
+				<FleetSuggestionStrip
 					key={terminalId}
+					hostId={workspaceHostId ?? null}
 					workspaceId={workspaceId}
 					terminalId={terminalId}
-					connectionState={connectionState}
-					ctx={ctx}
+					terminal={terminal}
+					surfaceRef={containerRef}
+					fieldRef={suggestionFieldRef}
+					typeAnswer={typeAnswer}
+					isCovered={isChat}
+					chatField={chatField}
+					cardSlot={cardSlot}
+					draftSlot={draftSlot}
+					isActive={isHere && isAreaFocused}
+					chatFocusRef={chatFocusRef}
 				/>
-			</div>
-			<TerminalRichInput
-				workspaceId={workspaceId}
-				terminalId={terminalId}
-				terminalInstanceId={terminalInstanceId}
-				isOpen={isRichInputOpen}
-				onClose={closeRichInput}
-			/>
+			)}
+			{!isChat && (
+				<TerminalRichInput
+					workspaceId={workspaceId}
+					terminalId={terminalId}
+					terminalInstanceId={terminalInstanceId}
+					isOpen={isRichInputOpen}
+					onClose={closeRichInput}
+				/>
+			)}
 			{sessionEnd.ended && !sessionEnd.endedCleanly && (
 				<TerminalSessionEndedFooter
 					key={terminalId}

@@ -26,7 +26,7 @@ export function useLaunchSelection({
 	hostUrl: string | null;
 	projectId?: string;
 }) {
-	const { catalog, choices } = useLaunchModelCatalogs({
+	const { catalog, catalogs, choices } = useLaunchModelCatalogs({
 		agents,
 		selectedAgent,
 		hostUrl,
@@ -51,6 +51,7 @@ export function useLaunchSelection({
 		[selectedPresetId, savedModel, savedEffort, catalog],
 	);
 	return {
+		catalogs,
 		choices,
 		selection,
 		setModel,

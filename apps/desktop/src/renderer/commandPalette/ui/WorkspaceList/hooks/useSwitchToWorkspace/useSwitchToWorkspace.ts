@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { track } from "renderer/lib/analytics";
 import { reportRendererError } from "renderer/lib/report-renderer-error";
+import { placeInGrid } from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridSwap";
 import { navigateToWorkspaceAndThen } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
 import { useFrameStackStore } from "../../../../core/frames";
@@ -25,6 +26,7 @@ export function useSwitchToWorkspace(via: SwitchedVia) {
 		) => {
 			setOpen(false);
 			if (row.isCurrent) return;
+			if (placeInGrid(row.workspace.id)) return;
 			void navigateToWorkspaceAndThen(row.workspace.id, router, () => {
 				track("workspace_switched", {
 					via,

@@ -26,7 +26,11 @@ interface Scenario {
  * Builds an isolated scenario: a fake agent binary on PATH, a fake
  * notify.sh that records its payload, and a generated wrapper for it.
  */
-function setupScenario(binaryBody: string, reportExit = false): Scenario {
+function setupScenario(
+	binaryBody: string,
+	reportExit = false,
+	reportsResumedSession = false,
+): Scenario {
 	const root = mkdtempSync(path.join(tmpdir(), "wrapper-launch-report-"));
 	const binDir = path.join(root, "bin");
 	const supersetHome = path.join(root, "superset-home");
@@ -52,6 +56,7 @@ function setupScenario(binaryBody: string, reportExit = false): Scenario {
 		buildWrapperScript("testagent", `exec "$REAL_BIN" "$@"`, {
 			agentId: "testagent",
 			reportExit,
+			reportsResumedSession,
 		}),
 		0o755,
 	);
@@ -143,17 +148,51 @@ describe("wrapper launch report", () => {
 		expect(readNotifyLog(nested)).toBe("");
 	}, 15000);
 
+	it("names the session a launch resumes", async () => {
+		const longRun = `sleep ${(REPORT_DELAY_MS + 1200) / 1000}`;
+		const id = "01a2baf3-558c-7c40-808f-0bfff73995f1";
+		const otherId = "99999999-558c-7c40-808f-0bfff73995f1";
+		const reports = async (args: string[]) => {
+			const scenario = setupScenario(longRun, false, true);
+			await runWrapper(scenario, args);
+			return readNotifyLog(scenario).trim();
+		};
+		const named = [
+			["--enable", "hooks", "resume", "--add-dir", otherId, "--yolo", id],
+			["resume", "-mgpt-5", id, otherId],
+			["resume", "--", id],
+		];
+		const unnamed = [
+			["resume", "--last"],
+			["resume", "a thread's name", id],
+			["--", "resume", id],
+			["--profile", "resume", id],
+		];
+		const [namedReports, unnamedReports] = await Promise.all(
+			[named, unnamed].map((launches) => Promise.all(launches.map(reports))),
+		);
+		expect(namedReports).toEqual(
+			named.map(
+				() =>
+					`testagent|{"hook_event_name":"SessionStart","session_id":"${id}"}`,
+			),
+		);
+		expect(unnamedReports).toEqual(
+			unnamed.map(() => 'testagent|{"hook_event_name":"SessionStart"}'),
+		);
+	}, 15000);
+
 	it("only injects the launch report for wrappers with an agent identity", () => {
 		const withAgent = buildWrapperScript("claude", 'exec "$REAL_BIN" "$@"', {
 			agentId: "claude",
 		});
 		const withoutAgent = buildWrapperScript("tool", 'exec "$REAL_BIN" "$@"');
 
-		expect(withAgent).toContain('{"hook_event_name":"SessionStart"}');
+		expect(withAgent).toContain('{"hook_event_name":"SessionStart"');
 		// Must be armed before the agent replaces the shell.
-		expect(
-			withAgent.indexOf('{"hook_event_name":"SessionStart"}'),
-		).toBeLessThan(withAgent.indexOf('exec "$REAL_BIN"'));
+		expect(withAgent.indexOf('{"hook_event_name":"SessionStart"')).toBeLessThan(
+			withAgent.indexOf('exec "$REAL_BIN"'),
+		);
 		expect(withoutAgent).not.toContain("SessionStart");
 	});
 

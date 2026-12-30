@@ -3,6 +3,9 @@ import { chatMarkdownComponents } from "@superset/chat-ui/ChatMarkdown";
 import { cn } from "@superset/ui/utils";
 import type { ComponentProps, ReactNode } from "react";
 import { env } from "renderer/env.renderer";
+import { FleetSessionLink } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSessionLink";
+import { FleetSessionLinkLabel } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSessionLinkLabel";
+import { textOf } from "renderer/routes/_authenticated/_dashboard/fleet/utils/textOf";
 import { useOpenAppLink } from "../../hooks/useOpenAppLink";
 import { ChatLinkProvider } from "../../providers/ChatLinkProvider";
 import { useChatPaneActions } from "../../providers/ChatPaneActionsProvider";
@@ -18,7 +21,6 @@ import { LinkMenu } from "../LinkMenu";
 import { WebsiteHoverCard } from "../WebsiteHoverCard";
 import { EnvironmentLinkLabel } from "./components/EnvironmentLinkLabel";
 import { LinkUnfurlIcon } from "./components/LinkUnfurlIcon";
-import { WorkspaceLinkLabel } from "./components/WorkspaceLinkLabel";
 
 const MarkdownLink = chatMarkdownComponents.a;
 const UNFURLED_LINK_CLASSNAME =
@@ -58,15 +60,22 @@ export function ChatLink(props: ComponentProps<typeof MarkdownLink>) {
 			t({ message: "Chat" })
 		) : appLink?.kind === "environment" ? (
 			<EnvironmentLinkLabel environmentId={appLink.environmentId} />
-		) : appLink?.kind === "workspace" ? (
-			<WorkspaceLinkLabel workspaceId={appLink.workspaceId} />
 		) : (
 			unfurl?.label
 		);
+	const sessionId = appLink?.kind === "workspace" ? appLink.workspaceId : null;
 	const children = unfurl ? (
 		<>
 			<LinkUnfurlIcon icon={unfurl.icon} />
-			{bare && bareLabel ? bareLabel : props.children}
+			{sessionId ? (
+				<FleetSessionLinkLabel workspaceId={sessionId}>
+					{bare ? undefined : props.children}
+				</FleetSessionLinkLabel>
+			) : bare && bareLabel ? (
+				bareLabel
+			) : (
+				props.children
+			)}
 		</>
 	) : (
 		props.children
@@ -76,11 +85,19 @@ export function ChatLink(props: ComponentProps<typeof MarkdownLink>) {
 		<MarkdownLink
 			{...props}
 			title={
-				workspaceId && (workItem || websitePreview || appLink?.kind === "chat")
+				sessionId ||
+				(workspaceId &&
+					(workItem || websitePreview || appLink?.kind === "chat"))
 					? undefined
 					: href
 			}
-			data-source-text={isLocalPath || (bare && bareLabel) ? href : undefined}
+			data-source-text={
+				isLocalPath || (bare && (bareLabel || sessionId))
+					? href
+					: sessionId
+						? textOf(props.children)
+						: undefined
+			}
 			className={cn(
 				typeof props.className === "string" && props.className,
 				unfurl && UNFURLED_LINK_CLASSNAME,
@@ -120,6 +137,9 @@ export function ChatLink(props: ComponentProps<typeof MarkdownLink>) {
 				{link}
 			</ChatPreviewHoverCard>
 		);
+	}
+	if (sessionId) {
+		return <FleetSessionLink workspaceId={sessionId}>{link}</FleetSessionLink>;
 	}
 	if (workItem) {
 		return (

@@ -32,7 +32,15 @@ test("running work from every chat and agent terminal is listed together", () =>
 		},
 		{
 			terminalId: "term-c",
-			subagents: [{ id: "agent-1", agentType: "Explore", startedAt: 4 }],
+			subagents: [
+				{ id: "agent-1", agentType: "Explore", startedAt: 4 },
+				{
+					id: "agent-2",
+					agentType: "Explore",
+					description: "Read the plan",
+					startedAt: 5,
+				},
+			],
 		},
 	]);
 	expect(
@@ -41,6 +49,7 @@ test("running work from every chat and agent terminal is listed together", () =>
 		["explore", "chat-a", "rg TODO"],
 		["review", "chat-b", undefined],
 		["Explore", "term-c", undefined],
+		["Read the plan", "term-c", undefined],
 	]);
 	expect(shells.map(({ name, sessionId }) => [name, sessionId])).toEqual([
 		["bun dev", "s-a"],

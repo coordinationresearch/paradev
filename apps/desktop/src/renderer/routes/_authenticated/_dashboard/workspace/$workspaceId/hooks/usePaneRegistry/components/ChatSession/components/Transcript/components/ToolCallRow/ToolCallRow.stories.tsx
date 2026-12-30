@@ -13,6 +13,7 @@ import {
 import {
 	expectEllipsisWhereCut,
 	expectLaidOut,
+	finishAnimations,
 	NARROW_PANE,
 	paneDecorator,
 	WIDE_PANE,
@@ -37,6 +38,7 @@ async function openRow(canvasElement: HTMLElement, name: string | RegExp) {
 			canvas.getAllByRole("button", { name })[0]?.getAttribute("aria-expanded"),
 		).toBe("true"),
 	);
+	await finishAnimations(canvasElement);
 }
 
 export const Edited: Story = {};
@@ -358,7 +360,22 @@ export const KeyboardOpens: Story = {
 		});
 		await expect(trigger).toHaveFocus();
 		await userEvent.keyboard("{Enter}");
+		await finishAnimations(canvasElement);
 		await expect(await canvas.findByText("exit 0")).toBeVisible();
+	},
+};
+
+/** Tab passes a body that is still closing. */
+export const TabSkipsClosingBody: Story = {
+	args: { item: TOOLS.edited },
+	play: async ({ canvasElement }) => {
+		await openRow(canvasElement, "Edit");
+		const canvas = within(canvasElement);
+		const inside = canvas.getByRole("button", { name: "Copy path" });
+		canvas.getByRole("button", { name: "Edit" }).focus();
+		await userEvent.keyboard("{Enter}");
+		inside.focus();
+		await expect(inside).not.toHaveFocus();
 	},
 };
 

@@ -1,3 +1,8 @@
 export function usePageHeaderData() {
-	return { page: null };
+	return {
+		page: null,
+		threads: [],
+		canComment: true,
+		onRefresh: async () => {},
+	};
 }

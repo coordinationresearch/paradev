@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
 	type TerminalAgentBindingPersistence,
 	TerminalAgentStore,
@@ -158,6 +161,36 @@ describe("TerminalAgentStore", () => {
 				occurredAt: NOW - 11 * 60_000,
 			});
 			expect(store.get("t1")?.subagents).toBeUndefined();
+		});
+
+		it("names a subagent once its harness has written the name", () => {
+			attach();
+			const folder = mkdtempSync(join(tmpdir(), "subagent-name-"));
+			const event = (eventType: string, occurredAt: number) =>
+				store.recordSubagentEvent({
+					terminalId: "t1",
+					workspaceId: WORKSPACE,
+					eventType,
+					subagentId: "a1",
+					agentType: "Explore",
+					transcriptPath: join(folder, "agent-a1.jsonl"),
+					occurredAt,
+				});
+			try {
+				event("SubagentStart", NOW + 200);
+				expect(store.get("t1")?.subagents?.[0]?.description).toBeUndefined();
+				writeFileSync(
+					join(folder, "agent-a1.meta.json"),
+					JSON.stringify({ description: "Read the plan" }),
+				);
+				event("PostToolUse", NOW + 300);
+			} finally {
+				rmSync(folder, { recursive: true });
+			}
+			event("PostToolUse", NOW + 400);
+			expect(store.get("t1")?.subagents?.[0]?.description).toBe(
+				"Read the plan",
+			);
 		});
 
 		it("reports a child's permission prompt as the terminal's state until the child moves on", () => {
@@ -434,6 +467,38 @@ describe("TerminalAgentStore", () => {
 
 		expect(store.get("t1")).toBeUndefined();
 		expect(store.listByWorkspace(WORKSPACE)).toHaveLength(0);
+	});
+
+	it("keeps the agent when another session in its terminal says goodbye", () => {
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Attached",
+			agentId: "claude",
+			agentSessionId: "s1",
+			occurredAt: 100,
+		});
+		// `claude mcp list` run by the agent: a SessionEnd with an id of its
+		// own and no SessionStart before it.
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Detached",
+			agentId: "claude",
+			agentSessionId: "other",
+			occurredAt: 200,
+		});
+		expect(store.get("t1")?.agentSessionId).toBe("s1");
+
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Detached",
+			agentId: "claude",
+			agentSessionId: "s1",
+			occurredAt: 300,
+		});
+		expect(store.get("t1")).toBeUndefined();
 	});
 
 	it("records a Failed event on the binding instead of deleting it", () => {

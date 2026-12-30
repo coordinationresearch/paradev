@@ -93,6 +93,13 @@ describe("agent browser reveal", () => {
 		expect(row("other").rightSidebarOpen).toBe(false);
 	});
 
+	test("creates the sidebar layout when the workspace has none", () => {
+		const { row, open, activePaneId } = fixture(false);
+		const paneId = open("empty");
+		expect(row("empty").rightPaneLayout?.tabs).toHaveLength(1);
+		expect(activePaneId("empty")).toBe(paneId);
+	});
+
 	test("opening and driving a browser in another workspace preserves its closed sidebar and selected tab", () => {
 		const { collections, row, open, activePaneId } = fixture(false);
 		const selected = activePaneId("other");
@@ -102,13 +109,6 @@ describe("agent browser reveal", () => {
 		expect(row("other").rightSidebarOpen).toBe(false);
 		expect(activePaneId("other")).toBe(selected);
 		expect(row("other").rightPaneLayout?.tabs).toHaveLength(2);
-	});
-
-	test("creates the sidebar layout when the workspace has none", () => {
-		const { row, open, activePaneId } = fixture(false);
-		const paneId = open("empty");
-		expect(row("empty").rightPaneLayout?.tabs).toHaveLength(1);
-		expect(activePaneId("empty")).toBe(paneId);
 	});
 
 	test("an open sidebar keeps the tab the user chose, and each open adds its own tab", () => {

@@ -414,11 +414,62 @@
 		pointer-events: none;
 		height: 0;
 		opacity: 0.5;
+		transition: opacity 180ms ease-out;
+	}
+
+	/* The hint waits until a sent message is out of its way */
+	[data-words-leaving]
+		.tiptap-chat-input
+		p.is-editor-empty:first-child::before {
+		opacity: 0;
+		transition: none;
 	}
 
 	/* Ensure Tiptap chat input paragraphs have no default margin */
 	.tiptap-chat-input p {
 		margin: 0;
+	}
+}
+
+/* Fleet: the room the suggestion strip's line takes under the chat's message
+   box, at once for the layout and as a glide for where things are drawn. */
+@property --strip-room {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+@property --strip-glide {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+/* The room for the cards over the chat's message box, as a glide for the chat behind them. */
+@property --card-glide {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+@utility chat-under-cards {
+	transition: --card-glide 420ms cubic-bezier(0.32, 0.72, 0, 1);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+@utility chat-over-strip {
+	transition: --strip-glide 420ms cubic-bezier(0.32, 0.72, 0, 1);
+
+	&:has([data-fleet-strip="line"]) {
+		--strip-room: 32px;
+		--strip-glide: 32px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
 	}
 }
 
@@ -453,4 +504,116 @@
 html[data-pointer-passthrough] iframe,
 html[data-pointer-passthrough] [data-pointer-passthrough-target] {
 	pointer-events: none;
+}
+
+/* Fleet: the sidebar's ground. With `data-fleet-glass` (fleet/hooks/useFleetGlass)
+   it is a thin veil over the window's own sidebar glass. */
+:root {
+	--fleet-sidebar-ground: var(--sidebar);
+}
+html[data-fleet-glass] {
+	--fleet-sidebar-ground: rgb(0 0 0 / 0.3);
+}
+html.light[data-fleet-glass] {
+	--fleet-sidebar-ground: rgb(255 255 255 / 0.3);
+}
+html[data-fleet-glass] body {
+	background: transparent;
+}
+
+/* Fleet: where the user is in the sidebar (fleet/utils/openMark). The text tokens are
+   set on the row, so its icons, counts and buttons follow. */
+:root {
+	--fleet-here: #0a7bff;
+	--fleet-here-text: #ffffff;
+	--fleet-here-detail: #dcebff;
+	--fleet-holds: color-mix(in oklab, var(--foreground) 12%, transparent);
+	--fleet-also: color-mix(in oklab, var(--fleet-here) 32%, transparent);
+}
+
+:root.light {
+	--fleet-holds: color-mix(in oklab, var(--foreground) 9%, transparent);
+	--fleet-also: color-mix(in oklab, var(--fleet-here) 20%, transparent);
+}
+
+/* On light glass the open project's bar is brighter than the glass, not grayer. */
+html.light[data-fleet-glass] {
+	--fleet-holds: rgb(255 255 255 / 0.8);
+}
+
+[data-fleet-open="here"] {
+	--foreground: var(--fleet-here-text);
+	--muted-foreground: var(--fleet-here-detail);
+	--muted: color-mix(in oklab, var(--fleet-here-text) 14%, var(--fleet-here));
+	--fill-hover: color-mix(in oklab, var(--fleet-here-text) 12%, transparent);
+	background-color: var(--fleet-here);
+	color: var(--fleet-here-text);
+
+	& [data-fleet-row-name] {
+		font-weight: 600;
+	}
+
+	& [data-fleet-detail] {
+		font-weight: 400;
+	}
+
+	/* The countdown's green, amber and red don't read on the blue. */
+	& [data-fleet-tone] {
+		color: var(--fleet-here-text);
+	}
+
+	& [data-lead] > * {
+		opacity: 1;
+	}
+}
+
+/* A project's bar and its folder's may touch, so each stops 1px short of its row's edges. */
+[data-fleet-open="holds"] {
+	border-block: 1px solid transparent;
+	background-clip: padding-box;
+	background-color: var(--fleet-holds);
+}
+
+[data-fleet-open="also"] {
+	background-color: var(--fleet-also);
+}
+
+/* The status and Mac colors are picked for the sidebar's own background. */
+[data-fleet-open="here"] :is([data-lead], [data-fleet-mac]) {
+	filter: contrast(0.4) brightness(1.7);
+}
+
+/* Fleet: the user's words to an agent, in the app's orange for AIs. A Draft is the softer one. */
+:root {
+	--fleet-said: #b44f00;
+	--fleet-draft: #5c2c0c;
+	--fleet-draft-hover: #703711;
+}
+
+:root.light {
+	--fleet-said: #bb4800;
+	--fleet-draft: #ffdcc2;
+	--fleet-draft-hover: #ffcfab;
+}
+
+/* The text tokens are set on the bubble, so what is inside it reads on the orange. */
+[data-fleet-bubble] {
+	--foreground: #ffffff;
+	--muted-foreground: rgb(255 255 255 / 0.85);
+	--link: #ffffff;
+	--link-hover: #ffffff;
+	--border: rgb(255 255 255 / 0.35);
+	color: var(--foreground);
+
+	& .text-link {
+		text-decoration: underline;
+	}
+
+	& :is(code, a.no-underline[class*="bg-foreground"]) {
+		background-color: rgb(0 0 0 / 0.18);
+	}
+
+	& .prompt-input-chip {
+		color: var(--foreground);
+	}
 }

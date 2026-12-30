@@ -1,0 +1,46 @@
+.chat-fold {
+	interpolate-size: allow-keywords;
+}
+
+.chat-fold:not([hidden]) {
+	display: flow-root;
+}
+
+.chat-fold[data-state="closed"] {
+	/* biome-ignore lint/correctness/noUnknownProperty: Chromium has it since 135. */
+	interactivity: inert;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.chat-fold[data-moves][data-state="open"] {
+		animation: chat-fold-open var(--fold-ms) var(--fold-ease);
+	}
+
+	.chat-fold[data-moves][data-state="closed"] {
+		animation: chat-fold-close var(--fold-ms) var(--fold-ease) forwards;
+	}
+}
+
+@keyframes chat-fold-open {
+	from {
+		height: 0;
+		opacity: 0;
+		overflow-y: clip;
+	}
+
+	to {
+		overflow-y: clip;
+	}
+}
+
+@keyframes chat-fold-close {
+	from {
+		overflow-y: clip;
+	}
+
+	to {
+		height: 0;
+		opacity: 0;
+		overflow-y: clip;
+	}
+}

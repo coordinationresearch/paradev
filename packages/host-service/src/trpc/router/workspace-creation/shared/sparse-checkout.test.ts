@@ -8,11 +8,15 @@ import {
 } from "./sparse-checkout";
 import type { GitClient } from "./types";
 
-/** Records every `git.raw` argv, failing the ones the test asks it to. */
-function fakeGit(failWhen: (argv: string[]) => boolean = () => false) {
+/** Records every `git.raw` argv but config reads, failing the ones the test asks it to. */
+function fakeGit(
+	failWhen: (argv: string[]) => boolean = () => false,
+	configuredWorkers = "",
+) {
 	const calls: string[][] = [];
 	const git = {
 		raw: async (argv: string[]) => {
+			if (argv[0] === "config") return configuredWorkers;
 			calls.push(argv);
 			if (failWhen(argv)) throw new Error(`boom: ${argv.join(" ")}`);
 			return "";
@@ -125,9 +129,21 @@ describe("parse/serialize round-trip", () => {
 
 describe("addWorktreeWithSparseCheckout", () => {
 	const base = { worktreeArgs: ["/wt", "main"], worktreePath: "/wt" };
+	const parallel = ["-c", "checkout.workers=8"];
 
-	test("does a plain add when no folders are configured", async () => {
+	test("adds with parallel checkout when no folders are configured", async () => {
 		const { git, calls } = fakeGit();
+		await addWorktreeWithSparseCheckout({
+			...base,
+			git,
+			sparsePaths: [],
+			logPrefix: "[test]",
+		});
+		expect(calls).toEqual([[...parallel, "worktree", "add", "/wt", "main"]]);
+	});
+
+	test("keeps the user's own checkout.workers", async () => {
+		const { git, calls } = fakeGit(undefined, "1\n");
 		await addWorktreeWithSparseCheckout({
 			...base,
 			git,
@@ -148,7 +164,7 @@ describe("addWorktreeWithSparseCheckout", () => {
 		expect(calls).toEqual([
 			["worktree", "add", "--no-checkout", "/wt", "main"],
 			["-C", "/wt", "sparse-checkout", "set", "--cone", "apps/desktop"],
-			["-C", "/wt", "checkout"],
+			[...parallel, "-C", "/wt", "checkout"],
 		]);
 	});
 
@@ -161,7 +177,7 @@ describe("addWorktreeWithSparseCheckout", () => {
 			logPrefix: "[test]",
 		});
 		expect(calls.at(-2)).toEqual(["-C", "/wt", "sparse-checkout", "disable"]);
-		expect(calls.at(-1)).toEqual(["-C", "/wt", "checkout"]);
+		expect(calls.at(-1)).toEqual([...parallel, "-C", "/wt", "checkout"]);
 	});
 
 	test("removes the worktree when the checkout itself fails", async () => {

@@ -3,6 +3,12 @@ import {
 	PLUGIN_MENTION_NODE_NAME,
 	type PluginMentionOption,
 } from "renderer/components/PluginMention";
+import { FLEET_NAME_NODE } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetNameNode";
+import {
+	type FleetName,
+	nameAt,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/names";
+import { splitSessionMentions } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sessionMention";
 
 /**
  * Matches file-mention tokens produced by serializeEditorToText.
@@ -18,29 +24,39 @@ const TRAILING_PUNCTUATION = /[.,;:!?)]+$/;
  * Converts a plain-text string (as produced by serializeEditorToText) back
  * into a Tiptap JSONContent document, restoring file-mention atoms wherever
  * an @path token is found. An unquoted token naming one of `plugins` is a
- * plugin mention instead.
+ * plugin mention instead. Fleet: with `names`, only those and session
+ * mentions become chips, and any other token stays text.
  */
 export function parseTextToEditorContent(
 	text: string,
 	plugins: readonly PluginMentionOption[] = [],
+	names?: readonly FleetName[],
 ): JSONContent {
-	const paragraphs = text.split("\n").map((line): JSONContent => {
-		if (line === "") {
-			return { type: "paragraph" };
-		}
-
+	const nodesOf = (line: string): JSONContent[] => {
 		const inlineNodes: JSONContent[] = [];
 		let lastIndex = 0;
 		MENTION_RE.lastIndex = 0;
 
 		let match: RegExpExecArray | null = MENTION_RE.exec(line);
 		while (match !== null) {
+			const name = names && nameAt(names, line, match.index);
+			if (names && !name) {
+				match = MENTION_RE.exec(line);
+				continue;
+			}
 			// Text before the mention
 			if (match.index > lastIndex) {
 				inlineNodes.push({
 					type: "text",
 					text: line.slice(lastIndex, match.index),
 				});
+			}
+			if (name) {
+				inlineNodes.push({ type: FLEET_NAME_NODE, attrs: { name: name.name } });
+				lastIndex = match.index + 1 + name.name.length;
+				MENTION_RE.lastIndex = lastIndex;
+				match = MENTION_RE.exec(line);
+				continue;
 			}
 			// group 1 = quoted path, group 2 = unquoted path or plugin handle
 			const quotedPath = match[1];
@@ -70,7 +86,19 @@ export function parseTextToEditorContent(
 			inlineNodes.push({ type: "text", text: line.slice(lastIndex) });
 		}
 
-		return { type: "paragraph", content: inlineNodes };
+		return inlineNodes;
+	};
+	const paragraphs = text.split("\n").map((line): JSONContent => {
+		if (line === "") return { type: "paragraph" };
+		const parts = names ? splitSessionMentions(line) : [line];
+		return {
+			type: "paragraph",
+			content: parts.flatMap((part) =>
+				typeof part === "string"
+					? nodesOf(part)
+					: [{ type: FLEET_NAME_NODE, attrs: part }],
+			),
+		};
 	});
 
 	return { type: "doc", content: paragraphs };

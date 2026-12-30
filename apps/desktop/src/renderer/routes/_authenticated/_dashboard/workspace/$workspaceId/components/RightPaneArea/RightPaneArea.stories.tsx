@@ -225,5 +225,20 @@ export const PagePreview: Story = {
 			name: i18n._("Close {title}", { title: "Keyboard shortcuts" }),
 		});
 		await canvas.findByRole("cell", { name: "Open the command menu" });
+		await userEvent.click(
+			canvas.getByRole("button", {
+				name: i18n._(msg({ message: "Panel actions" })),
+			}),
+		);
+		const menu = within(await within(document.body).findByRole("menu"));
+		for (const name of [
+			msg({ message: "Comment" }),
+			msg({ message: "Listening Agents" }),
+			msg({ message: "Share" }),
+			msg({ message: "Refresh" }),
+			msg({ message: "Page Options" }),
+		]) {
+			await waitFor(() => expect(menu.getByText(i18n._(name))).toBeVisible());
+		}
 	},
 };

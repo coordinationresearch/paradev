@@ -5,9 +5,18 @@ import {
 } from "@superset/shared/agent-catalog";
 import { boundTranscriptText } from "@superset/shared/session-handoff";
 import { TRPCError } from "@trpc/server";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { HostDb } from "../../../db";
+import { workspaces } from "../../../db/schema";
 import type { EventBus } from "../../../events";
+import { launchPrompts } from "../../../fleet-launch-prompts";
+import {
+	changeSessionSettings,
+	changeSessionSettingsSchema,
+} from "../../../fleet-session-change";
+import { sessionChatRequestSchema } from "../../../fleet-terminal-chat/sessionChatRequest";
+import { turnWhere } from "../../../fleet-terminal-chat/turnWhere";
 import { reconcileMissingTerminalSessions } from "../../../terminal/reaper/reaper";
 import { disposeSessionAndWait } from "../../../terminal/terminal";
 import type {
@@ -30,6 +39,11 @@ import {
 	unclaimResumeCandidateBinding,
 } from "../../../terminal-agents/persistence";
 import type { HostServiceContext } from "../../../types";
+import { getHostWorkerPool } from "../../../workers/host-worker-pool";
+import {
+	harnessChatTask,
+	harnessSettingsTask,
+} from "../../../workers/tasks/harness";
 import { protectedProcedure, router } from "../../index";
 import { type AgentRunResult, runAgentInWorkspace } from "../agents/agents";
 
@@ -518,6 +532,82 @@ export const terminalAgentsRouter = router({
 					}
 				: null;
 		}),
+
+	/**
+	 * Fleet: a page of the chat its agent keeps on disk, for the chat view over
+	 * the terminal. Null until the agent has written one, or when it keeps none.
+	 */
+	sessionChat: protectedProcedure
+		.input(
+			z.object({
+				workspaceId: z.string(),
+				terminalId: z.string(),
+				request: sessionChatRequestSchema,
+			}),
+		)
+		.query(async ({ ctx, input }) => {
+			const { workspaceId, terminalId, request } = input;
+			const binding = getTerminalAgentBinding(ctx.db, terminalId);
+			if (binding?.workspaceId !== workspaceId) return null;
+			const bound = terminalHarnessSession(ctx.db, terminalId);
+			if (!bound) return null;
+			return getHostWorkerPool().run(harnessChatTask, {
+				ref: bound.ref,
+				request,
+			});
+		}),
+
+	/** Fleet: what this terminal's agent runs with, and how full its context is. */
+	sessionSettings: protectedProcedure
+		.input(z.object({ workspaceId: z.string(), terminalId: z.string() }))
+		.query(async ({ ctx, input: { workspaceId, terminalId } }) => {
+			const binding = getTerminalAgentBinding(ctx.db, terminalId);
+			if (binding?.workspaceId !== workspaceId) return null;
+			const bound = terminalHarnessSession(ctx.db, terminalId);
+			if (!bound) return null;
+			return getHostWorkerPool().run(harnessSettingsTask, { ref: bound.ref });
+		}),
+
+	/** Fleet: changes them for this session alone, and says why when it can't. */
+	changeSessionSettings: protectedProcedure
+		.input(changeSessionSettingsSchema)
+		.mutation(({ ctx, input }) => changeSessionSettings(input, ctx)),
+
+	/** Fleet: where a finished turn's files are now, for its closing card. */
+	turnWhere: protectedProcedure
+		.input(
+			z.object({
+				workspaceId: z.string(),
+				files: z.array(z.string()),
+				/** When the turn began. */
+				since: z.number(),
+			}),
+		)
+		.query(({ ctx, input: { workspaceId, files, since } }) => {
+			const cwd = ctx.db
+				.select({ path: workspaces.worktreePath })
+				.from(workspaces)
+				.where(eq(workspaces.id, workspaceId))
+				.get()?.path;
+			return cwd ? turnWhere({ files, cwd, since }) : {};
+		}),
+
+	/**
+	 * Fleet: what this terminal's agent was started with, for the chat view to
+	 * show until the agent's file has it. Null once that turn is over.
+	 */
+	launchPrompt: protectedProcedure
+		.input(z.object({ workspaceId: z.string(), terminalId: z.string() }))
+		.query(({ input }) =>
+			launchPrompts.get(input.terminalId, input.workspaceId),
+		),
+
+	/** Fleet: the agent just started in this terminal, for the chat view to open before it reports. */
+	starting: protectedProcedure
+		.input(z.object({ workspaceId: z.string(), terminalId: z.string() }))
+		.query(({ input }) =>
+			launchPrompts.starting(input.terminalId, input.workspaceId),
+		),
 
 	/**
 	 * The terminal's agent binding, ended ones included, so a caller can tell

@@ -9,9 +9,9 @@ import {
 	type RowSelectionState,
 	useTable,
 } from "@tanstack/react-table";
-import { format } from "date-fns";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HiChevronRight } from "react-icons/hi2";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { create } from "zustand";
 import {
 	StatusIcon,
@@ -299,8 +299,8 @@ export function useTasksTable({
 						const date = info.getValue();
 						if (!date) return null;
 						return (
-							<span className="text-xs text-muted-foreground shrink-0 w-11">
-								{format(new Date(date), "MMM d")}
+							<span className="text-xs text-muted-foreground shrink-0 w-16">
+								<TimeAgo at={date} />
 							</span>
 						);
 					},

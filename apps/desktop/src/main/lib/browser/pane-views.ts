@@ -65,6 +65,8 @@ export function isPaneViewContents(contents: Electron.WebContents): boolean {
 class PaneViews extends EventEmitter {
 	private views = new Map<string, PaneView>();
 	private watchedWindows = new WeakSet<BrowserWindow>();
+	/** The page that has the keyboard in each window. */
+	private keyboardViews = new WeakMap<BrowserWindow, PaneView>();
 
 	create(paneId: string, window: BrowserWindow, url: string): number {
 		const existing = this.views.get(paneId);
@@ -107,6 +109,20 @@ class PaneViews extends EventEmitter {
 		if (!entry || entry.view.webContents.isDestroyed()) return;
 		entry.placed = { rect, placement };
 		this.applyBounds(entry);
+		this.returnKeyboard(entry.window);
+	}
+
+	/**
+	 * macOS leaves the keyboard with a page that is hidden or gone, where no
+	 * shortcut works. Focusing the window's contents would also bring the app to
+	 * the front, so while another app is there it waits for the window's turn.
+	 */
+	private returnKeyboard(window: BrowserWindow): void {
+		const entry = this.keyboardViews.get(window);
+		if (!entry || entry.placed?.placement === "shown") return;
+		if (window.isDestroyed() || !window.isFocused()) return;
+		this.keyboardViews.delete(window);
+		window.webContents.focus();
 	}
 
 	private applyBounds(entry: PaneView): void {
@@ -182,12 +198,14 @@ class PaneViews extends EventEmitter {
 		const entry = this.views.get(paneId);
 		if (!entry) return;
 		this.views.delete(paneId);
+		entry.placed = undefined;
 		try {
 			entry.window.contentView.removeChildView(entry.view);
 		} catch {
 			// window may be destroyed
 		}
 		if (!entry.view.webContents.isDestroyed()) entry.view.webContents.close();
+		this.returnKeyboard(entry.window);
 	}
 
 	/** For a renderer that subscribed after the page began to load. */
@@ -221,6 +239,8 @@ class PaneViews extends EventEmitter {
 		if (this.watchedWindows.has(window)) return;
 		this.watchedWindows.add(window);
 		window.once("closed", () => this.destroyForWindow(window));
+		window.on("focus", () => this.returnKeyboard(window));
+		window.webContents.on("focus", () => this.keyboardViews.delete(window));
 		// A reloaded renderer has no record of the views it made before.
 		window.webContents.on("did-start-navigation", (details) => {
 			if (details.isMainFrame && !details.isSameDocument) {
@@ -252,6 +272,10 @@ class PaneViews extends EventEmitter {
 		] as const) {
 			wc.on(type as "focus", () => send({ type }));
 		}
+		wc.on("focus", () => {
+			const entry = this.views.get(paneId);
+			if (entry?.view === view) this.keyboardViews.set(window, entry);
+		});
 		wc.on("did-navigate", (_e, url) => send({ type: "did-navigate", url }));
 		wc.on("did-navigate-in-page", (_e, url, isMainFrame) => {
 			if (isMainFrame) send({ type: "did-navigate-in-page", url });
@@ -280,8 +304,11 @@ class PaneViews extends EventEmitter {
 		this.watchWheelZoom(paneId, wc, () => send({ type: "zoom-changed" }));
 		// Electron clears `view.webContents` before this event fires.
 		wc.once("destroyed", () => {
-			if (this.views.get(paneId)?.view !== view) return;
+			const entry = this.views.get(paneId);
+			if (entry?.view !== view) return;
 			this.views.delete(paneId);
+			entry.placed = undefined;
+			this.returnKeyboard(window);
 			this.emit(`event:${window.id}`, {
 				paneId,
 				type: "destroyed",

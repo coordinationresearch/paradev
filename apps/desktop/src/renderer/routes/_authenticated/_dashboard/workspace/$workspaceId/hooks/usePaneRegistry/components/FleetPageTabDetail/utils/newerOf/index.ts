@@ -1,0 +1,1 @@
+export { newerOf } from "./newerOf";

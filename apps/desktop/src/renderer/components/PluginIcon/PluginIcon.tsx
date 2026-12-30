@@ -21,10 +21,6 @@ import {
 	SiVercel,
 	SiWebflow,
 } from "react-icons/si";
-import {
-	getPresetIcon,
-	usePresetIcon,
-} from "renderer/assets/app-icons/preset-icons";
 import airtableIconUrl from "renderer/assets/icons/airtable-icon.png";
 import apifyIconUrl from "renderer/assets/icons/apify-icon.png";
 import axiomIconUrl from "renderer/assets/icons/axiom-icon.png";
@@ -33,6 +29,7 @@ import circlebackIconUrl from "renderer/assets/icons/circleback-icon.png";
 import clickupIconUrl from "renderer/assets/icons/clickup-icon.png";
 import exaIconUrl from "renderer/assets/icons/exa-icon.svg";
 import figmaIconUrl from "renderer/assets/icons/figma-icon.svg";
+import fleetMarkUrl from "renderer/assets/icons/fleet-mark.png";
 import gitlabIconUrl from "renderer/assets/icons/gitlab-icon.png";
 import gmailIconUrl from "renderer/assets/icons/gmail-icon.svg";
 import googleCalendarIconUrl from "renderer/assets/icons/google-calendar-icon.svg";
@@ -145,7 +142,7 @@ export function getPluginIconUrl(
 	pluginName: string,
 	isDark: boolean,
 ): string | undefined {
-	if (pluginName === "superset") return getPresetIcon("superset", isDark);
+	if (pluginName === "superset") return fleetMarkUrl;
 	const artwork = ownEntry(IMAGE_ICONS, pluginName);
 	if (artwork !== undefined) return artwork;
 	const entry = ownEntry(PLUGIN_ICONS, pluginName);
@@ -179,14 +176,13 @@ export function PluginIcon({
 	iconUrl,
 	className,
 }: PluginIconProps) {
-	const supersetIcon = usePresetIcon("superset");
 	const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
 	const size = className ?? "size-9";
 
 	if (pluginName === "superset") {
 		return (
 			<img
-				src={supersetIcon}
+				src={fleetMarkUrl}
 				alt=""
 				className={cn("shrink-0 rounded-lg object-cover", size)}
 			/>

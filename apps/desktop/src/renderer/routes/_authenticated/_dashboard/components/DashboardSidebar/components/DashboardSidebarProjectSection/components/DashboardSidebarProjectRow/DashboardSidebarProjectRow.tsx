@@ -1,8 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
-import { type ComponentPropsWithoutRef, forwardRef } from "react";
+import {
+	type ComponentPropsWithoutRef,
+	forwardRef,
+	type ReactNode,
+} from "react";
 import { HiChevronRight, HiMiniPlus } from "react-icons/hi2";
+import {
+	FLEET_ICON_SIZE,
+	FLEET_ICON_SLOT_CLASS,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
 import { ProjectThumbnail } from "renderer/routes/_authenticated/components/ProjectThumbnail";
 import { RenameInput } from "renderer/screens/main/components/WorkspaceSidebar/RenameInput";
 
@@ -22,6 +30,11 @@ interface DashboardSidebarProjectRowProps
 	onStartRename?: () => void;
 	onToggleCollapse: () => void;
 	onNewWorkspace: () => void;
+	fleetStats?: ReactNode;
+	/** Fleet: the shortcut that takes the icon's place while ⌘ is held. */
+	fleetNumber?: ReactNode;
+	/** Fleet: what the icon turns into under the pointer, instead of the chevron. */
+	fleetHoverIcon?: ReactNode;
 }
 
 export const DashboardSidebarProjectRow = forwardRef<
@@ -43,6 +56,9 @@ export const DashboardSidebarProjectRow = forwardRef<
 			onStartRename,
 			onToggleCollapse,
 			onNewWorkspace,
+			fleetStats,
+			fleetNumber,
+			fleetHoverIcon,
 			className,
 			...props
 		},
@@ -53,6 +69,7 @@ export const DashboardSidebarProjectRow = forwardRef<
 			// biome-ignore lint/a11y/noStaticElementInteractions: The header acts as a single toggle target in view mode while preserving nested inline controls.
 			<div
 				ref={ref}
+				data-fleet-glide=""
 				role={isRenaming ? undefined : "button"}
 				tabIndex={isRenaming ? undefined : 0}
 				onClick={isRenaming ? undefined : onToggleCollapse}
@@ -77,20 +94,28 @@ export const DashboardSidebarProjectRow = forwardRef<
 				)}
 				{...props}
 			>
-				<div className="flex min-w-0 flex-1 items-center gap-2">
-					<div className="flex size-4 shrink-0 items-center justify-center">
+				<div className="flex min-w-0 flex-auto items-center gap-1">
+					<div
+						className={cn(
+							"flex size-4 shrink-0 items-center justify-center",
+							FLEET_ICON_SLOT_CLASS,
+						)}
+					>
+						{!isRenaming && fleetNumber}
 						<ProjectThumbnail
 							projectName={projectName}
 							iconUrl={iconUrl}
 							color={projectColor}
-							className="size-4 group-hover:hidden"
+							className={cn(FLEET_ICON_SIZE, "group-hover:hidden")}
 						/>
-						<HiChevronRight
-							className={cn(
-								"hidden size-4 text-muted-foreground transition-transform group-hover:block",
-								!isCollapsed && "rotate-90",
-							)}
-						/>
+						{fleetHoverIcon ?? (
+							<HiChevronRight
+								className={cn(
+									"hidden size-4 text-muted-foreground transition-transform group-hover:block",
+									!isCollapsed && "rotate-90",
+								)}
+							/>
+						)}
 					</div>
 					{isRenaming ? (
 						<RenameInput
@@ -132,6 +157,7 @@ export const DashboardSidebarProjectRow = forwardRef<
 						</Tooltip>
 					</div>
 				)}
+				{!isRenaming && fleetStats}
 			</div>
 		);
 	},

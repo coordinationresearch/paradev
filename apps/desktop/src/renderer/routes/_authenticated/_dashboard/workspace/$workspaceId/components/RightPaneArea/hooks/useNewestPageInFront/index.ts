@@ -1,0 +1,1 @@
+export { useNewestPageInFront } from "./useNewestPageInFront";

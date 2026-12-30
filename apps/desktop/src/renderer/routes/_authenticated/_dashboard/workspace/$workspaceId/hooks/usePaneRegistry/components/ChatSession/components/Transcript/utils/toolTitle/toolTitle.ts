@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { isCodexMcpTitle, mcpServerOf } from "@superset/chat/core";
 import type { ToolCall } from "@superset/chat/protocol";
 import { i18n } from "@superset/i18n";
+import { coveToolLabel } from "../coveToolLabel";
 import { fileChangeOf } from "../fileChange";
 import { paradevToolLabel } from "../paradevToolDisplay";
 import { pluginForTool } from "../pluginForMcpServer";
@@ -55,7 +56,16 @@ export function toolTitle(
 	plugins: readonly { name: string }[] = [],
 	harness?: string,
 ): ToolTitle {
-	const change = fileChangeOf(item);
+	const { description } = (item.rawInput ?? {}) as { description?: unknown };
+	// Fleet: the agent's own words for a command win over what it read or changed.
+	if (
+		item.toolKind === "execute" &&
+		description &&
+		item.title === description
+	) {
+		return { label: item.title, change: null, intent: null, command: false };
+	}
+	const change = item.toolKind === "execute" ? null : fileChangeOf(item);
 	const server = mcpServerOf(item);
 	const plugin = server ? pluginForTool(plugins, server, harness) : undefined;
 	const running = item.status === "running";
@@ -92,8 +102,11 @@ export function toolTitle(
 			!item.title || item.title === "Tool call"
 				? `${server.name}: ${server.tool}`
 				: item.title;
+		const core = generated ? coveToolLabel(item) : null;
 		return {
-			label: action ? t(action) : plugin && generated ? plugin.tool : fallback,
+			label: action
+				? t(action)
+				: (core ?? (plugin && generated ? plugin.tool : fallback)),
 			pluginName: plugin?.name,
 			change: null,
 			intent: null,

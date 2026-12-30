@@ -9,6 +9,8 @@ type DiffToolContent = Extract<ToolContent, { type: "diff" }>;
 const MAX_STATS_CHARS = 400_000;
 
 export function diffStats(content: DiffToolContent): DiffStats | null {
+	// Fleet: a session file names some files with no lines recorded.
+	if (content.isExcerpt && !content.oldText && !content.newText) return null;
 	const size = content.newText.length + (content.oldText?.length ?? 0);
 	if (size > MAX_STATS_CHARS) return null;
 	try {

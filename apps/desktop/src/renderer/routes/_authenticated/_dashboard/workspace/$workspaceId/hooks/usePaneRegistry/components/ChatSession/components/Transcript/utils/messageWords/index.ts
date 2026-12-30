@@ -1,0 +1,1 @@
+export { messageWords } from "./messageWords";

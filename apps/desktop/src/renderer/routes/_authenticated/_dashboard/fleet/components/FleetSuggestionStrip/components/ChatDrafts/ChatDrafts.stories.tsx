@@ -1,0 +1,307 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { OutboxEntry } from "@superset/chat/core";
+import {
+	PromptInput,
+	PromptInputProvider,
+	usePromptInputController,
+} from "@superset/ui/ai-elements/prompt-input";
+import type { FleetAsk } from "main/lib/fleet-asks";
+import {
+	type CSSProperties,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { StoryElectronTrpcProvider } from "renderer/lib/storybook/StoryElectronTrpcProvider";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
+import {
+	STORY_HOST_FILES,
+	StoryWorkspaceTrpcProvider,
+} from "../../../../../workspace/$workspaceId/hooks/usePaneRegistry/components/ChatSession/components/Transcript/fixtureProviders";
+import {
+	ChatScript,
+	STORY_WORKSPACE_ID,
+	STORY_WORKTREE,
+} from "../../../../../workspace/$workspaceId/hooks/usePaneRegistry/components/ChatSession/components/Transcript/fixtures";
+import { TiptapPromptEditor } from "../../../../../workspace/$workspaceId/hooks/usePaneRegistry/components/TerminalPane/components/TerminalRichInput/components/TiptapPromptEditor";
+import { draftOf } from "../../../../../workspace/$workspaceId/hooks/usePaneRegistry/components/TerminalPane/components/TerminalRichInput/terminalDrafts";
+import { useFleetAsksStore } from "../../../../utils/fleetAsks";
+import {
+	FLEET_CHAT_EDITOR_CLASSNAME,
+	FLEET_CHAT_FORM_CLASSNAME,
+	FleetChatBox,
+	FleetChatRow,
+	FleetSendSlot,
+	RESTING_HEIGHT,
+} from "../../../FleetChatBox";
+import { FleetChatBody } from "../../../FleetChatView/components/FleetChatBody";
+import { DRAFT_SLOT } from "../../../FleetChatView/hooks/useThreadSlide";
+import { FleetSuggestionStrip } from "../../FleetSuggestionStrip";
+
+const TERMINAL = "story-drafts";
+const RECOMMENDED =
+	"Yes, ship the blue icon and keep the red one for the beta.";
+const question = (suggestions = true): FleetAsk => ({
+	hostId: "studio",
+	workspace: "icons",
+	terminal: TERMINAL,
+	id: "question-1",
+	hash: "a1",
+	ask: "Should I ship the blue one?",
+	recommendation: RECOMMENDED,
+	...(suggestions && {
+		suggestions: {
+			set: "s1",
+			items: [
+				{ n: 1, text: "No, wait for the red one", sends: true },
+				{
+					n: 2,
+					text: "Ship both, then show me how each one looks in the menu bar in light and dark mode before the beta goes out to anyone",
+					sends: true,
+				},
+				{ n: 3, text: "Tell the design channel first", sends: false },
+			],
+		},
+	}),
+});
+
+function chatSoFar() {
+	const chat = new ChatScript();
+	chat.turn();
+	chat.user("Draw the icon in blue and in red.");
+	chat.agent(
+		"Both icons are drawn, at every size the menu bar and the Dock use.",
+	);
+	chat.turn();
+	chat.user("Which one reads better in the menu bar?");
+	chat.agent(
+		"The blue one. At 16 px the red one fills in, so its two halves look like one shape.\n\nBoth icons are ready. Should I ship the blue one?",
+	);
+	return chat.snapshot();
+}
+
+/** The chat, its message box and the strip, as a terminal's pane has them. */
+function Pane({ width = 720 }: { width?: number }) {
+	const { textInput } = usePromptInputController();
+	const surface = useRef<HTMLDivElement>(null);
+	const field = useRef<HTMLTextAreaElement>(null);
+	const [chatField, setChatField] = useState<HTMLElement | null>(null);
+	const [draftSlot, setDraftSlot] = useState<HTMLElement | null>(null);
+	const [boxHeight, setBoxHeight] = useState(RESTING_HEIGHT);
+	const [snapshot] = useState(chatSoFar);
+	const text = textInput.value;
+	useEffect(() => draftOf(TERMINAL).textStore.set(text), [text]);
+	const landed = useFleetAsksStore((state) => state.landed.get(TERMINAL));
+	const outbox = useMemo<OutboxEntry[]>(
+		() =>
+			landed
+				? [
+						{
+							commandId: landed.id,
+							clientId: landed.id,
+							content: [{ type: "text", text: landed.text }],
+							state: "queued",
+							attempts: 0,
+							lastError: null,
+						},
+					]
+				: [],
+		[landed],
+	);
+	return (
+		<div
+			data-theme-surface="chat"
+			className="chat-over-strip relative flex h-[560px] max-w-full flex-col overflow-hidden bg-background text-sm"
+			style={{ width }}
+		>
+			<div
+				className="relative flex min-h-0 flex-1 flex-col"
+				style={
+					{
+						"--chat-room": "300px",
+						"--chat-box": `calc(${boxHeight}px + var(--strip-glide))`,
+					} as CSSProperties
+				}
+			>
+				<FleetChatBody
+					terminalId={TERMINAL}
+					file="one"
+					snapshot={snapshot}
+					outbox={outbox}
+					end={<div ref={setDraftSlot} {...{ [DRAFT_SLOT]: "" }} />}
+					read="ready"
+					isWorking={false}
+					hasOlder={false}
+					onLoadOlder={async () => false}
+					isActive
+					onCloseFind={fn()}
+					onShowTerminal={fn()}
+					workspaceId={STORY_WORKSPACE_ID}
+					worktreePath={STORY_WORKTREE}
+					onOpenFile={fn()}
+				/>
+				<div
+					ref={setChatField}
+					className="absolute inset-x-3 bottom-(--strip-glide)"
+				>
+					<FleetChatBox
+						text={text}
+						placeholder="Reply"
+						staysOpen={false}
+						isAtEnd
+						onFocusInput={textInput.focus}
+						onOpenHeight={setBoxHeight}
+					>
+						<PromptInput
+							onSubmit={() => {}}
+							className={FLEET_CHAT_FORM_CLASSNAME}
+						>
+							<FleetChatRow
+								mark={
+									<span className="size-3.5 rounded-full bg-foreground/30" />
+								}
+								send={<FleetSendSlot isOpen={false}>{null}</FleetSendSlot>}
+							>
+								<TiptapPromptEditor
+									cwd="/work/app"
+									searchFiles={async () => []}
+									slashCommands={[]}
+									className={FLEET_CHAT_EDITOR_CLASSNAME}
+									placeholder="Reply"
+								/>
+							</FleetChatRow>
+						</PromptInput>
+					</FleetChatBox>
+				</div>
+			</div>
+			<div ref={surface} />
+			<FleetSuggestionStrip
+				hostId="studio"
+				workspaceId="icons"
+				terminalId={TERMINAL}
+				terminal={null}
+				surfaceRef={surface}
+				fieldRef={field}
+				typeAnswer={typeAnswer}
+				isCovered
+				chatField={chatField}
+				draftSlot={draftSlot}
+			/>
+		</div>
+	);
+}
+
+const typeAnswer = fn();
+const SENT = { op: "answer", sent: true, why: null, uncertain: false };
+
+const meta = {
+	component: Pane,
+	beforeEach: () => {
+		typeAnswer.mockReset();
+		typeAnswer.mockImplementation(async (_ask, { text }) => ({
+			isSent: true,
+			typed: { text, after: 1 },
+		}));
+		draftOf(TERMINAL).textStore.set("");
+		useFleetAsksStore.setState(useFleetAsksStore.getInitialState(), true);
+	},
+	decorators: [
+		(Story) => (
+			<StoryElectronTrpcProvider
+				answers={{ "window.askFleetLaunch": () => SENT }}
+			>
+				<StoryWorkspaceTrpcProvider answers={STORY_HOST_FILES}>
+					<PromptInputProvider>
+						<Story />
+					</PromptInputProvider>
+				</StoryWorkspaceTrpcProvider>
+			</StoryElectronTrpcProvider>
+		),
+	],
+} satisfies Meta<typeof Pane>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The Drafts, with the keyboard in the message box. */
+async function asked(canvasElement: HTMLElement, ask = question()) {
+	const box = await waitFor(() => {
+		const found = canvasElement.querySelector<HTMLElement>(
+			"[contenteditable='true']",
+		);
+		if (!found) throw new Error("The box isn't ready");
+		return found;
+	});
+	await userEvent.click(box);
+	useFleetAsksStore.getState().setAsks([ask]);
+	const drafts = () => [
+		...canvasElement.querySelectorAll<HTMLElement>("[data-fleet-draft]"),
+	];
+	await waitFor(() => expect(drafts().length).toBeGreaterThan(0));
+	await waitFor(() =>
+		expect(canvasElement.querySelector("[data-fleet-drafts]")).toHaveAttribute(
+			"data-fleet-drafts",
+			"focused",
+		),
+	);
+	return { box, drafts };
+}
+/** Longer than a Return waits for an answer to have been read. */
+const read = () => new Promise((resolve) => setTimeout(resolve, 600));
+const boxTop = (canvasElement: HTMLElement) =>
+	canvasElement.querySelector("[data-chat-box]")?.getBoundingClientRect().top;
+
+/** Every answer is over the message box, in full. */
+export const Four: Story = {
+	play: async ({ canvasElement }) => {
+		const { drafts } = await asked(canvasElement);
+		await expect(drafts()).toHaveLength(4);
+		await waitFor(() =>
+			expect(drafts().at(-1)?.getBoundingClientRect().bottom).toBeLessThan(
+				boxTop(canvasElement) ?? 0,
+			),
+		);
+	},
+};
+
+export const One: Story = {
+	play: async ({ canvasElement }) => {
+		const { drafts } = await asked(canvasElement, question(false));
+		await expect(drafts()).toHaveLength(1);
+	},
+};
+
+export const Narrow: Story = {
+	args: { width: 380 },
+	play: async ({ canvasElement }) => {
+		await asked(canvasElement);
+	},
+};
+
+/** One Return, and the Draft is the user's message, in the same place. */
+export const ReturnSends: Story = {
+	play: async ({ canvasElement }) => {
+		await asked(canvasElement);
+		await read();
+		await userEvent.keyboard("{Enter}");
+		await waitFor(() => expect(typeAnswer).toHaveBeenCalledTimes(1));
+		await waitFor(() =>
+			expect(canvasElement.querySelector("[data-find-item]")).not.toBeNull(),
+		);
+		await waitFor(() =>
+			expect(canvasElement.querySelector("[data-fleet-draft]")).toBeNull(),
+		);
+	},
+};
+
+/** The user's own words take their place, and they are back once the user erases them. */
+export const TypingHidesThem: Story = {
+	play: async ({ canvasElement }) => {
+		const { drafts } = await asked(canvasElement);
+		await userEvent.keyboard("No");
+		await waitFor(() => expect(drafts()).toEqual([]));
+		await userEvent.keyboard("{Backspace}{Backspace}");
+		await waitFor(() => expect(drafts()).toHaveLength(4));
+	},
+};

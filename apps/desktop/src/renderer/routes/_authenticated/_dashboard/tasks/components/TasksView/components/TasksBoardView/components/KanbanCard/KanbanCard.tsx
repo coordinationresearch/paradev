@@ -1,10 +1,11 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Trans } from "@lingui/react/macro";
+import { useFormat } from "@superset/i18n/react";
 import { Avatar } from "@superset/ui/atoms/Avatar";
 import { Badge } from "@superset/ui/badge";
 import { cn } from "@superset/ui/utils";
-import { format } from "date-fns";
+import { useNow } from "renderer/hooks/useNow";
 import { PriorityIcon } from "../../../../components/shared/PriorityIcon";
 import type { TaskWithStatus } from "../../../../hooks/useTasksData";
 
@@ -15,6 +16,8 @@ interface KanbanCardProps {
 }
 
 export function KanbanCard({ task, onClick, overlay }: KanbanCardProps) {
+	const { formatDateTime, formatRelativeOrDate } = useFormat();
+	const now = useNow(60_000);
 	const {
 		attributes,
 		listeners,
@@ -36,9 +39,8 @@ export function KanbanCard({ task, onClick, overlay }: KanbanCardProps) {
 	const assigneeName = task.assignee?.name ?? null;
 	const assigneeImage = task.assignee?.image ?? null;
 	const labels = task.labels ?? [];
-	const createdDate = task.createdAt
-		? format(new Date(task.createdAt), "MMM d")
-		: null;
+	const createdAt = task.createdAt ? new Date(task.createdAt) : null;
+	const ago = createdAt && formatRelativeOrDate(createdAt, now);
 
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: Draggable card requires div for dnd-kit, button cannot receive drag attributes
@@ -111,9 +113,12 @@ export function KanbanCard({ task, onClick, overlay }: KanbanCardProps) {
 					</>
 				)}
 
-				{createdDate && (
-					<span className="text-[10px] text-muted-foreground ml-auto">
-						<Trans>Created {createdDate}</Trans>
+				{createdAt && (
+					<span
+						title={formatDateTime(createdAt)}
+						className="text-[10px] text-muted-foreground ml-auto"
+					>
+						<Trans>Created {ago}</Trans>
 					</span>
 				)}
 			</div>

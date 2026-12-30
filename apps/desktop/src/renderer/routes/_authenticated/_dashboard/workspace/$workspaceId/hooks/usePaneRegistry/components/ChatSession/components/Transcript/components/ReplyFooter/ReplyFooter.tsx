@@ -8,6 +8,7 @@ import {
 } from "@superset/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { Split } from "lucide-react";
+import type { ReactNode } from "react";
 import type { ChatForkTarget } from "../../../../types";
 import { CopyButton } from "../../../CopyButton";
 import { MessageTime } from "../MessageTime";
@@ -18,12 +19,15 @@ export function ReplyFooter({
 	item,
 	onFork,
 	text,
+	children,
 }: {
 	item: AgentMessage;
 	text: string;
 	onFork?: ((target: ChatForkTarget) => void) | undefined;
 	canForkToWorktree?: boolean;
 	partial?: boolean;
+	/** After the time. */
+	children?: ReactNode;
 }) {
 	const { t } = useLingui();
 	return (
@@ -97,6 +101,7 @@ export function ReplyFooter({
 				</span>
 			)}
 			<MessageTime atMs={item.completedAtMs ?? item.startedAtMs} />
+			{children}
 		</div>
 	);
 }

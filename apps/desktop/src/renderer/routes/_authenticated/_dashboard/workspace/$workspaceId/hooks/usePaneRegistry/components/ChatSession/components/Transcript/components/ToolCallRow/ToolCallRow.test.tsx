@@ -161,3 +161,22 @@ test("an unlinked account reported by a tool cannot prompt the viewer to connect
 	expect(view.container.textContent).not.toContain("Ask the workspace owner");
 	expect(view.container.querySelector("a")).toBeNull();
 });
+
+test("a Core step shows and announces what it does", () => {
+	const view = render(
+		<ToolCallRow
+			item={{
+				id: "call-core",
+				kind: "tool_call",
+				title: "mcp__core__snapshot",
+				toolKind: "other",
+				toolName: "mcp__core__snapshot",
+				status: "completed",
+				startedAtMs: 1,
+				content: [{ type: "text", text: "Tab 12" }],
+			}}
+		/>,
+	);
+	expect(view.container.textContent).toContain("Core: read page");
+	expect(view.getByRole("button", { name: "Core: read page" })).toBeDefined();
+});

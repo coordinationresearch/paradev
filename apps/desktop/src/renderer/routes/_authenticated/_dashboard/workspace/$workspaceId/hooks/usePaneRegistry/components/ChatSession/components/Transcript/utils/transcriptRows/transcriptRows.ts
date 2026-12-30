@@ -90,6 +90,8 @@ export type TranscriptRow =
 			item: AgentMessage;
 			replyIds: readonly string[];
 			partial: boolean;
+			/** The turn, where it changed files. */
+			changedTurnId?: string;
 	  }
 	| {
 			kind: "changed_files";
@@ -329,6 +331,13 @@ export function transcriptRows(
 				continue;
 			}
 			if (!tools) continue;
+			if (entry.kind === "tool_run" && entry.steps) {
+				endRun();
+				addTools(tools, tools, index);
+				if (run) run.steps = entry.steps;
+				endRun();
+				continue;
+			}
 			const visible = tools.filter((tool) => !hiddenToolIds.has(tool.id));
 			if (visible.length === 0) continue;
 			if (!visible.some(standaloneTool)) {

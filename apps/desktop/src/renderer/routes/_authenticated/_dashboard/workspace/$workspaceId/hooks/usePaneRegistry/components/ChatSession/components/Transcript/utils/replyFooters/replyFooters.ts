@@ -25,6 +25,7 @@ export function replyFooters(rows: readonly TranscriptRow[]): TranscriptRow[] {
 	let last: AgentMessage | undefined;
 	let running = false;
 	let partial = false;
+	let changedTurnId: string | undefined;
 
 	function endTurn() {
 		if (last && !running && (partial || last.completedAtMs !== undefined)) {
@@ -35,12 +36,14 @@ export function replyFooters(rows: readonly TranscriptRow[]): TranscriptRow[] {
 				item: last,
 				replyIds: [...ids],
 				partial,
+				...(changedTurnId === undefined ? {} : { changedTurnId }),
 			});
 		}
 		last = undefined;
 		ids.clear();
 		running = false;
 		partial = false;
+		changedTurnId = undefined;
 	}
 
 	for (const row of rows) {
@@ -53,6 +56,7 @@ export function replyFooters(rows: readonly TranscriptRow[]): TranscriptRow[] {
 			running = row.running;
 			partial ||= row.stopped;
 		}
+		if (row.kind === "changed_files") changedTurnId = row.turnId;
 		if (row.kind === "turn_status" && !leadingStop) partial = true;
 		if (
 			row.kind === "item" &&

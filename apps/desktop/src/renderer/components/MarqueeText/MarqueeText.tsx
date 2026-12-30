@@ -34,6 +34,8 @@ interface MarqueeTextProps {
 	title: string;
 	className?: string;
 	forceActive?: boolean;
+	/** False where something else already shows the title on hover. */
+	tooltip?: boolean;
 }
 
 export function MarqueeText({
@@ -41,6 +43,7 @@ export function MarqueeText({
 	title,
 	className,
 	forceActive = false,
+	tooltip = true,
 }: MarqueeTextProps) {
 	const containerRef = useRef<HTMLSpanElement>(null);
 	const textRef = useRef<HTMLSpanElement>(null);
@@ -82,7 +85,7 @@ export function MarqueeText({
 		// biome-ignore lint/a11y/noStaticElementInteractions: decorative hover reveal, not a control — the full text is already in the DOM for assistive tech regardless of the CSS transform.
 		<span
 			ref={containerRef}
-			title={title}
+			title={tooltip ? title : undefined}
 			className={cn("block overflow-hidden whitespace-nowrap", className)}
 			style={{
 				maskImage:

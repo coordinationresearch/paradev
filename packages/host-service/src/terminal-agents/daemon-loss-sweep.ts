@@ -1,6 +1,7 @@
 import type { HostDb } from "../db";
 import {
 	getTerminalAgentBindingSessionId,
+	isTerminalAgentBindingLive,
 	markTerminalAgentBindingEnded,
 } from "./persistence.ts";
 
@@ -19,9 +20,15 @@ export interface DaemonLossSweepCandidate {
  * hide live agents from reads and offer resume for running sessions.
  *
  * So the sweep verifies first: wait for a daemon to answer and mark only the
- * bindings whose session it no longer owns. If no daemon answers after the
- * retries, the old daemon — and the ptys parented to it — is gone, so mark
- * them all. Total wait stays well inside the death-gasp upgrade window.
+ * bindings whose session it no longer owns. Total wait stays well inside the
+ * death-gasp upgrade window.
+ *
+ * Fleet: no answer leaves live agents alone. A stalled host gets none from a
+ * daemon that runs on, and an idle agent sends no event to undo a wrong mark.
+ * If the ptys did die, the reaper marks them once a daemon answers twice
+ * without them, and an attach that finds its session gone marks that one at
+ * once. An agent that already detached is still marked, because the reaper runs
+ * after the death-gasp window closes.
  */
 export async function sweepAgentBindingsAfterDaemonLoss(args: {
 	candidates: DaemonLossSweepCandidate[];
@@ -71,7 +78,7 @@ export async function sweepAgentBindingsAfterDaemonLoss(args: {
 	}
 	if (alive === null) {
 		console.warn(
-			`[terminal-agents] no daemon answered after ${attempts} probes; marking ${args.candidates.length} agent binding(s) ended`,
+			`[terminal-agents] no daemon answered after ${attempts} probes; leaving live agents to the reaper`,
 			lastProbeError,
 		);
 	}
@@ -86,6 +93,12 @@ export async function sweepAgentBindingsAfterDaemonLoss(args: {
 				candidate.terminalId,
 			);
 			if (current !== expected) continue;
+			if (
+				alive === null &&
+				isTerminalAgentBindingLive(candidate.db, candidate.terminalId)
+			) {
+				continue;
+			}
 			markTerminalAgentBindingEnded(
 				candidate.db,
 				candidate.terminalId,

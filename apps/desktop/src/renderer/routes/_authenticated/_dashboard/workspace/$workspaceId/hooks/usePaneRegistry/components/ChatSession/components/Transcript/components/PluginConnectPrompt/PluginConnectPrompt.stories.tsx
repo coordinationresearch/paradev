@@ -8,6 +8,7 @@ import {
 import { ToolCallRow } from "../ToolCallRow";
 import {
 	expectLaidOut,
+	finishAnimations,
 	NARROW_PANE,
 	paneDecorator,
 } from "../ToolCallRow/storyChecks";
@@ -102,6 +103,7 @@ export const CustomAuthenticate: Story = {
 		const canvas = within(canvasElement);
 		await expect(canvas.queryByRole("region")).toBeNull();
 		await userEvent.click(canvas.getByRole("button", { name: /authenticate/ }));
+		await finishAnimations(canvasElement);
 		await expect(await canvas.findByText("Local session ready")).toBeVisible();
 	},
 };

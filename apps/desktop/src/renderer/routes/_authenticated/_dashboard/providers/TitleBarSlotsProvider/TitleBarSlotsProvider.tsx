@@ -1,9 +1,11 @@
+import type { TabBarStyle } from "@superset/panes";
 import {
 	createContext,
 	type ReactNode,
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useState,
 } from "react";
@@ -14,10 +16,16 @@ interface TitleBarSlots {
 	side: HTMLElement | null;
 	contentCard: HTMLElement | null;
 	mainClaims: number;
+	/** The open screen fills the space behind the row, which then has no ground. */
+	isOverContent: boolean;
+	/** The row's height as CSS, which follows the page zoom; null before it draws. */
+	rowHeight: string | null;
+	setRowHeight: (height: string) => void;
 	setMain: (element: HTMLElement | null) => void;
 	setSide: (element: HTMLElement | null) => void;
 	setContentCard: (element: HTMLElement | null) => void;
 	claimMain: () => () => void;
+	claimUnder: () => () => void;
 	setSideWidth: (width: number | null) => void;
 }
 
@@ -31,24 +39,44 @@ export function TitleBarSlotsProvider({ children }: { children: ReactNode }) {
 	const [side, setSide] = useState<HTMLElement | null>(null);
 	const [contentCard, setContentCard] = useState<HTMLElement | null>(null);
 	const [mainClaims, setMainClaims] = useState(0);
+	const [underClaims, setUnderClaims] = useState(0);
+	const [rowHeight, setRowHeight] = useState<string | null>(null);
 	const [sideWidth, setSideWidth] = useState<number | null>(null);
 	const claimMain = useCallback(() => {
 		setMainClaims((count) => count + 1);
 		return () => setMainClaims((count) => count - 1);
 	}, []);
+	const claimUnder = useCallback(() => {
+		setUnderClaims((count) => count + 1);
+		return () => setUnderClaims((count) => count - 1);
+	}, []);
+	const isOverContent = underClaims > 0;
 	const slots = useMemo(
 		() => ({
 			main,
 			side,
 			contentCard,
 			mainClaims,
+			isOverContent,
+			rowHeight,
+			setRowHeight,
 			setMain,
 			setSide,
 			setContentCard,
 			claimMain,
+			claimUnder,
 			setSideWidth,
 		}),
-		[main, side, contentCard, mainClaims, claimMain],
+		[
+			main,
+			side,
+			contentCard,
+			mainClaims,
+			isOverContent,
+			rowHeight,
+			claimMain,
+			claimUnder,
+		],
 	);
 	return (
 		<TitleBarSlotsContext.Provider value={slots}>
@@ -90,6 +118,16 @@ export function useTitleBarMainSlot(): HTMLElement | null | undefined {
 	return slots ? slots.main : undefined;
 }
 
+/**
+ * Lets the open screen fill the window's height, behind the title bar's row,
+ * whose controls then float in pills. The screen keeps what must stay clear of
+ * them `var(--tab-bar-inset, 0px)` from its top.
+ */
+export function useRunsUnderTitleBar(): void {
+	const claimUnder = useContext(TitleBarSlotsContext)?.claimUnder;
+	useLayoutEffect(() => claimUnder?.(), [claimUnder]);
+}
+
 /** The title bar element above the right pane; `pane` is measured so the slot spans exactly what the pane shows. */
 export function useTitleBarSideSlot(
 	pane: HTMLElement | null,
@@ -129,13 +167,14 @@ export function titleBarTabBarProps(
 	}: { paneArea: "center" | "right"; inert?: boolean },
 ): {
 	tabBarClassName?: string;
-	tabBarDragGutter?: boolean;
+	tabBarStyle?: TabBarStyle;
 	renderTabBar?: (tabBar: ReactNode) => ReactNode;
 } {
-	if (slot === undefined) return {};
+	// Fleet: the bar's parts size by the bar (`cqw`), which the title bar's slot does there.
+	if (slot === undefined) return { tabBarClassName: "@container" };
 	return {
 		tabBarClassName: "h-full flex-1 shrink shadow-none",
-		tabBarDragGutter: true,
+		tabBarStyle: "pills",
 		renderTabBar: (tabBar) =>
 			slot
 				? createPortal(

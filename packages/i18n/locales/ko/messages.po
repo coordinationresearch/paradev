@@ -281,10 +281,6 @@ msgstr "{0, plural, one {#개 건너뜀} other {#개 건너뜀}}"
 msgid "{0, plural, one {# still running.} other {# still running.}}"
 msgstr "{0, plural, other {#개는 아직 진행 중입니다.}}"
 
-#. placeholder {0}: subagents.length
-msgid "{0, plural, one {# subagent} other {# subagents}}"
-msgstr "{0, plural, other {서브 에이전트 #개}}"
-
 #. placeholder {0}: summary.passing
 msgid "{0, plural, one {# successful} other {# successful}}"
 msgstr "{0, plural, one {#개 성공} other {#개 성공}}"
@@ -617,6 +613,10 @@ msgstr "{0} 옵션"
 msgid "{0} projects"
 msgstr "프로젝트 {0}개"
 
+#. placeholder {0}: activity.runningCount
+msgid "{0} running"
+msgstr "{0}개 실행 중"
+
 #. placeholder {0}: tally.running
 msgid "{0} Running"
 msgstr "{0}개 실행 중"
@@ -854,6 +854,9 @@ msgstr "{agentLabel}에서는 서브 에이전트에게 메시지를 보낼 수 
 
 msgid "{agentLabel} needs an account before it can run in the cloud."
 msgstr "{agentLabel}을(를) 클라우드에서 실행하려면 계정이 필요합니다."
+
+msgid "{agentName} had moved on."
+msgstr "{agentName}이(가) 이미 다음으로 넘어갔습니다."
 
 msgid "{agents} sessions resume when you open their workspace."
 msgstr "{agents} 세션은 해당 워크스페이스를 열면 재개됩니다."
@@ -1175,6 +1178,9 @@ msgstr "{hidden, plural, one {답글 #개 표시} other {답글 #개 표시}}"
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, other {답글 #개 더 보기}}"
 
+msgid "{hidden} more not shown"
+msgstr "{hidden}개 더 있음(표시되지 않음)"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {파일 #개 더 보기} other {파일 #개 더 보기}}"
 
@@ -1187,17 +1193,17 @@ msgstr "{hiddenLabel}개 더 있음. 입력하여 목록을 좁히세요."
 msgid "{hostName} is offline"
 msgstr "{hostName}이(가) 오프라인입니다"
 
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName}이(가) 오프라인입니다. 다시 온라인이 되면 이 에이전트가 표시됩니다."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName}을(를) 업데이트해야 에이전트가 여기에 표시됩니다."
+
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText}로 숨기기"
 
 msgid "{hours} hours per seat each month"
 msgstr "좌석당 매월 {hours}시간"
-
-msgid "{hours}h"
-msgstr "{hours}시간"
-
-msgid "{hours}h {minutes}m"
-msgstr "{hours}시간 {minutes}분"
 
 msgid "{imported, plural, one {Imported # worktree as a workspace} other {Imported # worktrees as workspaces}}"
 msgstr "{imported, plural, one {worktree #개를 워크스페이스로 가져왔습니다} other {worktree #개를 워크스페이스로 가져왔습니다}}"
@@ -1450,6 +1456,9 @@ msgstr "검사 {total}개 중 {pending}개 실행 중"
 
 msgid "{people, plural, one {# person} other {# people}}"
 msgstr "{people, plural, other {#명}}"
+
+msgid "{percent} · {used} of {size}"
+msgstr "{percent} · {size} 중 {used}"
 
 msgid "{percent} used"
 msgstr "{percent} 사용됨"
@@ -2034,6 +2043,9 @@ msgstr "프로덕션 변경의 과반이 사람이 차이를 읽지 않은 채 �
 msgid "A manifest and a few skill files. Paradev puts it where every agent looks."
 msgstr "매니페스트와 스킬 파일 몇 개면 됩니다. Paradev가 각 에이전트가 찾는 위치에 배치합니다."
 
+msgid "A menu is open in the terminal. Close it first."
+msgstr "터미널에 메뉴가 열려 있습니다. 먼저 닫으세요."
+
 msgid "A new version of Paradev is out. Reload to continue."
 msgstr "Paradev 새 버전이 나왔습니다. 계속하려면 새로고침하세요."
 
@@ -2120,6 +2132,9 @@ msgstr "강조"
 
 msgid "Accept"
 msgstr "수락"
+
+msgid "Accept edits"
+msgstr "편집 허용"
 
 msgid "Accept invitation"
 msgstr "초대 수락"
@@ -3096,6 +3111,9 @@ msgstr "다른 행에서 이미 이 이름을 사용합니다."
 msgid "Answer any questions in the terminal below, such as a password."
 msgstr "아래 터미널에서 비밀번호 등 질문에 답하세요."
 
+msgid "Answer the agent's question to change these."
+msgstr "변경하려면 에이전트의 질문에 답하세요."
+
 #. placeholder {0}: tool.output
 msgid "Answer: {0}"
 msgstr "답변: {0}"
@@ -3313,6 +3331,9 @@ msgstr "파일 트리, 변경 목록, 차이 헤더에 적용됩니다."
 msgid "Applies to the Pages menu and page links in terminals, chat, and other pages."
 msgstr "페이지 메뉴와 터미널, 채팅, 다른 페이지의 페이지 링크에 적용됩니다."
 
+msgid "Applies to this session only."
+msgstr "이 세션에만 적용됩니다."
+
 msgid "Applies to URLs in terminals, chat messages, and task browsers."
 msgstr "터미널, 채팅 메시지, 작업 브라우저의 URL에 적용됩니다."
 
@@ -3495,6 +3516,9 @@ msgstr "데스크톱 앱에서 에이전트에게 게시를 요청하세요."
 msgid "Ask before you close a terminal, tab, or port that still has a process running in it"
 msgstr "프로세스가 아직 실행 중인 터미널, 탭 또는 포트를 닫기 전에 확인합니다"
 
+msgid "Ask first"
+msgstr "먼저 묻기"
+
 msgid "Ask for approval"
 msgstr "승인 요청"
 
@@ -3547,8 +3571,17 @@ msgstr "나에게 질문 중"
 msgid "Asks before edits and commands"
 msgstr "편집과 명령 전에 확인"
 
+msgid "Asks before edits and commands."
+msgstr "편집과 명령 전에 묻습니다."
+
+msgid "Asks before edits and the internet."
+msgstr "편집과 인터넷 사용 전에 묻습니다."
+
 msgid "Asks only for risky actions"
 msgstr "위험한 작업만 확인"
+
+msgid "Asks only for what looks risky."
+msgstr "위험해 보이는 작업만 묻습니다."
 
 msgctxt "cloud workspace status"
 msgid "Asleep"
@@ -3875,6 +3908,9 @@ msgstr "리더보드로 돌아가기"
 
 msgid "Back to triggers"
 msgstr "트리거로 돌아가기"
+
+msgid "Back to version {version}"
+msgstr "버전 {version}(으)로 돌아가기"
 
 msgid "Backed by"
 msgstr "투자자"
@@ -4307,6 +4343,9 @@ msgstr "토큰 기준"
 
 msgid "by users"
 msgstr "사용자 기준"
+
+msgid "Bypass"
+msgstr "묻지 않기"
 
 msgid "Cache"
 msgstr "캐시"
@@ -5599,6 +5638,9 @@ msgstr "커뮤니케이션"
 msgid "Community"
 msgstr "커뮤니티"
 
+msgid "Compact"
+msgstr "압축"
+
 msgid "Compact now"
 msgstr "지금 압축"
 
@@ -5654,6 +5696,9 @@ msgstr "component-showcase"
 
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "조합 가능한 폼 레이아웃 — react-hook-form을 쓰려면 @superset/ui/form과 함께 사용하세요"
+
+msgid "Computer"
+msgstr "컴퓨터"
 
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Conductor 채팅 기록. Conductor의 Settings → Account에서 내보내세요"
@@ -6695,6 +6740,9 @@ msgstr "확인할 수 없음"
 msgid "Couldn't check connected accounts."
 msgstr "연결된 계정을 확인할 수 없습니다."
 
+msgid "Couldn't check for a newer version"
+msgstr "새 버전을 확인할 수 없습니다"
+
 msgid "Couldn't check the move"
 msgstr "옮기기를 확인하지 못했습니다"
 
@@ -6718,6 +6766,9 @@ msgstr "연결하지 못했어요(오류 {status}). 다시 시도해 주세요."
 
 msgid "Couldn't convert to draft"
 msgstr "초안으로 전환할 수 없습니다"
+
+msgid "Couldn't copy"
+msgstr "복사하지 못했습니다"
 
 msgid "Couldn't copy comment"
 msgstr "코멘트를 복사하지 못했습니다"
@@ -6926,6 +6977,9 @@ msgstr "워크스페이스에 연결하지 못했습니다"
 
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "메모를 읽지 못했습니다. 잠시 후 다시 시도해 주세요."
+
+msgid "Couldn't read this session. Trying again."
+msgstr "이 세션을 읽을 수 없습니다. 다시 시도하는 중입니다."
 
 msgid "Couldn't read this terminal's context."
 msgstr "이 터미널의 컨텍스트를 읽을 수 없습니다."
@@ -7282,7 +7336,7 @@ msgid "Created {0}"
 msgstr "{0} 생성됨"
 
 #. placeholder {0}: formatDate(key.createdAt)
-#. placeholder {1}: formatDate(key.lastRequest)
+#. placeholder {1}: key.lastRequest ? formatRelativeOrDate(new Date(key.lastRequest), now) : t({ message: "Never" })
 msgid "Created {0} · Last used {1}"
 msgstr "{0} 생성 · 마지막 사용 {1}"
 
@@ -7297,9 +7351,6 @@ msgstr "{createdAtLabel} 생성"
 
 msgid "Created {createdAtLabel} by {creatorLabel}"
 msgstr "{creatorLabel}이(가) {createdAtLabel} 생성"
-
-msgid "Created {createdDate}"
-msgstr "{createdDate} 생성"
 
 msgid "Created {createdDirs} folders in {where}"
 msgstr "{where}에 폴더 {createdDirs}개를 만들었습니다"
@@ -8734,6 +8785,9 @@ msgstr "편집기 및 워크플로"
 msgid "Editor typography"
 msgstr "편집기 타이포그래피"
 
+msgid "Edits files and asks before commands."
+msgstr "파일을 편집하고 명령 전에 묻습니다."
+
 msgid "Efficient"
 msgstr "효율"
 
@@ -9066,6 +9120,9 @@ msgid "Exit device toolbar"
 msgstr "기기 툴바 종료"
 
 msgid "Exit full screen"
+msgstr "전체 화면 종료"
+
+msgid "Exit Full Screen"
 msgstr "전체 화면 종료"
 
 msgid "Exited"
@@ -9818,6 +9875,9 @@ msgstr "그룹 필터링 또는 이름 지정"
 msgid "Filter pages"
 msgstr "페이지 필터"
 
+msgid "Filter private pages on this Mac"
+msgstr "이 Mac의 비공개 페이지 필터링"
+
 msgid "Filter projects"
 msgstr "프로젝트 필터"
 
@@ -9952,6 +10012,9 @@ msgstr "플래그"
 
 msgid "Flame"
 msgstr "불꽃"
+
+msgid "Fleet"
+msgstr "Fleet"
 
 msgid "Fleets of agents plan, implement, review, and test each other's work. Humans set direction, arbitrate exceptions, and own taste. The unit of human attention is no longer the pull request. It is the decision."
 msgstr "에이전트 플릿이 서로의 작업을 계획하고, 구현하고, 리뷰하고, 테스트합니다. 사람은 방향을 정하고, 예외를 중재하고, 안목을 책임집니다. 사람이 주의를 기울이는 단위는 더 이상 풀 리퀘스트가 아니라 의사 결정입니다."
@@ -10266,6 +10329,9 @@ msgstr "이름"
 msgid "Full screen"
 msgstr "전체 화면"
 
+msgid "Full Screen"
+msgstr "전체 화면"
+
 msgid "Full self-driving"
 msgstr "완전 자율 주행"
 
@@ -10524,11 +10590,20 @@ msgstr "홈으로"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "처음 실행 단계를 다시 진행합니다. 프로젝트와 설정은 그대로 유지됩니다."
 
+msgid "Go to {name}"
+msgstr "{name}(으)로 이동"
+
 msgid "Go to Archived"
 msgstr "보관됨으로 이동"
 
 msgid "Go to home"
 msgstr "홈으로 이동"
+
+msgid "Go to its chat"
+msgstr "채팅으로 이동"
+
+msgid "Go to its workspace"
+msgstr "해당 워크스페이스로 이동"
 
 msgid "Go to next page"
 msgstr "다음 페이지로 이동"
@@ -10712,6 +10787,9 @@ msgstr "숨기기"
 msgid "Hide {displayName}"
 msgstr "{displayName} 가리기"
 
+msgid "Hide Activity"
+msgstr "활동 숨기기"
+
 msgid "Hide checks"
 msgstr "검사 숨기기"
 
@@ -10747,6 +10825,9 @@ msgstr "사이드바에서 숨기기"
 
 msgid "Hide log"
 msgstr "로그 숨기기"
+
+msgid "Hide Panel"
+msgstr "패널 숨기기"
 
 msgid "Hide pull request list"
 msgstr "풀 리퀘스트 목록 숨기기"
@@ -11276,6 +11357,9 @@ msgstr "이번 기간"
 msgid "In under a year, more than 145,000 developers across 180 countries have run {productName} and created over 1.85 million agent workspaces."
 msgstr "1년이 채 되지 않아 180개국의 145,000명 이상의 개발자가 {productName}에서 185만 개 이상의 에이전트 워크스페이스를 만들었습니다."
 
+msgid "In use in another window. Click to use it here."
+msgstr "다른 창에서 사용 중입니다. 여기에서 사용하려면 클릭하세요."
+
 msgid "In your next chat"
 msgstr "다음 채팅부터"
 
@@ -11637,6 +11721,12 @@ msgstr "IP 제한"
 msgid "iPhone, iPad, and Android"
 msgstr "iPhone, iPad 및 Android"
 
+msgid "iPhone: unknown"
+msgstr "iPhone: 알 수 없음"
+
+msgid "iPhone: waiting"
+msgstr "iPhone: 대기 중"
+
 msgid "Is {companyName} open source?"
 msgstr "{companyName}는 오픈 소스인가요?"
 
@@ -11934,6 +12024,9 @@ msgstr "TODO 몇 개 해치우기"
 msgid "Knowledge"
 msgstr "지식"
 
+msgid "Known after the next reply"
+msgstr "다음 답변 후 표시"
+
 msgid "Label"
 msgstr "레이블"
 
@@ -11949,6 +12042,12 @@ msgstr "라벨 이름..."
 
 msgid "Labels"
 msgstr "레이블"
+
+msgid "Landed"
+msgstr "반영됨"
+
+msgid "Landing unknown"
+msgstr "반영 여부 알 수 없음"
 
 msgid "Language"
 msgstr "언어"
@@ -12009,6 +12108,9 @@ msgstr "마지막 에이전트 활동 {0}"
 msgid "Last agent message"
 msgstr "마지막 에이전트 메시지"
 
+msgid "Last checked {ago}"
+msgstr "마지막 확인: {ago}"
+
 msgid "Last day of each month"
 msgstr "매월 마지막 날"
 
@@ -12017,6 +12119,9 @@ msgstr "매월 마지막 날 {time}"
 
 msgid "Last hour"
 msgstr "지난 1시간"
+
+msgid "Last reply"
+msgstr "마지막 답변"
 
 msgid "Last run"
 msgstr "마지막 실행"
@@ -12444,6 +12549,9 @@ msgstr "듣는 중"
 msgid "Listening agents"
 msgstr "댓글 수신 에이전트"
 
+msgid "Listening Agents"
+msgstr "댓글 수신 에이전트"
+
 msgid "Listening for channel messages and new channels."
 msgstr "채널 메시지와 새 채널을 수신하고 있습니다."
 
@@ -12763,6 +12871,9 @@ msgstr "오래 호버하면 단축키만 보여 주는 툴팁이며, 그 칩 스
 msgid "Long-running commands, such as a dev server. Each workspace opens the default one when it starts."
 msgstr "개발 서버처럼 계속 실행되는 명령입니다. 각 워크스페이스는 시작할 때 기본 터미널을 엽니다."
 
+msgid "Look in the terminal before you answer again."
+msgstr "다시 답하기 전에 터미널을 확인하세요."
+
 msgid "Looking at {what}"
 msgstr "{what} 확인 중"
 
@@ -12988,6 +13099,9 @@ msgstr "최대 추론"
 
 msgid "Maximum size is 256 KB."
 msgstr "최대 크기는 256 KB입니다."
+
+msgid "May have been sent."
+msgstr "전송되었을 수 있습니다."
 
 msgid "MCP"
 msgstr "MCP"
@@ -13285,6 +13399,9 @@ msgstr "모델 사용량"
 
 msgid "Model-suggested code appears in a majority of new files."
 msgstr "새로 만드는 파일 대부분에 모델이 제안한 코드가 들어갑니다."
+
+msgid "Model, permissions and usage"
+msgstr "모델, 권한 및 사용량"
 
 msgid "Models"
 msgstr "모델"
@@ -13632,6 +13749,12 @@ msgstr "네트워크 변경됨"
 msgid "Never"
 msgstr "없음"
 
+msgid "Never asks, anywhere on this Mac."
+msgstr "이 Mac 어디에서든 묻지 않습니다."
+
+msgid "Never asks."
+msgstr "묻지 않습니다."
+
 msgctxt "changed file badge"
 msgid "new"
 msgstr "신규"
@@ -13733,6 +13856,9 @@ msgstr "{places}에서 “{text}”이(가) 포함된 새 메시지"
 msgid "New page"
 msgstr "새 페이지"
 
+msgid "New Page or Tab"
+msgstr "새 페이지 또는 탭"
+
 msgid "New people get an email invite to {organizationName}. They see this once they join."
 msgstr "새로운 사람은 {organizationName} 가입 초대 이메일을 받습니다. 가입하면 볼 수 있습니다."
 
@@ -13777,6 +13903,9 @@ msgstr "새 터미널"
 
 msgid "New Terminal"
 msgstr "새 터미널"
+
+msgid "New version"
+msgstr "새 버전"
 
 msgid "New view"
 msgstr "새 뷰"
@@ -13939,6 +14068,9 @@ msgstr "아직 에이전트가 없습니다"
 
 msgid "No agents yet."
 msgstr "아직 에이전트가 없습니다."
+
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "아직 에이전트가 없습니다. 여기에서 시작한 에이전트와 그 에이전트가 다른 Mac에서 시작한 에이전트가 이 목록에 표시됩니다."
 
 msgid "No API keys yet."
 msgstr "아직 API 키가 없습니다."
@@ -14272,6 +14404,10 @@ msgstr "여기에서 사용할 수 있는 모바일 시뮬레이터가 없습니
 msgid "No name on file"
 msgstr "등록된 이름 없음"
 
+msgctxt "agent status"
+msgid "No news"
+msgstr "소식 없음"
+
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "아직 아무도 에이전트 계정을 추가하거나 에이전트를 호출하지 않았습니다."
 
@@ -14344,9 +14480,6 @@ msgstr "아직 포트가 없습니다. 이 워크스페이스의 터미널에서
 
 msgid "No posts yet."
 msgstr "아직 게시물이 없습니다."
-
-msgid "No PR for this branch"
-msgstr "이 브랜치에 PR 없음"
 
 msgid "No prefix"
 msgstr "접두사 없음"
@@ -14639,6 +14772,9 @@ msgstr "이 서버에서는 사용할 수 없습니다"
 msgid "Not bound · configure in Settings → Links"
 msgstr "지정되지 않음 · 설정 → 링크에서 구성하세요"
 
+msgid "Not changed"
+msgstr "변경되지 않음"
+
 msgid "Not configured"
 msgstr "구성되지 않음"
 
@@ -14693,6 +14829,9 @@ msgstr "이 컴퓨터에 설치되어 있지 않습니다"
 msgid "Not installed. Add it in Plugins first."
 msgstr "설치되지 않았습니다. 먼저 플러그인에서 추가하세요."
 
+msgid "Not landed"
+msgstr "반영되지 않음"
+
 msgid "Not loaded"
 msgstr "로드 안 됨"
 
@@ -14723,6 +14862,9 @@ msgstr "내가 리뷰하지 않음"
 
 msgid "Not sent"
 msgstr "전송되지 않음"
+
+msgid "Not sent."
+msgstr "전송되지 않음."
 
 msgid "not set up"
 msgstr "설정 안 됨"
@@ -14897,6 +15039,10 @@ msgstr "오프라인"
 msgid "Offline"
 msgstr "오프라인"
 
+msgctxt "agent status"
+msgid "Offline"
+msgstr "오프라인"
+
 msgid "Offline / local-first mode"
 msgstr "오프라인 / 로컬 우선 모드"
 
@@ -14948,6 +15094,12 @@ msgstr "이 페이지에서"
 
 msgid "On window change"
 msgstr "창 변경 시"
+
+msgid "On your iPhone"
+msgstr "iPhone에 있음"
+
+msgid "On your Mac"
+msgstr "Mac에 있음"
 
 msgid "On your machine. Repos, worktrees, terminal output, and agent sessions stay local by default; cloud sync covers account and organization metadata only. Model calls go to your AI provider, and pass through the Paradev router if you use a Managed agent account."
 msgstr "사용자의 컴퓨터에서 실행됩니다. 저장소, 워크트리, 터미널 출력, 에이전트 세션은 기본적으로 로컬에 유지되며, 클라우드 동기화는 계정과 조직 메타데이터만 다룹니다. 모델 호출은 AI 제공자에게 전달되며, ‘관리됨’ 에이전트 계정을 사용하면 Paradev 라우터를 거칩니다."
@@ -15490,6 +15642,9 @@ msgstr "메뉴 열기"
 msgid "Open navigation"
 msgstr "내비게이션 열기"
 
+msgid "open now"
+msgstr "지금 열려 있음"
+
 msgid "Open on GitHub"
 msgstr "GitHub에서 열기"
 
@@ -15982,6 +16137,9 @@ msgstr "페이지를 찾을 수 없습니다"
 msgid "Page Not Found"
 msgstr "페이지를 찾을 수 없음"
 
+msgid "Page Options"
+msgstr "페이지 옵션"
+
 msgid "Page report rate limiting is not configured"
 msgstr "페이지 신고 속도 제한이 설정되지 않았습니다"
 
@@ -16038,6 +16196,9 @@ msgstr "패널 레이아웃 루트: 워크스페이스의 패널 트리를 렌�
 
 msgid "PaneHeaderActions.tsx"
 msgstr "PaneHeaderActions.tsx"
+
+msgid "Panel actions"
+msgstr "패널 작업"
 
 msgid "Paradev"
 msgstr "Paradev"
@@ -16517,6 +16678,9 @@ msgstr "소리를 고르거나 직접 추가하세요. 사용자 지정 오디�
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "테마를 고르거나 시스템 모양을 따르세요. <0>마켓플레이스<1/></0> 또는 <2>문서<3/></2>를 둘러보세요."
 
+msgid "Pick an agent to read along or reply."
+msgstr "에이전트를 선택해 내용을 읽거나 답장하세요."
+
 msgid "Pick an environment"
 msgstr "환경 선택"
 
@@ -16612,6 +16776,9 @@ msgstr "툴팁 리팩터링 계획 중"
 
 msgid "Plans"
 msgstr "플랜"
+
+msgid "Plans first and changes nothing."
+msgstr "먼저 계획하고 아무것도 변경하지 않습니다."
 
 msgid "Plant Floor"
 msgstr "작업 현장"
@@ -16720,9 +16887,6 @@ msgstr "포트 번호"
 
 msgid "Ports"
 msgstr "포트"
-
-msgid "Ports in top bar dropdown"
-msgstr "상단 바 드롭다운에 포트 표시"
 
 msgid "Ports on remote hosts"
 msgstr "원격 호스트의 포트"
@@ -16960,6 +17124,15 @@ msgstr "개인정보처리방침"
 
 msgid "Private"
 msgstr "비공개"
+
+msgid "Private page"
+msgstr "비공개 페이지"
+
+msgid "Private pages"
+msgstr "비공개 페이지"
+
+msgid "Private pages are off on this Mac"
+msgstr "이 Mac에서 비공개 페이지가 꺼져 있습니다"
 
 msgid "Private. It reads this only in your chat with it."
 msgstr "비공개. 나와의 채팅에서만 읽습니다."
@@ -17324,6 +17497,9 @@ msgstr "대기열 · {position}"
 msgid "Queued messages"
 msgstr "대기 중인 메시지"
 
+msgid "Queued on this Mac, with no version number yet"
+msgstr "이 Mac의 대기열에 있으며 아직 버전 번호가 없습니다"
+
 msgid "Queued to Merge"
 msgstr "머지 대기열에 있음"
 
@@ -17504,6 +17680,9 @@ msgstr "휴대폰으로 읽기"
 msgid "Read MCP servers again"
 msgstr "MCP 서버 다시 읽기"
 
+msgid "Read only"
+msgstr "읽기 전용"
+
 msgctxt "Paradev tool"
 msgid "Read page"
 msgstr "페이지 읽기 완료"
@@ -17633,6 +17812,10 @@ msgstr "워크스페이스 활동 읽는 중"
 msgid "Reading your local usage…"
 msgstr "로컬 사용량을 읽는 중…"
 
+msgid "Ready"
+msgstr "준비됨"
+
+msgctxt "agent status"
 msgid "Ready"
 msgstr "준비됨"
 
@@ -18066,6 +18249,10 @@ msgstr "워크스페이스 제거"
 msgid "Remove…"
 msgstr "제거…"
 
+msgctxt "saved value"
+msgid "Removed"
+msgstr "제거됨"
+
 msgid "Removed \"{name}\" from its group"
 msgstr "\"{name}\"을(를) 그룹에서 제거했습니다"
 
@@ -18388,6 +18575,9 @@ msgstr "확대/축소 초기화"
 msgid "Resets"
 msgstr "초기화"
 
+msgid "Resets {when}"
+msgstr "{when} 재설정"
+
 msgid "Resets at {until}"
 msgstr "{until}에 재설정"
 
@@ -18559,9 +18749,6 @@ msgstr "실행하려면 이 자동화를 복원하세요"
 msgid "Restore this version?"
 msgstr "이 버전을 복원할까요?"
 
-msgid "Restore width"
-msgstr "너비 복원"
-
 msgid "Restored"
 msgstr "복원됨"
 
@@ -18712,6 +18899,9 @@ msgstr "몇 초 후 다시 시도하세요."
 
 msgid "Retry recovery"
 msgstr "복구 다시 시도"
+
+msgid "Retrying {when}"
+msgstr "{when} 다시 시도"
 
 msgid "Retrying at {until}"
 msgstr "{until}에 다시 시도"
@@ -19171,6 +19361,9 @@ msgstr "환경 저장"
 msgid "Save failed: {message}"
 msgstr "저장 실패: {message}"
 
+msgid "Save for the session"
+msgstr "세션용으로 저장"
+
 msgid "Save preferences"
 msgstr "환경설정 저장"
 
@@ -19215,8 +19408,14 @@ msgctxt "Paradev tool"
 msgid "Saved environment"
 msgstr "환경 저장 완료"
 
+msgid "Saved for the session"
+msgstr "세션용으로 저장됨"
+
 msgid "Saved from a workspace"
 msgstr "워크스페이스에서 저장됨"
+
+msgid "Saved on this Mac, not sent yet"
+msgstr "이 Mac에 저장됨, 아직 보내지 않음"
 
 msgctxt "Paradev tool"
 msgid "Saved page storage"
@@ -19453,6 +19652,9 @@ msgstr "모델 검색"
 
 msgid "Search pages"
 msgstr "페이지 검색"
+
+msgid "Search Paradev pages"
+msgstr "Paradev 페이지 검색"
 
 msgid "Search people..."
 msgstr "사용자 검색..."
@@ -19878,6 +20080,9 @@ msgstr "채팅으로 보내기"
 msgid "Send to chat ({draftCount})"
 msgstr "채팅으로 보내기 ({draftCount})"
 
+msgid "Send to session"
+msgstr "세션으로 보내기"
+
 msgid "Sending"
 msgstr "보내는 중"
 
@@ -19952,6 +20157,9 @@ msgstr "터미널로 전송 완료"
 msgid "Sent to the pull request's workspace"
 msgstr "풀 리퀘스트의 워크스페이스로 보냈습니다"
 
+msgid "Sent to the session"
+msgstr "세션으로 보냄"
+
 msgid "Sentry issue created in <0>web</0>"
 msgstr "<0>web</0>에서 Sentry 이슈 생성됨"
 
@@ -20013,6 +20221,9 @@ msgstr "세션 스냅샷 및 되돌리기"
 
 msgid "Session status"
 msgstr "세션 상태"
+
+msgid "Session view"
+msgstr "세션 보기"
 
 msgid "Sessions"
 msgstr "세션"
@@ -20277,11 +20488,17 @@ msgstr "표시"
 msgid "Show {0} more"
 msgstr "{0}개 더 보기"
 
+msgid "Show {hidden} more"
+msgstr "{hidden}개 더 보기"
+
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "앱을 종료할 때 확인 대화 상자를 표시합니다"
 
 msgid "Show a microphone in the chat composer. Speech is transcribed by ChatGPT when Codex is signed in to it, otherwise on your Mac when possible, and otherwise by Paradev's servers."
 msgstr "채팅 입력창에 마이크를 표시합니다. Codex가 ChatGPT에 로그인되어 있으면 ChatGPT가 받아쓰고, 그렇지 않으면 가능한 경우 Mac에서, 그 외에는 Paradev 서버에서 받아씁니다."
+
+msgid "Show Activity"
+msgstr "활동 표시"
 
 msgid "Show all"
 msgstr "모두 보기"
@@ -20324,9 +20541,6 @@ msgstr "상세 정보 보기"
 
 msgid "Show Details"
 msgstr "상세 정보 표시"
-
-msgid "Show detected ports as a dropdown in the top bar instead of a chip under each workspace in the sidebar."
-msgstr "감지된 포트를 사이드바의 워크스페이스마다 칩으로 표시하는 대신 상단 바 드롭다운으로 표시합니다."
 
 msgid "Show device toolbar"
 msgstr "기기 툴바 표시"
@@ -20406,6 +20620,9 @@ msgstr "열린 항목 표시"
 msgid "Show original"
 msgstr "원문 보기"
 
+msgid "Show Panel"
+msgstr "패널 표시"
+
 msgid "Show pull request list"
 msgstr "풀 리퀘스트 목록 표시"
 
@@ -20432,6 +20649,9 @@ msgstr "이 에이전트의 상태를 표시하고 알림을 보냅니다."
 
 msgid "Show text"
 msgstr "텍스트 보기"
+
+msgid "Show the active terminal's agent as a chat, or as its terminal"
+msgstr "활성 터미널의 에이전트를 채팅 또는 터미널로 표시"
 
 msgid "Show the next tab in the right sidebar without moving focus"
 msgstr "포커스를 옮기지 않고 오른쪽 사이드바의 다음 탭 표시"
@@ -21258,6 +21478,10 @@ msgstr "시작 중"
 msgid "Starting"
 msgstr "시작 중"
 
+msgctxt "agent status"
+msgid "Starting"
+msgstr "시작 중"
+
 msgid "Starting {agentLabel}"
 msgstr "{agentLabel} 시작 중"
 
@@ -21426,6 +21650,9 @@ msgstr "사용량 한도로 중단됨"
 msgid "Stopped moving {name}"
 msgstr "{name} 옮기기를 중지했습니다"
 
+msgid "Stopped on an API error"
+msgstr "API 오류로 중단됨"
+
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "페이지 감시 중지 완료"
@@ -21462,9 +21689,6 @@ msgid "Structured progress: chain of thought, tasks, plans"
 msgstr "구조화된 진행 상황: 생각의 흐름, 작업, 계획"
 
 msgid "Subagent"
-msgstr "서브 에이전트"
-
-msgid "Subagents"
 msgstr "서브 에이전트"
 
 msgid "Subagents · {count}"
@@ -21511,6 +21735,9 @@ msgstr "성공!"
 
 msgid "Successful runs <0>· 7d</0>"
 msgstr "성공한 실행 <0>· 7일</0>"
+
+msgid "suggested"
+msgstr "추천"
 
 msgid "Suggested"
 msgstr "추천"
@@ -21588,6 +21815,9 @@ msgstr "계정 전환"
 msgid "Switch account?"
 msgstr "계정을 전환할까요?"
 
+msgid "Switch Between Terminal and Chat"
+msgstr "터미널과 채팅 간 전환"
+
 msgid "Switch from Orca to {companyName}"
 msgstr "Orca에서 {companyName}(으)로 전환"
 
@@ -21653,33 +21883,6 @@ msgstr "탭 8로 전환"
 
 msgid "Switch to Tab 9"
 msgstr "탭 9로 전환"
-
-msgid "Switch to Workspace 1"
-msgstr "워크스페이스 1로 전환"
-
-msgid "Switch to Workspace 2"
-msgstr "워크스페이스 2로 전환"
-
-msgid "Switch to Workspace 3"
-msgstr "워크스페이스 3으로 전환"
-
-msgid "Switch to Workspace 4"
-msgstr "워크스페이스 4로 전환"
-
-msgid "Switch to Workspace 5"
-msgstr "워크스페이스 5로 전환"
-
-msgid "Switch to Workspace 6"
-msgstr "워크스페이스 6으로 전환"
-
-msgid "Switch to Workspace 7"
-msgstr "워크스페이스 7로 전환"
-
-msgid "Switch to Workspace 8"
-msgstr "워크스페이스 8로 전환"
-
-msgid "Switch to Workspace 9"
-msgstr "워크스페이스 9로 전환"
 
 msgid "Switch to…"
 msgstr "전환 대상…"
@@ -21994,6 +22197,9 @@ msgstr "터미널 세션을 종료했습니다"
 msgid "Terminal sessions"
 msgstr "터미널 세션"
 
+msgid "Terminal Sessions"
+msgstr "터미널 세션"
+
 msgid "Terminal starts when the workspace wakes up"
 msgstr "워크스페이스가 깨어나면 터미널을 시작합니다"
 
@@ -22114,6 +22320,18 @@ msgstr "에이전트가 대화를 복사하고 분기는 새 탭에서 열립니
 
 msgid "The agent crashed"
 msgstr "에이전트가 비정상 종료되었습니다"
+
+msgid "The agent has stopped."
+msgstr "에이전트가 중지되었습니다."
+
+msgid "The agent hasn't started yet."
+msgstr "에이전트가 아직 시작되지 않았습니다."
+
+msgid "The agent is asking something. Answer it first."
+msgstr "에이전트가 질문하고 있습니다. 먼저 답변하세요."
+
+msgid "The agent is asking something. Answer it in the terminal."
+msgstr "에이전트가 질문하고 있습니다. 터미널에서 답변하세요."
 
 msgid "The agent is signed out"
 msgstr "에이전트가 로그아웃되었습니다"
@@ -22581,6 +22799,12 @@ msgstr "팀 초대가 만료되었거나 존재하지 않습니다. 팀 소유�
 msgid "The template for new workspaces could not be made; the current build was kept"
 msgstr "새 워크스페이스용 템플릿을 만들 수 없었습니다. 현재 빌드는 그대로 유지되었습니다"
 
+msgid "The terminal didn't take it."
+msgstr "터미널이 메시지를 받지 않았습니다."
+
+msgid "The terminal has words you typed and didn't send."
+msgstr "터미널에 입력하고 보내지 않은 텍스트가 있습니다."
+
 msgid "The title shows everywhere this page is listed and in its link preview."
 msgstr "제목은 이 페이지가 표시되는 모든 곳과 링크 미리보기에 나타납니다."
 
@@ -22717,11 +22941,17 @@ msgstr "이 에이전트는 클라우드 워크스페이스에서 실행할 수 
 msgid "This agent doesn't let you message its subagents."
 msgstr "이 에이전트에서는 서브 에이전트에게 메시지를 보낼 수 없습니다."
 
+msgid "This agent has finished."
+msgstr "이 에이전트는 작업을 마쳤습니다."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "이 에이전트는 선택한 기기에 더 이상 존재하지 않습니다 (에이전트가 초기화되었을 수 있습니다). 새 에이전트를 선택할 때까지 실행이 실패합니다."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "이 에이전트는 Paradev에 저장된 채팅만 표시합니다."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "이 에이전트는 채팅에서 실행됩니다. 채팅에서 읽고 답장하세요."
 
 msgid "This also:"
 msgstr "다음 작업도 함께 수행됩니다:"
@@ -22811,6 +23041,9 @@ msgstr "이 구성이 올바르지 않습니다: {0}"
 
 msgid "This conversation is too long for the model"
 msgstr "이 대화는 모델이 처리하기에 너무 깁니다"
+
+msgid "This couldn't be sent. Try again."
+msgstr "보내지 못했습니다. 다시 시도하세요."
 
 msgid "This deletes the Dev and your chat with it, and takes it out of every group. It cannot be undone."
 msgstr "Dev와 해당 채팅이 삭제되고 모든 그룹에서 제거됩니다. 이 작업은 되돌릴 수 없습니다."
@@ -22930,6 +23163,9 @@ msgstr "이 컴퓨터"
 msgid "This machine size is not available for your organization. Pick another size"
 msgstr "이 머신 크기는 조직에서 사용할 수 없습니다. 다른 크기를 선택하세요"
 
+msgid "This may not be the newest version"
+msgstr "최신 버전이 아닐 수 있습니다"
+
 msgid "This message is too long"
 msgstr "메시지가 너무 깁니다"
 
@@ -22963,11 +23199,17 @@ msgstr "이 조직은 이미 다른 AWS Marketplace 구독에 연결되어 있�
 msgid "This organization is on the Free plan. {appName} Mobile is available for organizations on Pro."
 msgstr "이 조직은 Free 플랜을 사용 중입니다. {appName} Mobile은 Pro 플랜 조직에서 사용할 수 있습니다."
 
+msgid "This page can't save here any more. Open it again."
+msgstr "이 페이지는 더 이상 여기에 저장할 수 없습니다. 다시 여세요."
+
 msgid "This page could not be loaded"
 msgstr "이 페이지를 불러올 수 없습니다"
 
 msgid "This page could not be opened"
 msgstr "이 페이지를 열 수 없습니다"
+
+msgid "This page has no room left to save your last change"
+msgstr "이 페이지에 마지막 변경 사항을 저장할 공간이 없습니다"
 
 msgid "This page is being published from somewhere else — retry"
 msgstr "다른 곳에서 이 페이지를 게시하는 중입니다 — 다시 시도하세요"
@@ -22978,8 +23220,14 @@ msgstr "이 페이지는 다른 조직에 있습니다"
 msgid "This page isn't here"
 msgstr "이 페이지는 여기에 없습니다"
 
+msgid "This page isn't on this Mac yet"
+msgstr "이 페이지는 아직 이 Mac에 없습니다"
+
 msgid "This page no longer exists"
 msgstr "이 페이지는 더 이상 존재하지 않습니다"
+
+msgid "This page saved too often, so your last change wasn't saved"
+msgstr "이 페이지가 너무 자주 저장하여 마지막 변경 사항이 저장되지 않았습니다"
 
 msgid "This page was published by a Paradev user. Its contents are unverified."
 msgstr "이 페이지는 Paradev 사용자가 게시했습니다. 내용은 검증되지 않았습니다."
@@ -23064,6 +23312,9 @@ msgstr "이 일정은 유효하지 않습니다."
 
 msgid "This screen doesn't exist"
 msgstr "이 화면은 존재하지 않습니다"
+
+msgid "This session doesn't offer it."
+msgstr "이 세션에서는 사용할 수 없습니다."
 
 msgid "This Slack workspace is already connected by {owner}. Ask them to disconnect first."
 msgstr "이 Slack 워크스페이스는 이미 {owner}이(가) 연결했습니다. 먼저 연결을 해제해 달라고 요청하세요."
@@ -24010,6 +24261,9 @@ msgstr "계정 이름을 변경하려면 이 컴퓨터의 Paradev를 업데이�
 msgid "Update Paradev on this host to edit its workspace config."
 msgstr "워크스페이스 설정을 편집하려면 이 호스트의 Paradev를 업데이트하세요."
 
+msgid "Update Paradev on this session's Mac to see its chat."
+msgstr "채팅을 보려면 이 세션의 Mac에서 Paradev를 업데이트하세요."
+
 msgid "Update payment method"
 msgstr "결제 수단 업데이트"
 
@@ -24338,6 +24592,9 @@ msgstr "매일 쓰는 Paradev"
 msgid "Using the mobile app"
 msgstr "모바일 앱 사용"
 
+msgid "v{version}"
+msgstr "v{version}"
+
 msgid "v2ProjectId does not match the workspace's project"
 msgstr "v2ProjectId가 워크스페이스의 프로젝트와 일치하지 않습니다"
 
@@ -24369,6 +24626,7 @@ msgid "Version"
 msgstr "버전"
 
 #. placeholder {0}: entry.version
+#. placeholder {0}: shown.version
 msgid "Version {0}"
 msgstr "버전 {0}"
 
@@ -24397,6 +24655,9 @@ msgid "Version Control"
 msgstr "버전 관리"
 
 msgid "Version history"
+msgstr "버전 기록"
+
+msgid "Version History"
 msgstr "버전 기록"
 
 msgid "Version not found"
@@ -25074,6 +25335,9 @@ msgstr "지원"
 msgid "Works in every agent"
 msgstr "모든 에이전트에서 동작"
 
+msgid "Works in this folder and asks for the rest."
+msgstr "이 폴더에서 작업하고 나머지는 묻습니다."
+
 msgid "Works on this machine and in cloud workspaces."
 msgstr "이 기기와 클라우드 워크스페이스 모두에서 작동합니다."
 
@@ -25473,6 +25737,10 @@ msgstr "이 응답을 중지했습니다"
 msgid "You stopped this response at a tool call"
 msgstr "도구 호출 시점에 이 응답을 중지했습니다"
 
+#. placeholder {0}: said.asked
+msgid "You: {0}"
+msgstr "나: {0}"
+
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total
 msgid "You'd be <0>#{0}</0> of {1}."
@@ -25597,8 +25865,17 @@ msgstr "GitHub 계정으로 {repo}을(를) 읽을 수 없습니다"
 msgid "Your GitHub link comes from the account you signed in with, so it shows as verified and cannot be edited here."
 msgstr "GitHub 링크는 로그인에 사용한 계정에서 가져오므로 확인됨으로 표시되며 여기서는 수정할 수 없습니다."
 
+msgid "Your last change on this page wasn't saved"
+msgstr "이 페이지의 마지막 변경 사항이 저장되지 않았습니다"
+
 msgid "Your last payment failed."
 msgstr "최근 결제에 실패했습니다."
+
+msgid "Your Mac: unknown"
+msgstr "Mac: 알 수 없음"
+
+msgid "Your message may be in the terminal's box, not sent."
+msgstr "메시지가 전송되지 않은 채 터미널 입력란에 있을 수 있습니다."
 
 msgid "Your name"
 msgstr "이름"

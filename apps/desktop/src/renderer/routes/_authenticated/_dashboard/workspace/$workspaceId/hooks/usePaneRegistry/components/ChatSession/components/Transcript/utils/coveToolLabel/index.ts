@@ -1,0 +1,1 @@
+export { coveToolLabel } from "./coveToolLabel";

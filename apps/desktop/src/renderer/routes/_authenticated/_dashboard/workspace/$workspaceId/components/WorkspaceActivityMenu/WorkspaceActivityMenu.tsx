@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { WorkspaceStore } from "@superset/panes";
 import { headerTabClassName } from "@superset/ui/lib/header-controls";
+import { HEADER_PILL_CLASS } from "@superset/ui/lib/header-pill";
 import { Popover, PopoverAnchor, PopoverContent } from "@superset/ui/popover";
 import { toast } from "@superset/ui/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
@@ -10,6 +11,7 @@ import { ArrowLeft, GitCompareArrows, ListTree } from "lucide-react";
 import {
 	type MouseEvent,
 	type ReactNode,
+	type RefObject,
 	useCallback,
 	useEffect,
 	useId,
@@ -37,6 +39,9 @@ import {
 import { clearTerminalBackgroundMarker } from "renderer/lib/terminal/terminal-background-intents";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
 import { WORKSPACE_SIDEBAR_ATTRIBUTE } from "renderer/routes/_authenticated/_dashboard/components/WorkspaceSidebarPanel";
+import { FleetAgentsGroup } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetAgentsGroup";
+import { FleetAgentsPill } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetAgentsPill";
+import { useAgentTree } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useAgentTree";
 import { usePageFavorites } from "renderer/routes/_authenticated/_dashboard/hooks/usePageFavorites";
 import { usePagesList } from "renderer/routes/_authenticated/_dashboard/hooks/usePagesList";
 import { PullRequestMergeFlowDialog } from "renderer/routes/_authenticated/_dashboard/pull-requests/components/PullRequestMergeFlowDialog";
@@ -83,6 +88,7 @@ import { CommitForm } from "../CommitForm";
 import { CreatePrForm } from "../CreatePrForm";
 import { NewPageComposer } from "../NewPageComposer";
 import { PRStatusIndicators } from "../PRStatusIndicators";
+import type { FleetActivityControl } from "../WorkspaceMoreMenu/components/FleetBarItems";
 import { ActivityMenuHeader } from "./components/ActivityMenuHeader";
 import { AnimatedHeight } from "./components/AnimatedHeight";
 import { BackgroundWorkRow } from "./components/BackgroundWorkRow";
@@ -99,6 +105,7 @@ import { StackLayerRows } from "./components/StackLayerRows";
 import {
 	PANEL_EXIT_MS,
 	PANEL_MAX_HEIGHT_PX,
+	PANEL_TOP_GAP_PX,
 	VIEW_ENTER_CLASSNAME,
 } from "./constants";
 import { useActivityPanelVisibility } from "./hooks/useActivityPanelVisibility";
@@ -123,12 +130,16 @@ import { type MenuPage, selectMenuPages } from "./utils/selectMenuPages";
 
 const MENU_PAGE_LIMIT = 200;
 const CLOCK_TICK_MS = 1000;
+const CLOSED_AGENTS_REST_MS = 10_000;
 
 const CAPSULE_BUTTON_CLASS =
 	"relative flex h-full items-center gap-1.5 px-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
 const SHELL_SEGMENT_CLASS =
 	"relative shrink-0 gap-1.5 px-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+
+const PILL_BUTTON_CLASS =
+	"gap-1.5 px-2.5 font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
 interface WorkspaceActivityMenuProps {
 	workspaceId: string;
@@ -140,6 +151,11 @@ interface WorkspaceActivityMenuProps {
 	onFocusAgentTerminal: (terminalId: string) => void;
 	onOpenPullRequest: OpenPullRequestPane;
 	changes?: { isOpen: boolean; onToggle: () => void };
+	/** Fleet: the bar's own menu, which opens the panel in place of a button here. */
+	renderMoreMenu?: (
+		activity: FleetActivityControl,
+		triggerRef: RefObject<HTMLButtonElement | null>,
+	) => ReactNode;
 }
 
 export function WorkspaceActivityMenu({
@@ -152,6 +168,7 @@ export function WorkspaceActivityMenu({
 	onFocusAgentTerminal,
 	onOpenPullRequest,
 	changes,
+	renderMoreMenu,
 }: WorkspaceActivityMenuProps) {
 	const { t } = useLingui();
 	const isParadevShell = useParadevShell();
@@ -299,6 +316,7 @@ export function WorkspaceActivityMenu({
 	const markSeen = usePagesMenuSeenStore((state) => state.markSeen);
 
 	const [composing, setComposing] = useState(false);
+	const [agentsOpen, setAgentsOpen] = useState(false);
 	const [now, setNow] = useState(() => Date.now());
 	const [stopping, setStopping] = useState<ReadonlySet<string>>(new Set());
 	const [pendingWork, setPendingWork] = useState<ReadonlySet<string>>(
@@ -373,6 +391,10 @@ export function WorkspaceActivityMenu({
 		[detachedTerminals],
 	);
 	const agentWork = useAgentWork(workspaceId);
+	const agentTree = useAgentTree(
+		workspaceId,
+		open || agentsOpen ? undefined : CLOSED_AGENTS_REST_MS,
+	);
 	const stackLayerNumbers = new Set(
 		mergeFlow.stack?.layers
 			.filter((layer) => layer.number !== currentPr?.number)
@@ -495,11 +517,11 @@ export function WorkspaceActivityMenu({
 		);
 
 	useEffect(() => {
-		if (!open || runningCount === 0) return;
+		if (!(open || agentsOpen) || runningCount === 0) return;
 		setNow(Date.now());
 		const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
 		return () => clearInterval(timer);
-	}, [open, runningCount]);
+	}, [open, agentsOpen, runningCount]);
 
 	// This menu orders by publish time, not creation time, so it takes one
 	// large batch rather than the grid's scroll-sized one. Built once because
@@ -668,23 +690,55 @@ export function WorkspaceActivityMenu({
 		);
 	};
 
-	const agentRows = (items: AgentWork[]) =>
-		items.map((work) => (
-			<AgentWorkRow
-				key={work.key}
-				work={work}
-				source={sourceOf(work.terminalId)}
-				now={now}
-				onOpen={(target) =>
-					agentActions.open(target, { subagent: target.kind === "subagent" })
-				}
-				pending={pendingWork.has(work.key)}
-				onStop={(target) => runPending(target, agentActions.stop)}
-				onMoveToBackground={(target) =>
-					runPending(target, agentActions.moveToBackground)
-				}
-			/>
-		));
+	const agentRow = (work: AgentWork, inTree = false) => (
+		<AgentWorkRow
+			key={work.key}
+			work={work}
+			source={inTree ? undefined : sourceOf(work.terminalId)}
+			now={now}
+			onOpen={(target) => {
+				setAgentsOpen(false);
+				agentActions.open(target, { subagent: target.kind === "subagent" });
+			}}
+			pending={pendingWork.has(work.key)}
+			onStop={(target) => runPending(target, agentActions.stop)}
+			onMoveToBackground={(target) =>
+				runPending(target, agentActions.moveToBackground)
+			}
+		/>
+	);
+
+	const agentsGroup = (onLeave?: () => void) => (
+		<FleetAgentsGroup
+			store={store}
+			tree={agentTree}
+			hostId={currentWorkspace.hostId}
+			subagents={agentWork.subagents}
+			renderSubagent={agentRow}
+			onLeave={onLeave}
+			collapse={
+				agentWork.finished.length > 0
+					? {
+							collapsed: subagentsCollapsed,
+							onChange: (collapsed) =>
+								setSubagentsCollapsed(workspaceId, collapsed),
+						}
+					: undefined
+			}
+		>
+			{agentWork.finished.map((entry) => (
+				<FinishedSubagentRow
+					key={entry.key}
+					entry={entry}
+					source={sourceOf(entry.terminalId)}
+					onOpen={(target) => {
+						setAgentsOpen(false);
+						agentActions.open(target, { subagent: true });
+					}}
+				/>
+			))}
+		</FleetAgentsGroup>
+	);
 
 	const emptyRow = (message: ReactNode) => (
 		<div className="px-2 py-1.5 text-xs text-muted-foreground/70">
@@ -799,40 +853,14 @@ export function WorkspaceActivityMenu({
 								<div>{pullRequests.map(pullRequestRow)}</div>
 							</MenuGroup>
 						)}
-						{agentWork.subagents.length + agentWork.finished.length > 0 && (
-							<MenuGroup
-								title={<Trans>Subagents</Trans>}
-								count={agentWork.subagents.length}
-								collapse={
-									agentWork.finished.length > 0
-										? {
-												collapsed: subagentsCollapsed,
-												onChange: (collapsed) =>
-													setSubagentsCollapsed(workspaceId, collapsed),
-											}
-										: undefined
-								}
-								pinned={agentRows(agentWork.subagents)}
-							>
-								{agentWork.finished.map((entry) => (
-									<FinishedSubagentRow
-										key={entry.key}
-										entry={entry}
-										source={sourceOf(entry.terminalId)}
-										onOpen={(target) =>
-											agentActions.open(target, { subagent: true })
-										}
-									/>
-								))}
-							</MenuGroup>
-						)}
+						{agentsGroup()}
 						{processes.length + agentWork.shells.length > 0 && (
 							<MenuGroup
 								title={<Trans>Background processes</Trans>}
 								count={processes.length + agentWork.shells.length}
 							>
 								<div>
-									{agentRows(agentWork.shells)}
+									{agentWork.shells.map((work) => agentRow(work))}
 									{workRows(processes)}
 								</div>
 							</MenuGroup>
@@ -881,78 +909,93 @@ export function WorkspaceActivityMenu({
 			<div
 				className={cn(
 					"no-drag flex h-7 shrink-0",
-					isParadevShell
-						? "items-center gap-0.5"
-						: cn(
-								"items-stretch rounded-md border text-xs font-medium",
-								shortcut
-									? "border-border/60 bg-muted/30"
-									: open
-										? "border-foreground/30"
-										: "border-border/60",
-							),
+					renderMoreMenu
+						? "items-center gap-1.5"
+						: isParadevShell
+							? "items-center gap-0.5"
+							: cn(
+									"items-stretch rounded-md border text-xs font-medium",
+									shortcut
+										? "border-border/60 bg-muted/30"
+										: open
+											? "border-foreground/30"
+											: "border-border/60",
+								),
 				)}
 			>
-				<Tooltip disableHoverableContent>
-					<TooltipTrigger asChild>
-						<button
-							ref={triggerRef}
-							type="button"
-							onClick={onTriggerClick}
-							aria-label={t({ message: "Workspace activity" })}
-							aria-expanded={open}
-							aria-controls={open ? panelId : undefined}
-							aria-describedby={hasNew ? newPageStatusId : undefined}
-							className={
-								isParadevShell
-									? cn(headerTabClassName(open), SHELL_SEGMENT_CLASS)
-									: cn(
-											CAPSULE_BUTTON_CLASS,
-											shortcut ? "rounded-l-[5px]" : "rounded-[5px]",
-											open
-												? "bg-foreground/15 text-foreground hover:bg-foreground/20"
-												: cn(
-														"text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
-														!shortcut && "bg-muted/30",
-													),
-										)
-							}
-						>
-							<ListTree className="size-3.5 shrink-0" />
-							{runningCount > 0 ? (
-								<>
-									<span className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" />
-									<span className="tabular-nums">{runningCount}</span>
-								</>
+				{!renderMoreMenu && (
+					<Tooltip disableHoverableContent>
+						<TooltipTrigger asChild>
+							<button
+								ref={triggerRef}
+								type="button"
+								onClick={onTriggerClick}
+								aria-label={t({ message: "Workspace activity" })}
+								aria-expanded={open}
+								aria-controls={open ? panelId : undefined}
+								aria-describedby={hasNew ? newPageStatusId : undefined}
+								className={
+									isParadevShell
+										? cn(headerTabClassName(open), SHELL_SEGMENT_CLASS)
+										: cn(
+												CAPSULE_BUTTON_CLASS,
+												shortcut ? "rounded-l-[5px]" : "rounded-[5px]",
+												open
+													? "bg-foreground/15 text-foreground hover:bg-foreground/20"
+													: cn(
+															"text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
+															!shortcut && "bg-muted/30",
+														),
+											)
+								}
+							>
+								<ListTree className="size-3.5 shrink-0" />
+								{runningCount > 0 ? (
+									<>
+										<span className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" />
+										<span className="tabular-nums">{runningCount}</span>
+									</>
+								) : (
+									!paneAreaStyle &&
+									workspace.length > 0 && (
+										<span className="tabular-nums">{workspace.length}</span>
+									)
+								)}
+								{hasNew && (
+									<>
+										<span
+											aria-hidden="true"
+											className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-blue-500"
+										/>
+										<span id={newPageStatusId} className="sr-only">
+											<Trans context="badge on a page published since the menu was last opened">
+												New
+											</Trans>
+										</span>
+									</>
+								)}
+							</button>
+						</TooltipTrigger>
+						<TooltipContent side="bottom">
+							{open ? (
+								<Trans>Hide workspace activity</Trans>
 							) : (
-								!paneAreaStyle &&
-								workspace.length > 0 && (
-									<span className="tabular-nums">{workspace.length}</span>
-								)
+								<Trans>Show workspace activity</Trans>
 							)}
-							{hasNew && (
-								<>
-									<span
-										aria-hidden="true"
-										className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-blue-500"
-									/>
-									<span id={newPageStatusId} className="sr-only">
-										<Trans context="badge on a page published since the menu was last opened">
-											New
-										</Trans>
-									</span>
-								</>
-							)}
-						</button>
-					</TooltipTrigger>
-					<TooltipContent side="bottom">
-						{open ? (
-							<Trans>Hide workspace activity</Trans>
-						) : (
-							<Trans>Show workspace activity</Trans>
-						)}
-					</TooltipContent>
-				</Tooltip>
+						</TooltipContent>
+					</Tooltip>
+				)}
+				{renderMoreMenu && (
+					<FleetAgentsPill
+						tree={agentTree}
+						subagentCount={agentWork.subagents.length}
+						hasFinished={agentWork.finished.length > 0}
+						isOpen={agentsOpen}
+						onOpenChange={setAgentsOpen}
+					>
+						{agentsGroup(() => setAgentsOpen(false))}
+					</FleetAgentsPill>
+				)}
 				{shortcut === "pullRequest" && currentPr && currentPrState ? (
 					<Tooltip disableHoverableContent>
 						<TooltipTrigger asChild>
@@ -969,12 +1012,14 @@ export function WorkspaceActivityMenu({
 									message: `Open pull request #${currentPr.number}`,
 								})}
 								className={
-									isParadevShell
-										? cn(headerTabClassName(false), SHELL_SEGMENT_CLASS)
-										: cn(
-												CAPSULE_BUTTON_CLASS,
-												"rounded-r-[5px] border-l border-border/60 text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
-											)
+									renderMoreMenu
+										? cn(HEADER_PILL_CLASS, PILL_BUTTON_CLASS)
+										: isParadevShell
+											? cn(headerTabClassName(false), SHELL_SEGMENT_CLASS)
+											: cn(
+													CAPSULE_BUTTON_CLASS,
+													"rounded-r-[5px] border-l border-border/60 text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
+												)
 								}
 							>
 								{pendingLayer ? (
@@ -1018,18 +1063,24 @@ export function WorkspaceActivityMenu({
 								aria-label={t({ message: "Changes" })}
 								aria-pressed={changes.isOpen}
 								className={
-									isParadevShell
+									renderMoreMenu
 										? cn(
-												headerTabClassName(changes.isOpen),
-												SHELL_SEGMENT_CLASS,
+												HEADER_PILL_CLASS,
+												PILL_BUTTON_CLASS,
+												changes.isOpen && "bg-foreground/15 text-foreground",
 											)
-										: cn(
-												CAPSULE_BUTTON_CLASS,
-												"rounded-r-[5px] border-l border-border/60",
-												changes.isOpen
-													? "bg-foreground/15 text-foreground hover:bg-foreground/20"
-													: "text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
-											)
+										: isParadevShell
+											? cn(
+													headerTabClassName(changes.isOpen),
+													SHELL_SEGMENT_CLASS,
+												)
+											: cn(
+													CAPSULE_BUTTON_CLASS,
+													"rounded-r-[5px] border-l border-border/60",
+													changes.isOpen
+														? "bg-foreground/15 text-foreground hover:bg-foreground/20"
+														: "text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
+												)
 								}
 							>
 								<GitCompareArrows className="size-3.5 shrink-0" />
@@ -1043,10 +1094,14 @@ export function WorkspaceActivityMenu({
 						</TooltipContent>
 					</Tooltip>
 				) : null}
+				{renderMoreMenu?.(
+					{ isOpen: open, runningCount, hasNew, onToggle: onTriggerClick },
+					triggerRef,
+				)}
 			</div>
 			<PopoverContent
 				align="end"
-				sideOffset={0}
+				sideOffset={anchorNode ? 0 : PANEL_TOP_GAP_PX}
 				className="w-80 border-0 bg-transparent p-0 shadow-none duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:duration-150 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] data-[side=bottom]:slide-in-from-top-1 motion-reduce:animate-none"
 				onEscapeKeyDown={(event) => {
 					if (shipView || composing) event.preventDefault();

@@ -5,7 +5,7 @@ import {
 } from "@superset/panes";
 import { useQueryClient } from "@tanstack/react-query";
 import { Monitor, TerminalSquare } from "lucide-react";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { pullRequestDetailQueryOptions } from "renderer/routes/_authenticated/_dashboard/pull-requests/hooks/usePullRequestDetail";
 import {
@@ -26,8 +26,7 @@ import { TabStatuses } from "../../../../providers/WorkspaceTabStatusProvider/Wo
 import { FileDocumentStoreProvider } from "../../../../state/fileDocumentStore";
 import type { PaneViewerData } from "../../../../types";
 import { getPaneKey } from "../../../../utils/getPaneKey";
-import { WorkspaceToolbar } from "../../../WorkspaceToolbar";
-import { detail, prPatch, prRef, workspace } from "../../fixtures";
+import { detail, prPatch, prRef } from "../../fixtures";
 import { RightPaneArea } from "../../RightPaneArea";
 
 export function StoryRightPane({
@@ -65,7 +64,6 @@ export function StoryRightPane({
 		onOpenDiff: fn(),
 		onOpenFile: fn(),
 		onRevealPath: fn(),
-		onOpenSubagent: fn(),
 		onSearch: fn(),
 	});
 	const offlineRegistry: PaneRegistry<PaneViewerData> = {
@@ -130,6 +128,7 @@ export function StoryRightPane({
 			<FileDocumentStoreProvider stores={[store]}>
 				<RightPaneLinkTargetProvider value={{ store, reveal: fn() }}>
 					<div
+						style={{ "--tab-bar-inset": "34px" } as CSSProperties}
 						className={
 							expanded ? "fixed inset-6 z-10 bg-background" : "size-full"
 						}
@@ -140,33 +139,7 @@ export function StoryRightPane({
 							paneActions={paneActions}
 							contextMenuActions={[]}
 							onBeforeCloseTab={() => true}
-							toolbar={
-								<WorkspaceToolbar
-									run={{
-										definition: {
-											source: "project-config",
-											projectId: workspace.projectId,
-											commands: ["bun run dev"],
-										},
-										isRunning: true,
-										isPending: false,
-										canForceStop: true,
-										runningState: {
-											terminalId: "dev",
-											workspaceId: workspace.id,
-											state: "running",
-											command: "bun run dev",
-											definitionSource: "project-config",
-											startedAt: workspace.createdAt.getTime(),
-										},
-										forceStopWorkspaceRun: fn(),
-										toggleWorkspaceRun: fn(),
-									}}
-									isRightPaneOpen
-									onToggleRightPane={fn()}
-									showWindowControls={false}
-								/>
-							}
+							onHide={fn()}
 							isFullScreen={expanded}
 							onToggleFullScreen={() => setExpanded(!expanded)}
 							isFocused

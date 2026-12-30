@@ -2,12 +2,10 @@ import { useEffect, useRef } from "react";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
 import { useFrameStackStore } from "../../../../../../core/frames";
 import { holdsAnyModifier } from "../../../../../../core/holdsAnyModifier";
+import type { PickedRow } from "../../../../../hooks/useFirstRowStaysPicked";
 import type { SwitcherRow } from "../../../../utils/bucketWorkspaces";
 
-export interface SwitcherCycle {
-	selectedValue: string | undefined;
-	onSelectedValueChange: (value: string) => void;
-}
+export type SwitcherCycle = PickedRow;
 
 type Row = SwitcherRow<AccessibleV2Workspace>;
 

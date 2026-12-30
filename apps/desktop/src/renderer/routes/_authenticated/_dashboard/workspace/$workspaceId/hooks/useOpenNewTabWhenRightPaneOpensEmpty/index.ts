@@ -1,1 +1,0 @@
-export { useOpenNewTabWhenRightPaneOpensEmpty } from "./useOpenNewTabWhenRightPaneOpensEmpty";

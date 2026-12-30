@@ -257,3 +257,84 @@ test("⌘↩ on an empty composer asks to steer the queue, and plain Enter does 
 	expect(onEmptyModifierSubmit).toHaveBeenCalledTimes(1);
 	expect(onSubmit).not.toHaveBeenCalled();
 });
+
+// Chromium moves focus with the selection only in the frame that has the
+// keyboard, so ⌘N from a page pane opened a composer without the cursor.
+test("a composer that opens takes the cursor even when moving the selection doesn't", async () => {
+	const frame = document.createElement("iframe");
+	document.body.append(frame);
+	frame.focus();
+	const view = render(
+		<PromptInput autoFocus commands={[]} mentionProviders={[]} />,
+	);
+	await act(async () => {});
+	expect(document.activeElement).toBe(
+		view.container.querySelector("[contenteditable]"),
+	);
+	frame.remove();
+});
+
+test("a keys-only box has no +, microphone or Send, and shows Send while it starts", async () => {
+	const labels = async (props: { keysOnly?: boolean; pending?: boolean }) => {
+		const view = render(
+			<PromptInput
+				allowEmptySubmit
+				commands={[]}
+				dictation={{ transcribe: async () => "" }}
+				draft={{
+					segments: [{ type: "text", text: "fix the timer" }],
+					attachments: [],
+				}}
+				layout="stacked"
+				mentionProviders={[]}
+				{...props}
+			/>,
+		);
+		await act(async () => {});
+		const found = [
+			...view.container.querySelectorAll("[data-composer-footer] button"),
+		].map((button) => button.getAttribute("aria-label"));
+		view.unmount();
+		return found;
+	};
+	expect(await labels({})).toEqual([
+		"Add files, apps, and more",
+		"Dictate",
+		"Send message",
+	]);
+	expect(await labels({ keysOnly: true })).toEqual([]);
+	expect(await labels({ keysOnly: true, pending: true })).toEqual([
+		"Send message",
+	]);
+});
+
+test("a stacked box that starts a session has round buttons, and lights Send once it has words", async () => {
+	const sendClass = async (text: string, allowEmptySubmit: boolean) => {
+		const view = render(
+			<PromptInput
+				allowEmptySubmit={allowEmptySubmit}
+				commands={[]}
+				draft={{ segments: [{ type: "text", text }], attachments: [] }}
+				layout="stacked"
+				mentionProviders={[]}
+			/>,
+		);
+		await act(async () => {});
+		const send = view.container.querySelector<HTMLButtonElement>(
+			"[aria-label='Send message']",
+		);
+		if (!send) throw new Error("no send button");
+		const found = { classes: [...send.classList], disabled: send.disabled };
+		view.unmount();
+		return found;
+	};
+	const empty = await sendClass("", true);
+	expect(empty.disabled).toBe(false);
+	expect(empty.classes).toContain("rounded-full");
+	expect(empty.classes).toContain("bg-secondary");
+	const written = await sendClass("fix the timer", true);
+	expect(written.classes).toContain("rounded-full");
+	expect(written.classes).toContain("bg-primary");
+	const chat = await sendClass("fix the timer", false);
+	expect(chat.classes).toContain("rounded-md");
+});

@@ -1,5 +1,6 @@
-import { Workspace } from "@superset/panes";
+import { type Tab, Workspace } from "@superset/panes";
 import { FEATURE_FLAGS } from "@superset/shared/constants";
+import { HEADER_PILL_CLASS } from "@superset/ui/lib/header-pill";
 import { cn } from "@superset/ui/utils";
 import {
 	useMaybeWorkspaceClient,
@@ -22,8 +23,17 @@ import { RoundedClip } from "renderer/routes/_authenticated/_dashboard/component
 import { StateScreenShell } from "renderer/routes/_authenticated/_dashboard/components/StateScreenShell";
 import { WindowChrome } from "renderer/routes/_authenticated/_dashboard/components/WindowChrome";
 import { WindowControlsInset } from "renderer/routes/_authenticated/_dashboard/components/WindowControlsInset";
+import { FleetMovingState } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMovingState";
+import { FleetOpenFooter } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetOpenFooter";
+import { SessionHeadProvider } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSessionHead";
+import { FleetSessionName } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSessionName";
+import { useFleetFrontTab } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetFrontTab";
+import { useTabWalk } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useTabWalk";
+import { FLEET_CENTER_CLASS } from "renderer/routes/_authenticated/_dashboard/fleet/utils/flatShell";
+import { useMovingTo } from "renderer/routes/_authenticated/_dashboard/fleet/utils/movingSessions";
 import {
 	titleBarTabBarProps,
+	useRunsUnderTitleBar,
 	useTitleBarMainSlot,
 } from "renderer/routes/_authenticated/_dashboard/providers/TitleBarSlotsProvider";
 import {
@@ -32,7 +42,7 @@ import {
 } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
 import { useRightPaneAreaEnabled } from "renderer/stores/right-pane-area";
-import { useWorkspaceSidebarStore } from "renderer/stores/workspace-sidebar-state";
+import { getWorkspaceDisplayName } from "renderer/utils/getWorkspaceDisplayName";
 import { useStore } from "zustand";
 import { useWorkspace } from "../providers/WorkspaceProvider";
 import { AddTabMenu } from "./components/AddTabMenu";
@@ -55,6 +65,8 @@ import {
 import { WorkspaceAgentEffects } from "./components/WorkspaceAgentEffects";
 import { WorkspaceEmptyState } from "./components/WorkspaceEmptyState";
 import { WorkspaceMissingWorktreeState } from "./components/WorkspaceMissingWorktreeState";
+import { WorkspaceMoreMenu } from "./components/WorkspaceMoreMenu";
+import { FleetBarItems } from "./components/WorkspaceMoreMenu/components/FleetBarItems";
 import { WorkspaceMoveBanner } from "./components/WorkspaceMoveBanner";
 import { WorkspaceOpenInButton } from "./components/WorkspaceOpenInButton";
 import { WorkspaceRunButton } from "./components/WorkspaceRunButton";
@@ -63,9 +75,8 @@ import {
 	type PaneArea,
 	WorkspaceSplitLayout,
 } from "./components/WorkspaceSplitLayout";
-import { WorkspaceToolbar } from "./components/WorkspaceToolbar";
+import { WorkspaceWaitingState } from "./components/WorkspaceWaitingState";
 import { useAgentSessionLauncher } from "./hooks/useAgentSessionLauncher";
-import { useCloseRightPaneAreaWhenEmpty } from "./hooks/useCloseRightPaneAreaWhenEmpty";
 import { useConsumeAutomationRunLink } from "./hooks/useConsumeAutomationRunLink";
 import { useConsumeOpenUrlRequest } from "./hooks/useConsumeOpenUrlRequest";
 import { useConsumeSubagentLink } from "./hooks/useConsumeSubagentLink";
@@ -76,11 +87,11 @@ import { useDefaultPaneActions } from "./hooks/useDefaultPaneActions";
 import { useDiffPaneTarget } from "./hooks/useDiffPaneTarget";
 import { useDirtyTabCloseGuard } from "./hooks/useDirtyTabCloseGuard";
 import { useHostPendingCloudLaunch } from "./hooks/useHostPendingCloudLaunch";
-import { useOpenNewTabWhenRightPaneOpensEmpty } from "./hooks/useOpenNewTabWhenRightPaneOpensEmpty";
+import { useNewTabWhileInUse } from "./hooks/useNewTabWhileInUse";
 import { usePaneAreaMoveActions } from "./hooks/usePaneAreaMoveActions";
 import { usePaneRegistry } from "./hooks/usePaneRegistry";
-import { renderBrowserTabIcon } from "./hooks/usePaneRegistry/components/BrowserPane";
 import { browserRuntimeRegistry } from "./hooks/usePaneRegistry/components/BrowserPane/browserRuntimeRegistry";
+import { renderFleetTabIcon } from "./hooks/usePaneRegistry/components/FleetPageTabIcon";
 import { usePresetExecution } from "./hooks/usePresetExecution";
 import { usePullRequestPaneIntentOpener } from "./hooks/usePullRequestPaneIntentOpener";
 import { useReconcileAgentTabs } from "./hooks/useReconcileAgentTabs";
@@ -121,6 +132,15 @@ import type { WorkspaceUrlOpenTarget } from "./utils/openUrlInWorkspace";
 
 const QUICK_OPEN_SEARCH_LIMIT = 50;
 const CENTER_KEPT_TABS = 2;
+
+/** One session alone needs no tab: the bar already leads with its name. */
+function isLoneSession(tabs: Tab<PaneViewerData>[]): boolean {
+	const [tab, ...others] = tabs;
+	if (!tab || others.length > 0) return false;
+	return Object.values(tab.panes).every(({ kind }) =>
+		["terminal", "chat-v3"].includes(kind),
+	);
+}
 
 const browserPaneHold = browserRuntimeRegistry.createHold();
 
@@ -223,11 +243,9 @@ function WorkspaceContent() {
 	const workspaceId = workspace.id;
 	const navigate = Route.useNavigate();
 	const titleBarMainSlot = useTitleBarMainSlot();
+	useRunsUnderTitleBar();
 	const isParadevShell = useParadevShell();
 	useBareContentCard();
-	const isWorkspaceSidebarCollapsed = useWorkspaceSidebarStore((s) =>
-		s.isCollapsed(),
-	);
 	const consumeSearch = useCallback<ConsumeSearch>(
 		(keys) => {
 			void navigate({
@@ -297,15 +315,11 @@ function WorkspaceContent() {
 		() => [store, rightStore],
 		[store, rightStore],
 	);
-	useCloseRightPaneAreaWhenEmpty({
-		store: rightStore,
-		enabled: isRightPaneAreaEnabled && isRightLayoutReady,
-		close: closeEmptyRightSidebar,
-	});
-	useOpenNewTabWhenRightPaneOpensEmpty({
+	useNewTabWhileInUse({
 		store: rightStore,
 		isOpen: sidebarOpen,
 		enabled: isRightPaneAreaEnabled && isRightLayoutReady,
+		close: closeEmptyRightSidebar,
 	});
 	const launcher = useTerminalLauncher();
 	const {
@@ -361,11 +375,19 @@ function WorkspaceContent() {
 		consumeSearch,
 	});
 	useCreatePendingMigratedTerminals({ workspaceId, isLayoutReady });
+	const { sessionsListed } = useReconcileAgentTabs({
+		store,
+		linkedStores: linkedPaneStores,
+		workspaceId,
+		isLayoutReady: isLayoutReady && isRightLayoutReady,
+	});
+	const movingTo = useMovingTo(workspace.id);
 	const { canShowEmptyLayout } = useHostPendingCloudLaunch({
 		workspaceId,
 		store,
 		linkedStores: linkedPaneStores,
 		isLayoutReady: isLayoutReady && isRightLayoutReady,
+		sessionsListed,
 	});
 	useRunWorkspaceCreationPresets({
 		workspaceId,
@@ -373,9 +395,9 @@ function WorkspaceContent() {
 		executePreset,
 		resolvePresetCommands,
 	});
-	useReconcileAgentTabs({
+	useFleetFrontTab({
 		store,
-		linkedStores: linkedPaneStores,
+		rightStore,
 		workspaceId,
 		isLayoutReady: isLayoutReady && isRightLayoutReady,
 	});
@@ -485,7 +507,6 @@ function WorkspaceContent() {
 		store,
 		linkedStores: linkedPaneStores,
 		revealLinkedStores: openRightSidebar,
-		onOpenSubagent: openSubagentPane,
 		onSearch: handleQuickOpen,
 		rightStore: isRightPaneAreaEnabled ? rightStore : undefined,
 	});
@@ -617,7 +638,7 @@ function WorkspaceContent() {
 		isMobilePaneEnabled,
 	});
 	useWorkspaceOpenInHotkey(workspaceId);
-	useRightSidebarHotkeys({
+	const rightSidebar = {
 		centerStore: store,
 		rightStore,
 		enabled: isRightPaneAreaEnabled,
@@ -625,7 +646,8 @@ function WorkspaceContent() {
 		isExpanded: rightPaneMode === "expanded",
 		open: openRightSidebar,
 		activeAreaRef,
-	});
+	};
+	useTabWalk({ ...rightSidebar, ...useRightSidebarHotkeys(rightSidebar) });
 	useHotkey("QUICK_OPEN", handleQuickOpen);
 	useTabShortcut("NEW_CHAT", addChatTab);
 	useHotkey("RUN_WORKSPACE_COMMAND", () => {
@@ -648,14 +670,19 @@ function WorkspaceContent() {
 		/>
 	);
 
-	const renderWorkspaceToolbar = (isRightPaneOpen: boolean) => (
-		<WorkspaceToolbar
-			run={workspaceRun}
-			isRightPaneOpen={isRightPaneOpen}
-			onToggleRightPane={toggleRightSidebar}
-			showWindowControls={!isMac}
-		/>
-	);
+	const splitRight = () => {
+		const active = store.getState().getActivePane();
+		if (!active) return;
+		store.getState().splitPane({
+			tabId: active.tabId,
+			paneId: active.pane.id,
+			position: "right",
+			newPane: {
+				kind: "terminal",
+				data: { terminalId: launcher.mint(), createOnAttach: true },
+			},
+		});
+	};
 
 	const activityMenu = (
 		<WorkspaceActivityMenu
@@ -672,6 +699,37 @@ function WorkspaceContent() {
 					? { isOpen: isChangesOpen, onToggle: toggleChanges }
 					: undefined
 			}
+			renderMoreMenu={
+				isRightPaneAreaEnabled
+					? (activity, triggerRef) => (
+							<div className={HEADER_PILL_CLASS}>
+								<WorkspaceMoreMenu
+									projectId={workspace.projectId}
+									runDefinition={workspaceRun.definition}
+									isRunning={workspaceRun.isRunning}
+									isRunPending={workspaceRun.isPending}
+									canForceStop={workspaceRun.canForceStop}
+									onToggleRun={workspaceRun.toggleWorkspaceRun}
+									onForceStopRun={workspaceRun.forceStopWorkspaceRun}
+									triggerRef={triggerRef}
+									renderTopItems={(openAfterClose) => (
+										<FleetBarItems
+											store={store}
+											presets={matchedPresets}
+											onRunPreset={executePreset}
+											onNewTerminal={addTerminalTab}
+											onSplitRight={splitRight}
+											activity={activity}
+											isPanelOpen={sidebarOpen}
+											onTogglePanel={toggleRightSidebar}
+											openAfterClose={openAfterClose}
+										/>
+									)}
+								/>
+							</div>
+						)
+					: undefined
+			}
 		/>
 	);
 
@@ -684,7 +742,8 @@ function WorkspaceContent() {
 			contextMenuActions={defaultContextMenuActions}
 			onBeforeCloseTab={onBeforeCloseRightTab}
 			onInteractionStateChange={onWorkspaceInteractionStateChange}
-			toolbar={renderWorkspaceToolbar(true)}
+			barEnd={!isMac && <WindowControlsInset />}
+			onHide={toggleRightSidebar}
 			isFullScreen={rightPaneMode === "expanded"}
 			onToggleFullScreen={toggleRightPaneAreaFullScreen}
 			isFocused={isRightAreaFocused}
@@ -718,9 +777,6 @@ function WorkspaceContent() {
 						onResizingChange={onSidebarResizeDragging}
 						hold={browserPaneHold}
 						keepMounted={isRightPaneAreaEnabled}
-						sidePanelClassName={
-							isParadevShell ? "border-l-0 pl-1.5" : undefined
-						}
 						side={
 							isRightPaneAreaEnabled ? (
 								<>
@@ -743,140 +799,155 @@ function WorkspaceContent() {
 							)
 						}
 					>
-						<div
-							className={cn(
-								"relative flex min-h-0 min-w-0 flex-1",
-								isParadevShell &&
-									"rounded-r-[10px] border border-border bg-background",
-								isParadevShell &&
-									isWorkspaceSidebarCollapsed &&
-									"rounded-l-[10px]",
-							)}
-							data-workspace-id={workspaceId}
-							data-pane-area="center"
-						>
-							<RoundedClip
-								squareLeft={isParadevShell && !isWorkspaceSidebarCollapsed}
-								radiusClassName={isParadevShell ? "rounded-[9px]" : ""}
-								className="flex-col"
+						<SessionHeadProvider store={store}>
+							<div
+								className={cn(
+									"relative flex min-h-0 min-w-0 flex-1",
+									isParadevShell && FLEET_CENTER_CLASS,
+								)}
+								data-workspace-id={workspaceId}
+								data-pane-area="center"
 							>
-								{rightPaneMode !== "expanded" && <HostConnectionPill />}
-								<WorkspaceMoveBanner workspaceId={workspaceId} />
-								{
-									<Workspace<PaneViewerData>
-										key={workspaceId}
-										{...titleBarTabBarProps(titleBarMainSlot, {
-											paneArea: "center",
-											inert: rightPaneMode === "expanded",
-										})}
-										appearance={isParadevShell ? "cards" : "default"}
-										flush={isParadevShell}
-										isFocused={!isRightAreaFocused}
-										keepAliveTabs={CENTER_KEPT_TABS}
-										registry={paneRegistry}
-										paneActions={defaultPaneActions}
-										contextMenuActions={centerContextMenuActions}
-										onPaneError={reportRendererError}
-										renderTabIcon={renderBrowserTabIcon}
-										onTabRenamed={onTabRenamed}
-										renderTabAccessory={renderTabStatus}
-										renderBelowTabBar={() =>
-											showPresetsBar ? (
-												<PresetsBar
-													matchedPresets={matchedPresets}
-													executePreset={executePreset}
+								<RoundedClip
+									squareLeft={false}
+									radiusClassName=""
+									className="flex-col"
+								>
+									{rightPaneMode !== "expanded" && <HostConnectionPill />}
+									<WorkspaceMoveBanner workspaceId={workspaceId} />
+									{
+										<Workspace<PaneViewerData>
+											key={workspaceId}
+											{...titleBarTabBarProps(titleBarMainSlot, {
+												paneArea: "center",
+												inert: rightPaneMode === "expanded",
+											})}
+											appearance={isParadevShell ? "cards" : "default"}
+											flush={isParadevShell}
+											isFocused={!isRightAreaFocused}
+											keepAliveTabs={CENTER_KEPT_TABS}
+											registry={paneRegistry}
+											paneActions={defaultPaneActions}
+											contextMenuActions={centerContextMenuActions}
+											onPaneError={reportRendererError}
+											hidesTabs={isLoneSession}
+											renderTabIcon={renderFleetTabIcon}
+											onTabRenamed={onTabRenamed}
+											renderTabAccessory={renderTabStatus}
+											renderAddTabMenu={({ runAfterClose }) => (
+												<AddTabMenu
+													onAddTerminal={addTerminalTab}
+													runAfterClose={runAfterClose}
+													onAddChat={addChatTab}
+													onAddBrowser={
+														isRightPaneAreaEnabled ? undefined : addBrowserTab
+													}
+													onAddChanges={
+														isRightPaneAreaEnabled ? undefined : openChanges
+													}
+													onAddDesktop={
+														isSandbox && !isRightPaneAreaEnabled
+															? addDesktopTab
+															: undefined
+													}
+													rightPaneOptions={rightPaneOptions}
+													onOpenInRightPane={openInRightPane}
 													showPresetsBar={showPresetsBar}
 													onToggleShowPresetsBar={setShowPresetsBar}
 												/>
-											) : null
-										}
-										renderAddTabMenu={({ runAfterClose }) => (
-											<AddTabMenu
-												onAddTerminal={addTerminalTab}
-												runAfterClose={runAfterClose}
-												onAddChat={addChatTab}
-												onAddBrowser={
-													isRightPaneAreaEnabled ? undefined : addBrowserTab
-												}
-												onAddChanges={
-													isRightPaneAreaEnabled ? undefined : openChanges
-												}
-												onAddDesktop={
-													isSandbox && !isRightPaneAreaEnabled
-														? addDesktopTab
-														: undefined
-												}
-												rightPaneOptions={rightPaneOptions}
-												onOpenInRightPane={openInRightPane}
-												showPresetsBar={showPresetsBar}
-												onToggleShowPresetsBar={setShowPresetsBar}
-											/>
-										)}
-										renderPaneAside={() => (
-											<ActivityPanelAside workspaceId={workspaceId} />
-										)}
-										renderTabBarLeading={() => <WindowChrome />}
-										renderTabBarTrailing={() => (
-											<div
-												className={cn(
-													"flex items-center gap-1",
-													isRightPaneAreaEnabled && "pr-1",
-												)}
-											>
-												<CloudWorkspaceTabBarControls
-													workspaceId={workspaceId}
-												/>
-												{activityMenu}
-												{isRightPaneAreaEnabled ? (
-													!sidebarOpen && renderWorkspaceToolbar(false)
-												) : (
-													<>
-														{isLayoutReady && (
-															<ChangesControl
-																workspaceId={workspaceId}
-																isChangesOpen={isChangesOpen}
-																onToggleChanges={toggleChanges}
-																onOpenPullRequest={openPullRequestPane}
-																viewingPullRequestNumber={
-																	viewingPullRequestNumber
-																}
-															/>
-														)}
-														{/* Open-in must not depend on the right sidebar being open,
+											)}
+											renderPaneAside={
+												// Fleet: agents have a pill in the bar, so no card stands beside the chat.
+												isRightPaneAreaEnabled
+													? undefined
+													: () => (
+															<ActivityPanelAside workspaceId={workspaceId} />
+														)
+											}
+											renderTabBarLeading={() => (
+												<>
+													<WindowChrome />
+													{/* Fleet: the session's name leads the row; a click renames it. */}
+													<FleetSessionName />
+												</>
+											)}
+											renderTabBarTrailing={() => (
+												<div className="flex items-center gap-1.5">
+													{showPresetsBar && !isParadevShell && (
+														<PresetsBar
+															matchedPresets={matchedPresets}
+															executePreset={executePreset}
+															showPresetsBar={showPresetsBar}
+															onToggleShowPresetsBar={setShowPresetsBar}
+														/>
+													)}
+													<CloudWorkspaceTabBarControls
+														workspaceId={workspaceId}
+													/>
+													{activityMenu}
+													{isRightPaneAreaEnabled ? (
+														!isMac && !sidebarOpen && <WindowControlsInset />
+													) : (
+														<>
+															{isLayoutReady && (
+																<ChangesControl
+																	workspaceId={workspaceId}
+																	isChangesOpen={isChangesOpen}
+																	onToggleChanges={toggleChanges}
+																	onOpenPullRequest={openPullRequestPane}
+																	viewingPullRequestNumber={
+																		viewingPullRequestNumber
+																	}
+																/>
+															)}
+															{/* Open-in must not depend on the right sidebar being open,
 											    so it lives here rather than in the sidebar's top strip
 											    (#7167). Without an @container ancestor its branch label
 											    stays hidden, which keeps it compact for the tab bar. */}
-														<WorkspaceOpenInButton workspaceId={workspaceId} />
-														<RightSidebarToggle
-															isOpen={sidebarOpen}
-															onToggle={toggleRightSidebar}
-														/>
-														{!isMac && !sidebarOpen && <WindowControlsInset />}
-													</>
-												)}
-											</div>
-										)}
-										renderEmptyState={() =>
-											canShowEmptyLayout ? (
-												<WorkspaceEmptyState
-													onOpenBrowser={addBrowserTab}
-													onOpenChanges={openChanges}
-													onOpenChat={addChatTab}
-													onOpenQuickOpen={handleQuickOpen}
-													onOpenTerminal={addTerminalTab}
-												/>
-											) : (
-												// Not null: Workspace shows "No tabs open" for null.
-												<div aria-hidden />
-											)
-										}
-										onBeforeCloseTab={onBeforeCloseTab}
-										onInteractionStateChange={onWorkspaceInteractionStateChange}
-										store={store}
-									/>
-								}
-							</RoundedClip>
-						</div>
+															<WorkspaceOpenInButton
+																workspaceId={workspaceId}
+															/>
+															<RightSidebarToggle
+																isOpen={sidebarOpen}
+																onToggle={toggleRightSidebar}
+															/>
+															{!isMac && !sidebarOpen && (
+																<WindowControlsInset />
+															)}
+														</>
+													)}
+												</div>
+											)}
+											renderEmptyState={() =>
+												movingTo ? (
+													<FleetMovingState
+														name={getWorkspaceDisplayName(workspace)}
+														to={movingTo}
+													/>
+												) : canShowEmptyLayout ? (
+													<WorkspaceEmptyState
+														onOpenBrowser={addBrowserTab}
+														onOpenChanges={openChanges}
+														onOpenChat={addChatTab}
+														onOpenQuickOpen={handleQuickOpen}
+														onOpenTerminal={addTerminalTab}
+													/>
+												) : (
+													<WorkspaceWaitingState />
+												)
+											}
+											onBeforeCloseTab={onBeforeCloseTab}
+											onInteractionStateChange={
+												onWorkspaceInteractionStateChange
+											}
+											store={store}
+										/>
+									}
+									{/* Fleet: what a session prepared to open, when its own terminal isn't on show. */}
+									<FleetOpenFooter workspace={workspace} store={store} />
+								</RoundedClip>
+							</div>
+						</SessionHeadProvider>
 					</WorkspaceSplitLayout>
 				</WorkspaceGitStatusProvider>
 			</RightPaneLinkTargetProvider>

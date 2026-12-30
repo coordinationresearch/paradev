@@ -67,11 +67,11 @@ export function AgentWorkRow({
 						</span>
 					)}
 				</span>
-				<span className="shrink-0 text-[11px] text-muted-foreground/70 tabular-nums group-hover:hidden">
+				<span className="shrink-0 pr-1 text-[11px] text-muted-foreground/70 tabular-nums group-hover:hidden">
 					{formatAge(work.startedAtMs, now)}
 				</span>
 			</button>
-			<div className="hidden shrink-0 items-center gap-0.5 group-focus-within:flex group-hover:flex">
+			<div className="hidden shrink-0 items-center gap-0.5 empty:hidden! group-focus-within:flex group-hover:flex">
 				{work.canBackground && (
 					<button
 						type="button"

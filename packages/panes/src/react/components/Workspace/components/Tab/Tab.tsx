@@ -335,6 +335,8 @@ export function Tab<TData>({
 				className={cn(
 					"isolate flex h-full w-full min-h-0 min-w-0 flex-1 overflow-auto",
 					isCards && !flush && "p-1.5",
+					// A pane alone in its tab makes the room itself (`runsUnderTabBar`).
+					tab.layout.type === "split" && "pt-[var(--tab-bar-inset,0px)]",
 				)}
 			>
 				<LayoutNodeView

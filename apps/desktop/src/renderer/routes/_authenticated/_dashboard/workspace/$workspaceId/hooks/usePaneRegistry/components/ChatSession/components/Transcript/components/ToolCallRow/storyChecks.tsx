@@ -73,7 +73,7 @@ export async function expectNoPageScroll() {
 	await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
 }
 
-async function finishAnimations(root: Element) {
+export async function finishAnimations(root: Element) {
 	await Promise.all(
 		root
 			.getAnimations({ subtree: true })

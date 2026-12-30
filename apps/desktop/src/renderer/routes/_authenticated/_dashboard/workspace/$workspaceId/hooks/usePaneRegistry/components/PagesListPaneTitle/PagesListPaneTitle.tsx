@@ -19,14 +19,14 @@ export function PagesListPaneTitle({
 }: PagesListPaneTitleProps) {
 	const { t } = useLingui();
 	return (
-		<span className="flex min-w-0 items-center gap-1">
+		<span className="flex min-w-0 items-center gap-1 in-data-tab-bar-header:gap-0">
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<button
 						type="button"
 						aria-label={t({ message: "Back to pages" })}
 						onClick={onBack}
-						className="shrink-0 rounded p-1 text-muted-foreground/60 transition-colors hover:text-muted-foreground"
+						className="shrink-0 rounded p-1 text-muted-foreground/60 transition-colors hover:text-muted-foreground in-data-tab-bar-header:rounded-full in-data-tab-bar-header:text-muted-foreground in-data-tab-bar-header:hover:bg-foreground/8 in-data-tab-bar-header:hover:text-foreground"
 					>
 						<LuArrowLeft className="size-3.5" />
 					</button>

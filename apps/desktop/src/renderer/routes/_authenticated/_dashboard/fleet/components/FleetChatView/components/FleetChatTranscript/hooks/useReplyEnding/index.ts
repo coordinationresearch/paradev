@@ -1,0 +1,1 @@
+export { useReplyEnding } from "./useReplyEnding";

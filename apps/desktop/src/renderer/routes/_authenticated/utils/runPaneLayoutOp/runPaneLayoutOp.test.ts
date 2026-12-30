@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import type { WorkspaceState } from "@superset/panes";
+import { createWorkspaceStore, type WorkspaceState } from "@superset/panes";
+import { NEW_TAB_PANE } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/components/RightPaneNewTab/constants";
 import type { PaneViewerData } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
 import type { AppCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider/collections";
+import { registerV2PaneLayoutStore } from "renderer/stores/v2-pane-layout-stores";
 import { runPaneLayoutOp } from "./runPaneLayoutOp";
 
 interface Row {
@@ -29,7 +31,7 @@ function fakeCollections(row: Row) {
 }
 
 describe("runPaneLayoutOp", () => {
-	it("closes the sidebar of a workspace that is not shown when its last pane closes", () => {
+	it("keeps the sidebar of a workspace that is not shown open when its last pane closes", () => {
 		const collections = fakeCollections({
 			paneLayout: { version: 1, tabs: [], activeTabId: null },
 			rightPaneLayout: {
@@ -60,9 +62,56 @@ describe("runPaneLayoutOp", () => {
 		});
 
 		expect(layout.sidebar?.tabs).toEqual([]);
-		expect(layout.sidebar?.open).toBe(false);
+		expect(layout.sidebar?.open).toBe(true);
 		expect(
 			collections.workspaceLocalState.get("ws-hidden")?.rightSidebarOpen,
-		).toBe(false);
+		).toBe(true);
+	});
+
+	it("closes the sidebar of a workspace that is not shown when its tools close", () => {
+		const tools = createWorkspaceStore<PaneViewerData>();
+		tools.getState().addTab({ panes: [NEW_TAB_PANE] });
+		const { tabs, activeTabId } = tools.getState();
+		const collections = fakeCollections({
+			paneLayout: { version: 1, tabs: [], activeTabId: null },
+			rightPaneLayout: { version: 1, tabs, activeTabId },
+			rightSidebarOpen: true,
+		});
+
+		const { layout } = runPaneLayoutOp(collections, "ws-hidden", {
+			type: "close",
+			paneId: tabs[0]?.activePaneId ?? "",
+		});
+
+		expect(layout.sidebar?.open).toBe(false);
+	});
+
+	it("reports the tools a shown sidebar opens when its last pane closes", () => {
+		const store = createWorkspaceStore<PaneViewerData>();
+		store.getState().addTab({
+			panes: [{ id: "files-1", kind: "files", data: { kind: "files" } }],
+		});
+		const { tabs, activeTabId } = store.getState();
+		const collections = fakeCollections({
+			paneLayout: { version: 1, tabs: [], activeTabId: null },
+			rightPaneLayout: { version: 1, tabs, activeTabId },
+			rightSidebarOpen: true,
+		});
+		store.subscribe((state) => {
+			if (state.tabs.length === 0) state.addTab({ panes: [NEW_TAB_PANE] });
+		});
+		const unregister = registerV2PaneLayoutStore(
+			"ws-hidden",
+			"rightPaneLayout",
+			store,
+		);
+
+		const { layout } = runPaneLayoutOp(collections, "ws-hidden", {
+			type: "close",
+			paneId: "files-1",
+		});
+		unregister();
+
+		expect(layout.sidebar?.tabs).toHaveLength(1);
 	});
 });

@@ -1,4 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
+import type { ContextType } from "react";
 
 (
 	globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -17,6 +18,9 @@ const { act, cleanup, fireEvent, render } = await import(
 const { getQueryKey } = await import("@trpc/react-query");
 const { env } = await import("renderer/env.renderer");
 const { cloudTrpc } = await import("renderer/lib/cloud-trpc");
+const { HostWorkspacesContext } = await import(
+	"renderer/routes/_authenticated/providers/HostWorkspacesProvider"
+);
 const { ChatPaneActionsProvider } = await import(
 	"../../providers/ChatPaneActionsProvider"
 );
@@ -26,6 +30,10 @@ const { collectHighlights } = await import(
 const { MarkdownView } = await import("./MarkdownView");
 
 afterEach(cleanup);
+
+const NO_HOST_WORKSPACES = {
+	findWorkspace: () => undefined,
+} as unknown as NonNullable<ContextType<typeof HostWorkspacesContext>>;
 
 test("find skips page cards while matching settled and streaming Markdown blocks", () => {
 	const slug = "report-a3f9k";
@@ -92,9 +100,11 @@ test("a workspace deep link opens the workspace in the app, with or without a mo
 	const openLink = mock(() => true);
 	const view = render(
 		<RouterContextProvider router={router}>
-			<ChatPaneActionsProvider openLink={openLink}>
-				<MarkdownView text="[open it](superset://v2-workspace/workspace-2)" />
-			</ChatPaneActionsProvider>
+			<HostWorkspacesContext.Provider value={NO_HOST_WORKSPACES}>
+				<ChatPaneActionsProvider openLink={openLink}>
+					<MarkdownView text="[open it](superset://v2-workspace/workspace-2)" />
+				</ChatPaneActionsProvider>
+			</HostWorkspacesContext.Provider>
 		</RouterContextProvider>,
 	);
 
@@ -127,4 +137,19 @@ test("workspace images need a workspace, while HTTPS images retain Streamdown's 
 	expect(images).toHaveLength(1);
 	expect(images[0]?.getAttribute("src")).toBe("https://example.com/shot.png");
 	expect(images[0]?.getAttribute("alt")).toBe("Web");
+});
+
+test("a finished reply keeps a bracket or an asterisk that never closes", () => {
+	const text = 'Starts with "[Request interrupted" here.\n\nThen **two stars.';
+	const router = createRouter({
+		routeTree: createRootRoute(),
+		history: createMemoryHistory(),
+	});
+	const view = render(
+		<RouterContextProvider router={router}>
+			<MarkdownView final text={text} />
+		</RouterContextProvider>,
+	);
+	expect(view.container.textContent).toContain('"[Request interrupted"');
+	expect(view.container.textContent).toContain("**two stars");
 });

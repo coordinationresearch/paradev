@@ -87,6 +87,13 @@ function getIconsDir(): string {
 export function getIconPath(): string {
 	const dir = getIconsDir();
 
+	// Fleet: a packaged named build keeps its own icon (icon-fleet.png) while it runs.
+	const name = getWorkspaceName();
+	if (env.NODE_ENV === "production" && name) {
+		const namedIcon = join(dir, `icon-${name}.png`);
+		if (existsSync(namedIcon)) return namedIcon;
+	}
+
 	if (env.NODE_ENV === "development") {
 		const devIcon = join(dir, "icon-dev.png");
 		if (existsSync(devIcon)) return devIcon;

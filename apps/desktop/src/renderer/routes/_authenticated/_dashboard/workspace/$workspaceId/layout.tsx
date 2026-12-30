@@ -13,6 +13,8 @@ import { electronTrpc } from "renderer/lib/electron-trpc";
 import { useArchiveWorkspaceFlow } from "renderer/lib/workspaces/useArchiveWorkspaceFlow";
 import { StateScreenShell } from "renderer/routes/_authenticated/_dashboard/components/StateScreenShell";
 import { WorkspaceNotFoundState } from "renderer/routes/_authenticated/_dashboard/components/WorkspaceNotFoundState";
+import { FleetMovingState } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMovingState";
+import { useMovingTo } from "renderer/routes/_authenticated/_dashboard/fleet/utils/movingSessions";
 import { useMarkCloudWorkspaceSeen } from "renderer/routes/_authenticated/_dashboard/hooks/useMarkCloudWorkspaceSeen";
 import { useUnarchiveCloudWorkspace } from "renderer/routes/_authenticated/_dashboard/hooks/useUnarchiveCloudWorkspace";
 import { useCloudSidebarStore } from "renderer/routes/_authenticated/_dashboard/stores/cloudSidebarStore";
@@ -22,6 +24,7 @@ import { useCollections } from "renderer/routes/_authenticated/providers/Collect
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
 import { useWorkspaceTransactionsStore } from "renderer/stores/workspace-creates";
+import { getWorkspaceDisplayName } from "renderer/utils/getWorkspaceDisplayName";
 import { CloudWorkspaceProvisioningState } from "../components/CloudWorkspaceProvisioningState";
 import { WorkspaceArchivedState } from "../components/WorkspaceArchivedState";
 import { WorkspaceCreateErrorState } from "../components/WorkspaceCreateErrorState";
@@ -75,6 +78,7 @@ function WorkspaceLayout() {
 		archivedWorkspaces.find((candidate) => candidate.id === workspaceId) ??
 		null;
 	const { unarchiveWorkspace } = useArchiveWorkspaceFlow();
+	const movingTo = useMovingTo(workspaceId);
 	const hostWorkspace = useMemo(
 		() =>
 			workspaceId != null
@@ -185,6 +189,21 @@ function WorkspaceLayout() {
 					workspaceId={cloudWorkspace.id}
 					name={cloudWorkspaceTitle(cloudWorkspace)}
 					status={cloudWorkspace.status}
+				/>
+			</StateScreenShell>
+		);
+	}
+
+	if (!workspace && movingTo) {
+		return (
+			<StateScreenShell>
+				<FleetMovingState
+					name={
+						archivedHostWorkspace
+							? getWorkspaceDisplayName(archivedHostWorkspace)
+							: ""
+					}
+					to={movingTo}
 				/>
 			</StateScreenShell>
 		);

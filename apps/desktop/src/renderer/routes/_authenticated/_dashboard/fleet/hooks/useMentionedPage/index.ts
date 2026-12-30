@@ -1,0 +1,1 @@
+export { useMentionedPage } from "./useMentionedPage";

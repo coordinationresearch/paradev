@@ -13,6 +13,7 @@ import {
 	LuMonitor,
 } from "react-icons/lu";
 import { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
+import { useNow } from "renderer/hooks/useNow";
 import type { DashboardSidebarGithubHold } from "../../types";
 
 interface DashboardSidebarGithubNoticeProps {
@@ -30,7 +31,8 @@ export function DashboardSidebarGithubNotice({
 	status,
 	placement,
 }: DashboardSidebarGithubNoticeProps) {
-	const { formatDateTime } = useFormat();
+	const { formatDateTime, formatRelativeTime } = useFormat();
+	const now = useNow(15_000).getTime();
 	const { t } = useLingui();
 	const { copyToClipboard, copied, failed } = useCopyToClipboard();
 	const inHeader = placement === "projects";
@@ -47,11 +49,18 @@ export function DashboardSidebarGithubNotice({
 	const host = status.isLocalHost
 		? t({ message: "This machine" })
 		: (status.hostName ?? status.machineId.slice(0, 8));
-	const when =
+	const when = formatRelativeTime(Math.max(status.until, now), now);
+	const counted =
+		status.reason === "rate-limited"
+			? t({ message: `Resets ${when}` })
+			: t({ message: `Retrying ${when}` });
+	const clock =
 		status.reason === "rate-limited"
 			? t({ message: `Resets at ${until}` })
 			: t({ message: `Retrying at ${until}` });
-	const details = [title, host, when, status.detail].filter(Boolean).join("\n");
+	const details = [title, host, clock, status.detail]
+		.filter(Boolean)
+		.join("\n");
 	return (
 		<Popover>
 			<Tooltip delayDuration={300}>
@@ -89,7 +98,7 @@ export function DashboardSidebarGithubNotice({
 				>
 					<span className="text-foreground">{title}</span>
 					<span>
-						{host} · {when}
+						{host} · {counted}
 					</span>
 				</TooltipContent>
 			</Tooltip>
@@ -112,7 +121,7 @@ export function DashboardSidebarGithubNotice({
 				</div>
 				<div className="flex items-center gap-2">
 					<LuClock className="size-3.5 shrink-0" />
-					{when}
+					<span title={clock}>{counted}</span>
 				</div>
 				{status.reason === "auth" && (
 					<p className="select-text text-foreground">

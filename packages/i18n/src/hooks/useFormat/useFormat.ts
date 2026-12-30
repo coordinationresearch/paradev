@@ -57,8 +57,12 @@ export function useFormat() {
 			) => format.formatRelativeTime(value, now, options, selectedLocale),
 			formatCompactRelativeTime: (value: Date | number, now?: Date | number) =>
 				format.formatCompactRelativeTime(value, now, locale),
+			formatRelativeOrDate: (value: Date | number, now?: Date | number) =>
+				format.formatRelativeOrDate(value, now, locale),
 			formatAge: (value: Date | number, now?: Date | number) =>
 				format.formatAge(value, now, locale),
+			formatHours: (minutes: number, round?: "up" | "down") =>
+				format.formatHours(minutes, round, locale),
 			formatRelativePeriod: (period: {
 				unit: "day" | "week" | "month" | "year";
 				count: number;

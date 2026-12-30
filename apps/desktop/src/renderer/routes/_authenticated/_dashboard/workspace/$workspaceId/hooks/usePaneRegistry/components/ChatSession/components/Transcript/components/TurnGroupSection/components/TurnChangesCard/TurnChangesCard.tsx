@@ -28,11 +28,14 @@ import { type CardFile, cardFiles } from "./utils/cardFiles";
  */
 export function TurnChangesCard({
 	files: toolFiles,
+	isUnderCount = false,
 	newest = false,
 	toolCallIds,
 	turnId,
 }: {
 	files: readonly TurnFileChange[];
+	/** Fleet: a count above it opened it, so it shows every file and no count. */
+	isUnderCount?: boolean;
 	newest?: boolean;
 	toolCallIds: string[];
 	turnId: string;
@@ -43,7 +46,7 @@ export function TurnChangesCard({
 	const { changes, reload } = useTurnChanges(turnId, {
 		anchorItemIds: toolCallIds,
 	});
-	const [expanded, setExpanded] = useState(false);
+	const [expanded, setExpanded] = useState(isUnderCount);
 	const [othersOpen, setOthersOpen] = useState(false);
 	const [confirmingUndo, setConfirmingUndo] = useState(false);
 	const [undoing, setUndoing] = useState(false);
@@ -161,48 +164,51 @@ export function TurnChangesCard({
 		<div className="@container/turn-card mt-1 mb-2 overflow-hidden rounded-lg border border-border/60 text-[13px]">
 			<div className="flex min-w-0 items-center gap-2 border-border/50 border-b bg-foreground/[0.03] py-1 pr-1.5 pl-3">
 				<FileDiff className="size-3.5 shrink-0 text-muted-foreground" />
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<span className="min-w-0 truncate text-foreground/90">
-							{own
-								? plural(fileCount, {
-										one: "Edited # file",
-										other: "Edited # files",
-									})
-								: plural(fileCount, {
-										one: "# file changed in this workspace",
-										other: "# files changed in this workspace",
-									})}
-						</span>
-					</TooltipTrigger>
-					<TooltipContent className="max-w-72">
-						{!changes ? (
-							<Trans>
-								Counted from the agent's file edits. Changes made by shell
-								commands, notebook or MCP tools, or subagents are not included,
-								and a file edited more than once can count a line twice.
-							</Trans>
-						) : !own ? (
-							<Trans>
-								From snapshots of the worktree before and after this turn.
-								Another chat worked here at the same time, so some of these
-								changes may be its own.
-							</Trans>
-						) : changes.shared ? (
-							<Trans>
-								From snapshots of the worktree before and after this turn.
-								Another chat worked here at the same time, so this list has only
-								the files this chat edited with its file tools. Other changes
-								are listed apart.
-							</Trans>
-						) : (
-							<Trans>
-								From snapshots of the worktree before and after this turn, so
-								edits made by shell commands count too.
-							</Trans>
-						)}
-					</TooltipContent>
-				</Tooltip>
+				{!isUnderCount && (
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<span className="min-w-0 truncate text-foreground/90">
+								{own
+									? plural(fileCount, {
+											one: "Edited # file",
+											other: "Edited # files",
+										})
+									: plural(fileCount, {
+											one: "# file changed in this workspace",
+											other: "# files changed in this workspace",
+										})}
+							</span>
+						</TooltipTrigger>
+						<TooltipContent className="max-w-72">
+							{!changes ? (
+								<Trans>
+									Counted from the agent's file edits. Changes made by shell
+									commands, notebook or MCP tools, or subagents are not
+									included, and a file edited more than once can count a line
+									twice.
+								</Trans>
+							) : !own ? (
+								<Trans>
+									From snapshots of the worktree before and after this turn.
+									Another chat worked here at the same time, so some of these
+									changes may be its own.
+								</Trans>
+							) : changes.shared ? (
+								<Trans>
+									From snapshots of the worktree before and after this turn.
+									Another chat worked here at the same time, so this list has
+									only the files this chat edited with its file tools. Other
+									changes are listed apart.
+								</Trans>
+							) : (
+								<Trans>
+									From snapshots of the worktree before and after this turn, so
+									edits made by shell commands count too.
+								</Trans>
+							)}
+						</TooltipContent>
+					</Tooltip>
+				)}
 				<span
 					className="min-w-0 shrink-[100] truncate whitespace-nowrap font-mono text-xs tabular-nums @max-[20rem]/turn-card:hidden"
 					data-find-skip
@@ -241,7 +247,7 @@ export function TurnChangesCard({
 			</div>
 			{outcome && <UndoOutcomeNotice outcome={outcome} />}
 			{shown.map((file) => renderRow(file, filter))}
-			{fileCount > MAX_UNFOLDED_FILES && (
+			{fileCount > MAX_UNFOLDED_FILES && !isUnderCount && (
 				<button
 					aria-expanded={expanded}
 					className="flex w-full items-center gap-1.5 border-border/50 border-t px-3 py-1 text-left text-muted-foreground text-xs transition-colors hover:text-foreground"
