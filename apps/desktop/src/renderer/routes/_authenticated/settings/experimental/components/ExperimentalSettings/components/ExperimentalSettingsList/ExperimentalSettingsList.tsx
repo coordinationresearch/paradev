@@ -125,18 +125,14 @@ export function ExperimentalSettingsList({
 								className="text-sm font-medium"
 							>
 								<HighlightText
-									text={t({
-										message: "Ports in top bar dropdown",
-									})}
+									// Fleet: the title bar has no ports button.
+									text="Hide workspace ports"
 									query={searchQuery}
 								/>
 							</Label>
 							<p className="text-xs text-muted-foreground">
 								<HighlightText
-									text={t({
-										message:
-											"Show detected ports as a dropdown in the top bar instead of a chip under each workspace in the sidebar.",
-									})}
+									text="Don't show a chip with its detected ports under each workspace in the sidebar."
 									query={searchQuery}
 								/>
 							</p>

@@ -28,7 +28,7 @@ export function ScrollToBottomButton({ className }: ScrollToBottomButtonProps) {
 					?.focus({ preventScroll: true });
 			}}
 			className={cn(
-				"pointer-events-auto flex size-9 cursor-pointer items-center justify-center rounded-full bg-background/80 text-muted-foreground shadow-sm ring-1 ring-border backdrop-blur transition-[opacity,scale,color] duration-150 hover:text-foreground",
+				"pointer-events-auto flex size-9 cursor-pointer items-center justify-center rounded-full bg-[var(--fleet-frost,var(--background))] text-muted-foreground shadow-sm ring-1 ring-border transition-[opacity,scale,color] duration-150 hover:text-foreground",
 				"data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0",
 				className,
 			)}

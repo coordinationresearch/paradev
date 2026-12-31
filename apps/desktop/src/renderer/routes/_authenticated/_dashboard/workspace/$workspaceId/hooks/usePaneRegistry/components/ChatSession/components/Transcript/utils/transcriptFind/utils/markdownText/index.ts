@@ -1,1 +1,5 @@
-export { markdownText } from "./markdownText";
+export {
+	type MarkdownNode,
+	markdownText,
+	parseMarkdown,
+} from "./markdownText";

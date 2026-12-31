@@ -125,6 +125,10 @@ import {
 	CommandTypeaheadOption,
 	MentionTypeaheadOption,
 } from "../../utils/typeaheadOptions";
+import {
+	matchSpacedCommand,
+	registerTypedCommand,
+} from "../../utils/typedCommand";
 import { AttachmentPills } from "../AttachmentPills";
 import { CodeFencePlugin } from "../CodeFencePlugin";
 import { CommandMenu } from "../CommandMenu";
@@ -216,6 +220,7 @@ export type ComposerBodyProps = Required<
 		| "localFiles"
 		| "ref"
 		| "allowEmptySubmit"
+		| "keysOnly"
 		| "disabled"
 		| "pending"
 		| "uploading"
@@ -283,6 +288,7 @@ export function ComposerBody({
 	localFiles,
 	ref,
 	allowEmptySubmit,
+	keysOnly = false,
 	disabled,
 	pending,
 	uploading,
@@ -296,7 +302,13 @@ export function ComposerBody({
 	onDraftChangeRef.current = onDraftChange;
 	const focusAtEnd = useCallback(() => {
 		editor.update(() => $getRoot().selectEnd());
-		editor.focus();
+		// Fleet: Lexical takes focus by moving the selection, which Chromium
+		// ignores while an iframe or another view has the keyboard.
+		editor.focus(() => {
+			const root = editor.getRootElement();
+			if (root && !root.contains(document.activeElement))
+				root.focus({ preventScroll: true });
+		});
 	}, [editor]);
 	const [attachments, setAttachments] = useState<PromptInputAttachment[]>([]);
 	const attachmentsRef = useRef(attachments);
@@ -318,6 +330,7 @@ export function ComposerBody({
 		]);
 	}, []);
 	const usedDictationRef = useRef(false);
+	const startDictationRef = useRef<() => Promise<void>>(async () => {});
 	const addAttachments = useCallback(
 		(incoming: readonly Omit<PromptInputAttachment, "previewUrl">[]) => {
 			if (incoming.length === 0) return;
@@ -367,6 +380,9 @@ export function ComposerBody({
 			},
 			openFileDialog() {
 				fileInputRef.current?.click();
+			},
+			startDictation() {
+				void startDictationRef.current();
 			},
 			openPanel(next: ComposerPanelContent) {
 				setPanel(next);
@@ -559,7 +575,8 @@ export function ComposerBody({
 	);
 	const browseSections = useMemo<MentionSection[]>(
 		() => [
-			...(activeTrigger === DEFAULT_TRIGGER
+			...(activeTrigger === DEFAULT_TRIGGER &&
+			!activeProviders.some((provider) => provider.solo)
 				? [
 						{
 							providerId: "add",
@@ -591,7 +608,7 @@ export function ComposerBody({
 					section.entries.length > 0 && !links.browsed.has(section.providerId),
 			),
 		],
-		[activeTrigger, links, sections, t],
+		[activeTrigger, activeProviders, links, sections, t],
 	);
 	const browseEntries = useMemo(
 		() => browseSections.flatMap((section) => section.entries),
@@ -629,6 +646,20 @@ export function ComposerBody({
 		select: (option: CommandTypeaheadOption) => void;
 	} | null>(null);
 	const completingRef = useRef(false);
+	const commandsRef = useRef(commands);
+	commandsRef.current = commands;
+	const typedCommandRef = useRef<{
+		settle: (setting: string) => void;
+	} | null>(null);
+	useEffect(() => {
+		const typed = registerTypedCommand(editor, {
+			commands: () => commandsRef.current ?? [],
+			isMenuOpen: () => Boolean(commandMenuRef.current),
+			onPick: (command) => void command.onSelect(actionContextRef.current),
+		});
+		typedCommandRef.current = typed;
+		return typed.unregister;
+	}, [editor]);
 	const mentionMenuRef = useRef<{
 		option: MentionTypeaheadOption | undefined;
 		select: (option: MentionTypeaheadOption) => void;
@@ -798,6 +829,13 @@ export function ComposerBody({
 	// The inline layout hides the editor while dictating, so the focus above
 	// cannot land until the session is idle again.
 	const isDictationIdle = dictationSession.status === "idle";
+	const startDictation = async () => {
+		if (!isDictationIdle) return;
+		setBrowseOpen(false);
+		await dictationSession.start();
+		editor.focus();
+	};
+	startDictationRef.current = startDictation;
 	const wasDictatingRef = useRef(false);
 	useEffect(() => {
 		const returnedToIdle = wasDictatingRef.current && isDictationIdle;
@@ -1197,8 +1235,11 @@ export function ComposerBody({
 		commandQuery !== null ||
 		browseOpen ||
 		submenu !== null;
-	const buttons = FOOTER_BUTTONS[layout];
 	const inline = layout === "inline";
+	// A box that starts a session keeps the round buttons, and the dim send
+	// button while it's empty, once its toolbar goes under the words.
+	const round = inline || (layout === "stacked" && allowEmptySubmit);
+	const buttons = FOOTER_BUTTONS[round ? "inline" : layout];
 	const field = layout === "field";
 	const dictating = dictationSession.status !== "idle";
 	const editorBlock = (
@@ -1298,6 +1339,8 @@ export function ComposerBody({
 					commandMenuRef.current = null;
 				}}
 				onSelectOption={(option, nodeToReplace, closeMenu) => {
+					if (option.command.typed)
+						typedCommandRef.current?.settle(option.command.typed);
 					editor.update(() => {
 						nodeToReplace?.remove();
 						closeMenu();
@@ -1313,7 +1356,16 @@ export function ComposerBody({
 				triggerFn={(text) => {
 					const match = $isInCode()
 						? null
-						: matchCommandToken(text, $commandTokenStart(), $textAfterCaret());
+						: (matchCommandToken(
+								text,
+								$commandTokenStart(),
+								$textAfterCaret(),
+							) ??
+							matchSpacedCommand(
+								text,
+								$commandTokenStart(),
+								$textAfterCaret(),
+							));
 					if (
 						match &&
 						rankForToken(commands ?? [], match, match.matchingString).length ===
@@ -1410,7 +1462,7 @@ export function ComposerBody({
 			className={
 				sendBlocked
 					? buttons.inactiveSend
-					: inline && isEmpty && !hasCards && !dictating
+					: round && isEmpty && !hasCards && !dictating
 						? buttons.filled
 						: cn(
 								buttons.base,
@@ -1483,17 +1535,13 @@ export function ComposerBody({
 		) : null;
 	const sendControls = (
 		<>
-			{dictation && (
+			{dictation && !keysOnly && (
 				<button
 					type="button"
 					aria-label={t({
 						message: "Dictate",
 					})}
-					onClick={async () => {
-						setBrowseOpen(false);
-						await dictationSession.start();
-						editor.focus();
-					}}
+					onClick={startDictation}
 					className={buttons.ghost}
 				>
 					<MicIcon className="size-4" />
@@ -1512,7 +1560,7 @@ export function ComposerBody({
 				>
 					<SquareIcon className="size-3 fill-current" />
 				</button>
-			) : (
+			) : keysOnly && !pending ? null : (
 				sendButton
 			)}
 		</>
@@ -1558,10 +1606,20 @@ export function ComposerBody({
 		<>
 			{editorBlock}
 			<div
-				className="flex min-h-12 flex-wrap items-center gap-2 px-3 pb-2.5 @[240px]/composer:flex-nowrap [&>*]:max-w-full"
+				className={cn(
+					"flex min-h-12 flex-wrap items-center gap-2 px-3 pb-2.5 @[240px]/composer:flex-nowrap [&>*]:max-w-full",
+					// The first picker's own padding lines its icon up with the words.
+					keysOnly && (dictating ? "pr-5 pl-3" : "pl-2"),
+				)}
 				data-composer-footer
 			>
-				<ContextButton onClick={toggleBrowseMenu} disabled={dictating} />
+				{!keysOnly && (
+					<ContextButton
+						className={round ? INLINE_CONTEXT_BUTTON_CLASS : undefined}
+						onClick={toggleBrowseMenu}
+						disabled={dictating}
+					/>
+				)}
 				{fileInput}
 				{dictationControls ?? (
 					<>

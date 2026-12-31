@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { formatDateTime } from "@superset/i18n/format";
 import { Button } from "@superset/ui/button";
 import {
 	Table,
@@ -9,6 +8,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@superset/ui/table";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import {
 	BUILD_TRIGGER_LABELS,
 	type EnvironmentBuild,
@@ -72,7 +72,7 @@ export function EnvironmentHistoryTable({
 						builds.map((build) => (
 							<TableRow key={build.id}>
 								<TableCell className="text-muted-foreground">
-									{formatDateTime(new Date(build.startedAt))}
+									<TimeAgo at={build.startedAt} />
 								</TableCell>
 								<TableCell>
 									{i18n._(BUILD_TRIGGER_LABELS[build.trigger])}

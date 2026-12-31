@@ -10,6 +10,7 @@ export {
 	usePaneAreaFocused,
 } from "./hooks/usePaneAreaFocused";
 export { usePaneFocus } from "./hooks/usePaneFocus";
+export { useIsHeaderInTabBar } from "./hooks/usePaneTabBarHeader";
 export type {
 	ContextMenuActionConfig,
 	PaneActionConfig,
@@ -19,6 +20,8 @@ export type {
 	PaneRegistry,
 	PaneTitleSource,
 	RendererContext,
+	TabBarStyle,
+	TabClick,
 	TabContext,
 	WorkspaceInteractionState,
 	WorkspaceProps,

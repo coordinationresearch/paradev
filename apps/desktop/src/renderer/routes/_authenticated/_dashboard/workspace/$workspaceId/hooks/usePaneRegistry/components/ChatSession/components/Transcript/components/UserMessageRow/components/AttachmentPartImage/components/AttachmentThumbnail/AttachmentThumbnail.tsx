@@ -31,7 +31,7 @@ export function AttachmentThumbnail({
 		<div className="size-40 overflow-hidden rounded-2xl">
 			<img
 				alt={part.name}
-				className="size-full object-cover"
+				className="-outline-offset-1 size-full rounded-2xl object-cover outline outline-foreground/15"
 				draggable={false}
 				onError={() => setUnrenderable(true)}
 				src={src}

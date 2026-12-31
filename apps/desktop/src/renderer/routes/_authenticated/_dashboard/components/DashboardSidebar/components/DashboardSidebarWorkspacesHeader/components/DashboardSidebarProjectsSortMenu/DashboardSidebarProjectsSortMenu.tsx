@@ -10,6 +10,7 @@ import {
 } from "@superset/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
+import type { ReactElement } from "react";
 import { HiOutlineBarsArrowDown } from "react-icons/hi2";
 import type {
 	SidebarProjectHostFilter,
@@ -25,6 +26,9 @@ interface DashboardSidebarProjectsSortMenuProps {
 	/** Null hides the host filter (cloud rows are not inline). */
 	hostFilter: SidebarProjectHostFilter | null;
 	onHostFilterChange: (filter: SidebarProjectHostFilter) => void;
+	/** Fleet: opens the menu in place of the header's button. */
+	fleetTrigger?: ReactElement;
+	fleetSide?: "right" | "bottom";
 }
 
 /**
@@ -38,6 +42,8 @@ export function DashboardSidebarProjectsSortMenu({
 	onSortModeChange,
 	hostFilter,
 	onHostFilterChange,
+	fleetTrigger,
+	fleetSide,
 }: DashboardSidebarProjectsSortMenuProps) {
 	const { t } = useLingui();
 	const labels: Record<SidebarProjectSortMode, string> = {
@@ -68,41 +74,48 @@ export function DashboardSidebarProjectsSortMenu({
 
 	return (
 		<DropdownMenu>
-			<Tooltip delayDuration={700}>
-				<TooltipTrigger asChild>
-					<DropdownMenuTrigger asChild>
-						<button
-							type="button"
-							aria-label={t({
-								message: "Sort workspaces",
-							})}
-							onClick={(event) => event.stopPropagation()}
-							onKeyDown={(event) => event.stopPropagation()}
-							className={cn(
-								"flex size-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-fill-hover hover:text-foreground",
-								// Read as "on" whenever the list is not the plain drag order.
-								sortMode === "manual" && !isHostFiltered
-									? "text-muted-foreground"
-									: "text-foreground",
-							)}
-						>
-							<HiOutlineBarsArrowDown className="size-3.5" />
-						</button>
-					</DropdownMenuTrigger>
-				</TooltipTrigger>
-				<TooltipContent side="bottom">
-					{isHostFiltered
-						? t({
-								message: `Sort workspaces (${currentLabel}) · ${hostLabel}`,
-							})
-						: t({
-								message: `Sort workspaces (${currentLabel})`,
-							})}
-				</TooltipContent>
-			</Tooltip>
+			{fleetTrigger ? (
+				<DropdownMenuTrigger asChild>{fleetTrigger}</DropdownMenuTrigger>
+			) : (
+				<Tooltip delayDuration={700}>
+					<TooltipTrigger asChild>
+						<DropdownMenuTrigger asChild>
+							<button
+								type="button"
+								aria-label={t({
+									message: "Sort workspaces",
+								})}
+								onClick={(event) => event.stopPropagation()}
+								onKeyDown={(event) => event.stopPropagation()}
+								className={cn(
+									"flex size-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-fill-hover hover:text-foreground",
+									// Read as "on" whenever the list is not the plain drag order.
+									sortMode === "manual" && !isHostFiltered
+										? "text-muted-foreground"
+										: "text-foreground",
+								)}
+							>
+								<HiOutlineBarsArrowDown className="size-3.5" />
+							</button>
+						</DropdownMenuTrigger>
+					</TooltipTrigger>
+					<TooltipContent side="bottom">
+						{isHostFiltered
+							? t({
+									message: `Sort workspaces (${currentLabel}) · ${hostLabel}`,
+								})
+							: t({
+									message: `Sort workspaces (${currentLabel})`,
+								})}
+					</TooltipContent>
+				</Tooltip>
+			)}
 			<DropdownMenuContent
-				align="end"
-				onCloseAutoFocus={(event) => event.preventDefault()}
+				side={fleetSide}
+				align={fleetSide ? "start" : "end"}
+				onCloseAutoFocus={(event) => {
+					if (!fleetTrigger) event.preventDefault();
+				}}
 				onClick={(event) => event.stopPropagation()}
 				onKeyDown={(event) => event.stopPropagation()}
 			>

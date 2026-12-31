@@ -11,7 +11,8 @@ export interface PageUpdateCandidate {
 
 /**
  * Decides what an open page does when the hub says a version was published:
- * swap to a version the viewer published, offer anyone else's.
+ * swap to a version the viewer published, offer anyone else's. `alwaysSwap`
+ * swaps to those too.
  */
 export function usePageUpdateOffer<Next extends PageUpdateCandidate>({
 	pageKey,
@@ -20,6 +21,7 @@ export function usePageUpdateOffer<Next extends PageUpdateCandidate>({
 	shownVersion,
 	viewerId,
 	paused = false,
+	alwaysSwap = false,
 }: {
 	pageKey: string | undefined;
 	check: () => Promise<Next>;
@@ -27,6 +29,7 @@ export function usePageUpdateOffer<Next extends PageUpdateCandidate>({
 	shownVersion: number | undefined;
 	viewerId: string | null | undefined;
 	paused?: boolean;
+	alwaysSwap?: boolean;
 }) {
 	const [offered, setOffered] = useState<{
 		pageKey: string | undefined;
@@ -40,8 +43,17 @@ export function usePageUpdateOffer<Next extends PageUpdateCandidate>({
 		shownVersion,
 		viewerId,
 		paused,
+		alwaysSwap,
 	});
-	latest.current = { pageKey, check, apply, shownVersion, viewerId, paused };
+	latest.current = {
+		pageKey,
+		check,
+		apply,
+		shownVersion,
+		viewerId,
+		paused,
+		alwaysSwap,
+	};
 	const order = useRef(newestWins()).current;
 	const missedWhilePaused = useRef(false);
 	const checking = useRef(false);
@@ -83,6 +95,7 @@ export function usePageUpdateOffer<Next extends PageUpdateCandidate>({
 			nextVersion: next.version,
 			publishedBy: next.publishedBy,
 			viewerId: latest.current.viewerId,
+			alwaysSwap: latest.current.alwaysSwap,
 		});
 		if (action === "swap") {
 			setOffered(null);

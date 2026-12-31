@@ -6,6 +6,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Fleet: neither the pointer nor the keyboard is on the header (`group`) around it.
+   Hide it with no width and no opacity: `display: none` loses the focus as Tab moves in. */
+@custom-variant header-at-rest (&:not(
+		:where(.group):is(:hover, :focus-visible) *,
+		:has(:focus-visible)
+	));
+
 @source "./**/*.{ts,tsx}";
 @source "../../../../packages/ui/src/**/*.{ts,tsx}";
 @source "../../../../packages/chat-ui/src/**/*.{ts,tsx}";
@@ -414,11 +421,62 @@
 		pointer-events: none;
 		height: 0;
 		opacity: 0.5;
+		transition: opacity 180ms ease-out;
+	}
+
+	/* The hint waits until a sent message is out of its way */
+	[data-words-leaving]
+		.tiptap-chat-input
+		p.is-editor-empty:first-child::before {
+		opacity: 0;
+		transition: none;
 	}
 
 	/* Ensure Tiptap chat input paragraphs have no default margin */
 	.tiptap-chat-input p {
 		margin: 0;
+	}
+}
+
+/* Fleet: the room the suggestion strip's line takes under the chat's message
+   box, at once for the layout and as a glide for where things are drawn. */
+@property --strip-room {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+@property --strip-glide {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+/* The room for the cards over the chat's message box, as a glide for the chat behind them. */
+@property --card-glide {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+@utility chat-under-cards {
+	transition: --card-glide 420ms cubic-bezier(0.32, 0.72, 0, 1);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+@utility chat-over-strip {
+	transition: --strip-glide 420ms cubic-bezier(0.32, 0.72, 0, 1);
+
+	&:has([data-fleet-strip="line"]) {
+		--strip-room: 32px;
+		--strip-glide: 32px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
 	}
 }
 
@@ -453,4 +511,222 @@
 html[data-pointer-passthrough] iframe,
 html[data-pointer-passthrough] [data-pointer-passthrough-target] {
 	pointer-events: none;
+}
+
+/* Fleet: how much of the window's own glass shows, by the Translucency setting
+   (fleet/utils/translucency, `data-fleet-glass`). The steps are the app's: up to
+   High only the sidebar is a veil, and Max makes the open screen one too. One
+   ground in each place draws the veil and those inside it are clear, as two
+   veils would add up. No float blurs what is behind it: Chromium 152 can leave
+   a `backdrop-filter` out of a frame, and the desktop then flashes through. */
+:root {
+	--fleet-sidebar-ground: var(--sidebar);
+	--fleet-screen-ground: var(--background);
+	--fleet-frame-ground: var(--shell-frame);
+	/* Inside the open screen's ground. */
+	--fleet-inner-ground: var(--background);
+	/* Over rows that scroll under it. */
+	--fleet-cover-ground: var(--background);
+	/* Under what stays solid at Max: code, terminals, pictures and pages. */
+	--fleet-solid-ground: var(--background);
+	--fleet-pill: var(--popover);
+	--fleet-frost: color-mix(in srgb, var(--foreground) 10%, var(--background));
+}
+:root.light {
+	--fleet-frost: color-mix(in srgb, var(--foreground) 6%, var(--background));
+}
+html[data-fleet-glass] body {
+	background: transparent;
+}
+html[data-fleet-glass="low"] {
+	--fleet-sidebar-ground: rgb(0 0 0 / 0.68);
+}
+html[data-fleet-glass="medium"] {
+	--fleet-sidebar-ground: rgb(0 0 0 / 0.42);
+}
+html:is([data-fleet-glass="high"], [data-fleet-glass="max"]) {
+	--fleet-sidebar-ground: rgb(0 0 0 / 0.1);
+}
+html.light[data-fleet-glass="low"] {
+	--fleet-sidebar-ground: rgb(255 255 255 / 0.7);
+}
+html.light[data-fleet-glass="medium"] {
+	--fleet-sidebar-ground: rgb(255 255 255 / 0.42);
+}
+html.light:is([data-fleet-glass="high"], [data-fleet-glass="max"]) {
+	--fleet-sidebar-ground: rgb(255 255 255 / 0.18);
+}
+html[data-fleet-glass="max"] {
+	--fleet-screen-ground: color-mix(in srgb, var(--background) 30%, transparent);
+	--fleet-frame-ground: transparent;
+	--fleet-inner-ground: transparent;
+	--fleet-cover-ground: color-mix(
+		in srgb,
+		var(--foreground) 20%,
+		var(--background)
+	);
+	--fleet-pill: var(--fleet-cover-ground);
+	--fleet-frost: color-mix(in srgb, var(--fleet-cover-ground) 88%, transparent);
+}
+html.light[data-fleet-glass="max"] {
+	--fleet-cover-ground: color-mix(
+		in srgb,
+		var(--foreground) 2%,
+		var(--background)
+	);
+	--fleet-frost: color-mix(in srgb, var(--fleet-cover-ground) 88%, transparent);
+}
+/* On glass gray words need more contrast, and a theme's solid lines and fills
+   would be darker than what is behind them. On <body>, as themes set theirs
+   inline on <html>. */
+html[data-fleet-glass="max"] body {
+	--border: color-mix(in srgb, var(--foreground) 13%, transparent);
+	--input: color-mix(in srgb, var(--foreground) 16%, transparent);
+	--accent: color-mix(in srgb, var(--foreground) 11%, transparent);
+	--secondary: color-mix(in srgb, var(--foreground) 11%, transparent);
+	--muted: color-mix(in srgb, var(--foreground) 9%, transparent);
+	--muted-foreground: color-mix(
+		in srgb,
+		var(--foreground) 88%,
+		var(--background)
+	);
+}
+/* A screen's own sticky headers and boxes cover rows, so they are frosted. */
+html[data-fleet-glass="max"] [data-fleet-screen] {
+	--background: var(--fleet-cover-ground);
+}
+/* A pane that lists things is clear. The terminal's draws its own ground. */
+html[data-fleet-glass="max"]
+:is(
+	[data-pane-kind="terminal"],
+	[data-pane-kind="files"],
+	[data-pane-kind="changes-list"],
+	[data-pane-kind="review"],
+	[data-pane-kind="pages-list"],
+	[data-pane-kind="agents"]
+) {
+	background-color: transparent;
+}
+
+/* Fleet: where the user is in the sidebar (fleet/utils/openMark). The text tokens are
+   set on the row, so its icons, counts and buttons follow. */
+:root {
+	--fleet-here: #0a7bff;
+	--fleet-here-text: #ffffff;
+	--fleet-here-detail: #dcebff;
+	--fleet-holds: color-mix(in oklab, var(--foreground) 12%, transparent);
+	--fleet-also: color-mix(in oklab, var(--fleet-here) 32%, transparent);
+}
+
+:root.light {
+	--fleet-holds: color-mix(in oklab, var(--foreground) 9%, transparent);
+	--fleet-also: color-mix(in oklab, var(--fleet-here) 20%, transparent);
+}
+
+/* On light glass the open project's bar is brighter than the glass, not grayer. */
+html.light[data-fleet-glass] {
+	--fleet-holds: rgb(255 255 255 / 0.8);
+}
+
+[data-fleet-open="here"] {
+	--foreground: var(--fleet-here-text);
+	--muted-foreground: var(--fleet-here-detail);
+	--muted: color-mix(in oklab, var(--fleet-here-text) 14%, var(--fleet-here));
+	--fill-hover: color-mix(in oklab, var(--fleet-here-text) 12%, transparent);
+	background-color: var(--fleet-here);
+	color: var(--fleet-here-text);
+
+	& [data-fleet-row-name] {
+		font-weight: 600;
+	}
+
+	& [data-fleet-detail] {
+		font-weight: 400;
+	}
+
+	/* The countdown's green, amber and red don't read on the blue. */
+	& [data-fleet-tone] {
+		color: var(--fleet-here-text);
+	}
+
+	& [data-lead] > * {
+		opacity: 1;
+	}
+}
+
+/* A project's bar and its folder's may touch, so each stops 1px short of its row's edges. */
+[data-fleet-open="holds"] {
+	border-block: 1px solid transparent;
+	background-clip: padding-box;
+	background-color: var(--fleet-holds);
+}
+
+[data-fleet-open="also"] {
+	background-color: var(--fleet-also);
+}
+
+/* A row that is about to go to another place fades there first. Under the pointer it reads in full, and its time runs on. */
+@keyframes fleet-leaving {
+	to {
+		opacity: 0.3;
+	}
+}
+
+[data-fleet-leaving] [data-fleet-row] > [role="button"] {
+	animation: fleet-leaving var(--fleet-linger) linear forwards;
+
+	[data-fleet-row]:hover > & {
+		/* biome-ignore lint/complexity/noImportantStyles: only an important value wins over an animation. */
+		opacity: 1 !important;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+		opacity: 0.6;
+	}
+}
+
+/* The status and Mac colors are picked for the sidebar's own background. */
+[data-fleet-open="here"] :is([data-lead], [data-fleet-mac]) {
+	filter: contrast(0.4) brightness(1.7);
+}
+
+/* Fleet: the user's words to an agent, in the app's orange for AIs. A Draft is the softer one. */
+:root {
+	--fleet-said: #b44f00;
+	--fleet-draft: #5c2c0c;
+	--fleet-draft-hover: #703711;
+}
+
+:root.light {
+	--fleet-said: #bb4800;
+	--fleet-draft: #ffdcc2;
+	--fleet-draft-hover: #ffcfab;
+}
+
+/* The text tokens are set on the bubble, so what is inside it reads on the orange. */
+[data-fleet-bubble] {
+	--foreground: #ffffff;
+	--muted-foreground: rgb(255 255 255 / 0.85);
+	--link: #ffffff;
+	--link-hover: #ffffff;
+	--border: rgb(255 255 255 / 0.35);
+	color: var(--foreground);
+
+	& .text-link {
+		text-decoration: underline;
+	}
+
+	& :is(code, a.no-underline[class*="bg-foreground"]) {
+		background-color: rgb(0 0 0 / 0.18);
+	}
+
+	& .prompt-input-chip {
+		color: var(--foreground);
+	}
+
+	/* A one-color link icon in getPluginIconUrl's light-theme ink. */
+	& img[src*="%2318181b"] {
+		filter: brightness(0) invert(1);
+	}
 }

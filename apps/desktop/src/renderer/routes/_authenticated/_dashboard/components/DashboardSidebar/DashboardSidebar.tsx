@@ -22,6 +22,49 @@ import { useHotkeyDisplay } from "renderer/hotkeys";
 import { ChatsSidebar } from "renderer/routes/_authenticated/_dashboard/chats/components/ChatsSidebar";
 import { ParadevAnywhereButton } from "renderer/routes/_authenticated/_dashboard/components/ParadevAnywhereButton";
 import { OrganizationDropdown } from "renderer/routes/_authenticated/_dashboard/components/TopBar/components/OrganizationDropdown";
+import { FleetChatsAhead } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetChatsAhead";
+import { FleetCleanList } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetCleanList";
+import { FleetGlideList } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetGlideList";
+import { FleetHoldDragWatch } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetHoldDragWatch";
+import { FleetPinnedHeaders } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetPinnedHeaders";
+import { FleetPrioritySection } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetPrioritySection";
+import { FleetQueueSection } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetQueueSection";
+import { FleetRecentSection } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetRecentSection";
+import { useCleanView } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useCleanView";
+import { useFleetProjectTiers } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetProjectTiers";
+import { useLeavingLanes } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useLeavingLanes";
+import { useLeavingRows } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useLeavingRows";
+import { useProjectJump } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useProjectJump";
+import { useProjectNumbers } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useProjectNumbers";
+import { enterClickedRow } from "renderer/routes/_authenticated/_dashboard/fleet/utils/activeRowScroll";
+import { fleetShownRows } from "renderer/routes/_authenticated/_dashboard/fleet/utils/afterClose";
+import { useFleetSettings } from "renderer/routes/_authenticated/_dashboard/fleet/utils/fleetSettings";
+import {
+	idsOnGoneMacs,
+	useGoneMacsStore,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/goneMacs";
+import {
+	useSidebarHold,
+	useSidebarPointer,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/holdSidebar";
+import {
+	LeavingIdsProvider,
+	LeavingNowProvider,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/leavingRowsContext";
+import { useOpenedFoldersStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/openedFolders";
+import { orderFleetSidebar } from "renderer/routes/_authenticated/_dashboard/fleet/utils/orderSidebar";
+import { filedAsking } from "renderer/routes/_authenticated/_dashboard/fleet/utils/priorityRows";
+import {
+	FLEET_HIDDEN,
+	FLEET_INACTIVE,
+	hiddenTierProjects,
+	orderProjectsByTier,
+	tierDropOrder,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectTiers";
+import { useShownOrderStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/shownOrder";
+import { fleetSidebarCards } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarCards";
+import { FLEET_LIST_EDGE } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sidebarLayout";
+import { useTierCollapseStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/tierCollapse";
 import { useIsChatSection } from "renderer/routes/_authenticated/_dashboard/hooks/useIsChatSection";
 import { useDashboardSidebarState } from "renderer/routes/_authenticated/hooks/useDashboardSidebarState";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
@@ -33,7 +76,6 @@ import { DashboardSidebarHeader } from "./components/DashboardSidebarHeader";
 import { DashboardSidebarHoverCardOverlay } from "./components/DashboardSidebarHoverCardOverlay";
 import { DashboardSidebarLanesView } from "./components/DashboardSidebarLanesView";
 import { DashboardSidebarSectionRenameProvider } from "./components/DashboardSidebarSectionRenameContext";
-import { DashboardSidebarShellHeader } from "./components/DashboardSidebarShellHeader";
 import { useGettingStartedCard } from "./components/GettingStartedCard";
 import { useSetupScriptCard } from "./components/SetupScriptCard";
 import { useBlockedDragNotice } from "./hooks/useBlockedDragNotice";
@@ -62,10 +104,15 @@ import {
 	filterDashboardSidebarProjectsByHost,
 	matchesHostFilter,
 } from "./utils/filterDashboardSidebarProjectsByHost";
-import { orderProjectsByGroup } from "./utils/orderProjectsByGroup";
 import { planProjectDrop } from "./utils/planProjectDrop";
 import { getProjectChildrenWorkspaces } from "./utils/projectChildren";
 import { sortDashboardSidebarProjects } from "./utils/sortDashboardSidebarProjects";
+
+/** Fleet: ⌘1 to ⌘9 open sections and projects, so no workspace row shows a shortcut. */
+const NO_WORKSPACE_LABELS = new Map<string, string>();
+/** Fleet: in clean mode its projects hold every row, and none is folded. */
+const NO_ROWS: never[] = [];
+const NO_FOLDED_GROUPS: ReadonlySet<string | null> = new Set();
 
 interface DashboardSidebarProps {
 	isCollapsed?: boolean;
@@ -78,27 +125,43 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 	const isChannelsEnabled =
 		useFeatureFlagEnabled(FEATURE_FLAGS.CHANNELS) === true;
 	const {
-		groups,
 		hiddenProjects,
-		pinnedWorkspaces,
-		sessionWorkspaces,
-		sessionChildren,
 		githubStatus,
 		refreshWorkspacePullRequest,
 		toggleProjectCollapsed,
+		...sidebarRows
 	} = useDashboardSidebarData();
+	// Fleet: rows hold still under the pointer, and settle once it leaves.
+	const {
+		isHeld: isFleetHeld,
+		isDragging: isFleetDragging,
+		setDragging: setFleetDragging,
+		...fleetHold
+	} = useSidebarPointer();
+	const isParadevShell = useParadevShell();
+	const isChatSection = useIsChatSection();
+	// Fleet: a row stays put for 5 seconds after its status changes, with the new one on it.
+	const { shown: placedRows, leavingNow } = useLeavingRows(sidebarRows, {
+		isHeld: isFleetHeld,
+		isOff: isFleetDragging || (isParadevShell && isChatSection),
+	});
+	const { groups, pinnedWorkspaces, sessionWorkspaces, sessionChildren } =
+		placedRows;
 	const {
 		deleteSection,
 		reorderProjects,
 		renameSection,
-		setProjectHidden,
 		toggleSectionCollapsed,
 	} = useDashboardSidebarState();
-	const { groups: projectGroups, setProjectGroup } =
-		useDashboardSidebarProjectGroups();
+	const { groups: projectGroups } = useDashboardSidebarProjectGroups();
+	const { moveToTier, showProject } = useFleetProjectTiers();
+	const isInactiveFolded = useTierCollapseStore((s) => s.collapsed.inactive);
 	const showHiddenProject = useCallback(
-		(projectId: string) => setProjectHidden(projectId, false),
-		[setProjectHidden],
+		(projectId: string) => {
+			const hidden = hiddenProjects.find((item) => item.id === projectId);
+			if (hidden) showProject(projectId, hidden.name);
+		},
+		[hiddenProjects, showProject],
 	);
 	// Converts legacy uuid-keyed folders to tag-backed folders in the
 	// background; retries whenever the workspace cache changes.
@@ -113,9 +176,7 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 	const activeWorkspaceId = workspaceRouteMatch
 		? workspaceRouteMatch.workspaceId
 		: null;
-	const isParadevShell = useParadevShell();
-	const isChatSection = useIsChatSection();
-	const workspacesListCollapsed = useSidebarSectionsCollapseStore(
+	const isProjectsFolded = useSidebarSectionsCollapseStore(
 		(s) => s.collapsed.workspaces,
 	);
 	const {
@@ -149,7 +210,7 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 
 	const orderedGroups = useMemo(() => {
 		const byId = new Map(groups.map((g) => [g.id, g]));
-		return orderProjectsByGroup(
+		return orderProjectsByTier(
 			projectOrder
 				.map((id) => byId.get(id))
 				.filter((g): g is DashboardSidebarProject => g != null),
@@ -159,12 +220,20 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 
 	// Sort, then filter, as derived views: `orderedGroups` and the persisted
 	// tabOrder stay untouched, so Manual restores the drag order exactly.
-	const sortedGroups = useMemo(
-		() =>
+	const sortFleetGroups = useCallback(
+		(projects: DashboardSidebarProject[]) =>
 			sortMode === "manual"
-				? orderedGroups
-				: sortDashboardSidebarProjects(orderedGroups, sortMode),
-		[sortMode, orderedGroups],
+				? orderFleetSidebar(projects)
+				: sortDashboardSidebarProjects(projects, sortMode),
+		[sortMode],
+	);
+	const fleetSortedGroups = useMemo(
+		() => sortFleetGroups(orderedGroups),
+		[sortFleetGroups, orderedGroups],
+	);
+	const sortedGroups = useSidebarHold(
+		fleetSortedGroups,
+		isFleetHeld && sortMode === "manual",
 	);
 	const hostFilteredGroups = useMemo(
 		() => filterDashboardSidebarProjectsByHost(sortedGroups, hostFilter),
@@ -195,15 +264,28 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 	);
 	const displayedHiddenProjects = useMemo(
 		() =>
-			filterDashboardSidebarHiddenProjects(hiddenProjects, projectFilterQuery),
+			hiddenTierProjects(
+				filterDashboardSidebarHiddenProjects(
+					hiddenProjects,
+					projectFilterQuery,
+				),
+			),
 		[hiddenProjects, projectFilterQuery],
+	);
+	const draggableProjects = useMemo(
+		() =>
+			isCollapsed
+				? displayedGroups
+				: [...displayedGroups, ...displayedHiddenProjects],
+		[isCollapsed, displayedGroups, displayedHiddenProjects],
 	);
 	const trimmedFilterQuery = projectFilterQuery.trim();
 	const isFilterActive = trimmedFilterQuery !== "" || hostFilter !== "all";
+	// Fleet: Projects has no heading, except to say why the list isn't as the user left it.
+	const isProjectsHeaderShown = isFilterActive || sortMode !== "manual";
+	const workspacesListCollapsed = isProjectsHeaderShown && isProjectsFolded;
 	const isHiddenProjectMatchShown =
-		trimmedFilterQuery !== "" &&
-		!workspacesListCollapsed &&
-		displayedHiddenProjects.length > 0;
+		trimmedFilterQuery !== "" && displayedHiddenProjects.length > 0;
 	const hasNoMatches =
 		displayedGroups.length === 0 && !isHiddenProjectMatchShown;
 	// The sort modes only reorder rows inside a project, so the project list
@@ -220,49 +302,189 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 		},
 	});
 
-	// Sorted but unfiltered, so ⌘1–⌘9 targets stay put while typing a query.
-	// The filtered view expands matches through derived objects, so a jump
-	// must not toggle the persisted collapse state while it is active.
-	const workspaceShortcutLabels = useDashboardSidebarShortcuts(
-		sortedGroups,
-		sessionWorkspaces,
-		sessionChildren,
-		{ revealCollapsed: !isFilterActive, pinnedWorkspaces },
-	);
 	const collapsedProjectGroupIds = useMemo(
 		() =>
-			new Set(
-				projectGroups
+			new Set([
+				...projectGroups
 					.filter((group) => group.isCollapsed)
 					.map((group) => group.id),
-			),
-		[projectGroups],
+				...(isInactiveFolded && !isFilterActive ? [FLEET_INACTIVE] : []),
+			]),
+		[projectGroups, isInactiveFolded, isFilterActive],
 	);
 	const sessionsLaneCollapsed = useSidebarSectionsCollapseStore(
 		(s) => s.collapsed.sessions,
 	);
 	// Scoped to what the sidebar actually shows: select-all and range-select
 	// must not reach rows a filter or a collapse is hiding.
-	const selectableWorkspaceIds = useMemo(
+	const openedFolderIds = useOpenedFoldersStore((s) => s.ids);
+	const laneWorkspaceIds = useMemo(
 		() =>
-			collectSelectableWorkspaceIds([
-				...displayedGroups.map((project) => ({
-					isCollapsed:
-						(project.groupId === null
-							? workspacesListCollapsed
-							: collapsedProjectGroupIds.has(project.groupId)) ||
-						project.isCollapsed,
-					children: project.children,
-				})),
-				{ isCollapsed: sessionsLaneCollapsed, children: sessionChildren },
-			]),
+			collectSelectableWorkspaceIds(
+				[
+					...displayedGroups.map((project) => ({
+						isCollapsed:
+							(project.groupId === null
+								? workspacesListCollapsed
+								: collapsedProjectGroupIds.has(project.groupId)) ||
+							project.isCollapsed,
+						children: project.children,
+					})),
+					{ isCollapsed: sessionsLaneCollapsed, children: sessionChildren },
+				],
+				new Set(openedFolderIds),
+			),
 		[
 			displayedGroups,
 			sessionChildren,
 			sessionsLaneCollapsed,
 			workspacesListCollapsed,
 			collapsedProjectGroupIds,
+			openedFolderIds,
 		],
+	);
+	const activeProject = useMemo(() => {
+		if (!activeWorkspaceId) return null;
+		// A pinned active workspace renders outside its project group, so
+		// resolve its project by id instead.
+		const pinned = pinnedWorkspaces.find(
+			(workspace) => workspace.id === activeWorkspaceId,
+		);
+		if (pinned) {
+			return groups.find((project) => project.id === pinned.projectId) ?? null;
+		}
+		for (const project of groups) {
+			for (const child of project.children) {
+				if (
+					child.type === "workspace" &&
+					child.workspace.id === activeWorkspaceId
+				) {
+					return project;
+				}
+				if (child.type === "section") {
+					for (const ws of child.section.workspaces) {
+						if (ws.id === activeWorkspaceId) return project;
+					}
+				}
+			}
+		}
+		return null;
+	}, [groups, pinnedWorkspaces, activeWorkspaceId]);
+
+	const cleanView = useCleanView({
+		isEnabled: !isCollapsed,
+		projects: sortedGroups,
+		pinnedWorkspaces,
+		sessionChildren,
+		openId: activeWorkspaceId,
+	});
+	const leavingIds = useLeavingLanes({
+		leavingNow,
+		shown: sortedGroups,
+		sessions: sessionChildren,
+		sort: sortFleetGroups,
+		cleanView,
+		openId: activeWorkspaceId,
+	});
+	const selectableWorkspaceIds = cleanView?.shownIds ?? laneWorkspaceIds;
+	useEffect(() => {
+		useShownOrderStore
+			.getState()
+			.setRows(
+				cleanView || sortMode === "manual"
+					? fleetShownRows(
+							cleanView?.onScreen ?? sortedGroups,
+							selectableWorkspaceIds,
+						)
+					: null,
+			);
+	}, [cleanView, sortMode, sortedGroups, selectableWorkspaceIds]);
+	// Fleet: the lanes' rows ⌘↑ and ⌘↓ step through, pinned ones included. Priority, Recent and Queue report their own.
+	const pinnedLaneCollapsed = useSidebarSectionsCollapseStore(
+		(s) => s.collapsed.pinned,
+	);
+	const shownWorkspaceIds = useMemo(
+		() =>
+			new Set([
+				...(pinnedLaneCollapsed || cleanView
+					? []
+					: displayedPinnedWorkspaces.map((workspace) => workspace.id)),
+				...selectableWorkspaceIds,
+			]),
+		[
+			pinnedLaneCollapsed,
+			cleanView,
+			displayedPinnedWorkspaces,
+			selectableWorkspaceIds,
+		],
+	);
+
+	const askingIds = useMemo(
+		() => filedAsking(sidebarRows.groups),
+		[sidebarRows.groups],
+	);
+
+	const goneMacs = useGoneMacsStore((state) => state.gone);
+	const goneIds = useMemo(
+		() =>
+			idsOnGoneMacs(
+				[
+					...pinnedWorkspaces,
+					...groups.flatMap((project) =>
+						getProjectChildrenWorkspaces(project.children),
+					),
+					...sessionWorkspaces,
+				],
+				goneMacs,
+			),
+		[pinnedWorkspaces, groups, sessionWorkspaces, goneMacs],
+	);
+
+	// The filtered view expands matches through derived objects, so a jump
+	// must not toggle the persisted collapse state while it is active.
+	useDashboardSidebarShortcuts(
+		cleanView?.onScreen ?? sortedGroups,
+		cleanView ? NO_ROWS : sessionWorkspaces,
+		cleanView ? NO_ROWS : sessionChildren,
+		{
+			revealCollapsed: !isFilterActive,
+			pinnedWorkspaces: cleanView ? NO_ROWS : pinnedWorkspaces,
+			shownIds: shownWorkspaceIds,
+			askingIds,
+			goneIds,
+		},
+	);
+	// Fleet: ⌘1 to ⌘9 open sections and projects. Not by the user's typed query, so a number stays put meanwhile.
+	const foldedGroupIds = useMemo(
+		() =>
+			new Set<string | null>([
+				...collapsedProjectGroupIds,
+				...(workspacesListCollapsed ? [null] : []),
+			]),
+		[collapsedProjectGroupIds, workspacesListCollapsed],
+	);
+	useProjectNumbers(
+		cleanView?.groups ?? hostFilteredGroups,
+		cleanView ? NO_FOLDED_GROUPS : foldedGroupIds,
+		cleanView ? NO_ROWS : sessionChildren,
+		!isFilterActive && !cleanView,
+	);
+	// Fleet: ⌘⇧↑ and ⌘⇧↓ jump between the projects with a row on screen.
+	const cleanIds = useMemo(
+		() =>
+			cleanView &&
+			new Set(
+				cleanView.groups.flatMap(({ children }) =>
+					getProjectChildrenWorkspaces(children).map(({ id }) => id),
+				),
+			),
+		[cleanView],
+	);
+	useProjectJump(
+		cleanView?.groups ?? displayedGroups,
+		pinnedWorkspaces,
+		cleanIds ?? selectableWorkspaceIds,
+		goneIds,
 	);
 
 	// Every workspace the sidebar can render (pinned, sessions, project rows) —
@@ -308,34 +530,6 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 		return [...byId.values()];
 	}, [pinnedWorkspaces, sessionWorkspaces, orderedGroups, cloudWorkspaces]);
 
-	const activeProject = useMemo(() => {
-		if (!activeWorkspaceId) return null;
-		// A pinned active workspace renders outside its project group, so
-		// resolve its project by id instead.
-		const pinned = pinnedWorkspaces.find(
-			(workspace) => workspace.id === activeWorkspaceId,
-		);
-		if (pinned) {
-			return groups.find((project) => project.id === pinned.projectId) ?? null;
-		}
-		for (const project of groups) {
-			for (const child of project.children) {
-				if (
-					child.type === "workspace" &&
-					child.workspace.id === activeWorkspaceId
-				) {
-					return project;
-				}
-				if (child.type === "section") {
-					for (const ws of child.section.workspaces) {
-						if (ws.id === activeWorkspaceId) return project;
-					}
-				}
-			}
-		}
-		return null;
-	}, [groups, pinnedWorkspaces, activeWorkspaceId]);
-
 	// Ordered by priority for the single card slot below — blocking first,
 	// then actionable, then nags.
 	const paymentFailedCard = usePaymentFailedCard({ surface: "v2" });
@@ -363,14 +557,38 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 				isCollapsed,
 			);
 			if (!drop) return;
-			setProjectOrder(drop.order);
-			reorderProjects(drop.order);
-			setProjectGroup(drop.projectId, drop.groupId);
+			const order = tierDropOrder(
+				drop.order,
+				new Set(hiddenProjects.map((project) => project.id)),
+				drop,
+			);
+			setProjectOrder(order);
+			reorderProjects(order);
+			moveToTier(drop.projectId, drop.groupId);
+			if (
+				drop.groupId === FLEET_HIDDEN &&
+				activeProject?.id === drop.projectId
+			) {
+				navigate({ to: "/workspaces" });
+			}
 		},
-		[reorderProjects, setProjectGroup, orderedGroups, isCollapsed],
+		[
+			reorderProjects,
+			moveToTier,
+			orderedGroups,
+			hiddenProjects,
+			isCollapsed,
+			activeProject,
+			navigate,
+		],
 	);
 
-	const showGithubInHeader = !isCollapsed && githubStatus?.reason !== "auth";
+	// Fleet: the notice sits in the Projects heading only while that heading is there.
+	const showGithubInHeader =
+		!isCollapsed &&
+		!cleanView &&
+		isProjectsHeaderShown &&
+		githubStatus?.reason !== "auth";
 	const githubNotice =
 		githubStatus && !showGithubInHeader ? (
 			<DashboardSidebarGithubNotice
@@ -378,47 +596,95 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 				placement={isCollapsed ? "rail" : "row"}
 			/>
 		) : null;
-	const workspaceList = (
-		<DashboardSidebarLanesView
-			githubStatus={showGithubInHeader ? githubStatus : null}
-			isCollapsed={isCollapsed}
-			orderedGroups={orderedGroups}
-			displayedGroups={displayedGroups}
-			projectGroups={projectGroups}
-			displayedHiddenProjects={displayedHiddenProjects}
-			displayedPinnedWorkspaces={displayedPinnedWorkspaces}
-			displayedSessionWorkspaces={displayedSessionWorkspaces}
-			sessionChildren={sessionChildren}
-			workspacesListCollapsed={workspacesListCollapsed}
-			workspaceShortcutLabels={workspaceShortcutLabels}
-			sortMode={sortMode}
-			hostFilter={hostFilter}
-			projectFilterQuery={projectFilterQuery}
-			isFilterActive={isFilterActive}
-			hasNoMatches={hasNoMatches}
-			isProjectDragDisabled={isProjectDragDisabled}
-			onSortModeChange={setSidebarProjectSortMode}
-			onHostFilterChange={setSidebarProjectHostFilter}
-			onProjectFilterQueryChange={setProjectFilterQuery}
-			onShowHiddenProject={showHiddenProject}
+	const allSections = useFleetSettings((state) => state.sections.all);
+	const lists = cleanView ? (
+		<FleetCleanList
+			view={cleanView}
+			pinnedWorkspaces={pinnedWorkspaces}
+			projects={sortedGroups}
+			folders={fleetSortedGroups}
+			sessionWorkspaces={sessionWorkspaces}
+			isHeld={isFleetHeld}
 			onWorkspaceHover={refreshWorkspacePullRequest}
-			onToggleProjectCollapsed={toggleProjectCollapsed}
-			onDeleteSection={deleteSection}
-			onRenameSection={renameSection}
-			onToggleSectionCollapsed={toggleSectionCollapsed}
 		/>
+	) : (
+		<>
+			{!isCollapsed && (
+				<FleetPrioritySection
+					pinnedWorkspaces={displayedPinnedWorkspaces}
+					projects={displayedGroups}
+					folders={fleetSortedGroups}
+					sessionWorkspaces={displayedSessionWorkspaces}
+					isHeld={isFleetHeld}
+					onWorkspaceHover={refreshWorkspacePullRequest}
+				/>
+			)}
+			{!isCollapsed && allSections.includes("recent") && (
+				<FleetRecentSection
+					pinnedWorkspaces={displayedPinnedWorkspaces}
+					projects={displayedGroups}
+					folders={fleetSortedGroups}
+					sessionWorkspaces={displayedSessionWorkspaces}
+					onWorkspaceHover={refreshWorkspacePullRequest}
+				/>
+			)}
+			{!isCollapsed && allSections.includes("queue") && (
+				<FleetQueueSection
+					pinnedWorkspaces={displayedPinnedWorkspaces}
+					projects={displayedGroups}
+					folders={fleetSortedGroups}
+					sessionWorkspaces={displayedSessionWorkspaces}
+					isHeld={isFleetHeld}
+					onWorkspaceHover={refreshWorkspacePullRequest}
+				/>
+			)}
+			<DashboardSidebarLanesView
+				githubStatus={showGithubInHeader ? githubStatus : null}
+				isCollapsed={isCollapsed}
+				orderedGroups={orderedGroups}
+				displayedGroups={displayedGroups}
+				projectGroups={projectGroups}
+				displayedHiddenProjects={displayedHiddenProjects}
+				displayedPinnedWorkspaces={displayedPinnedWorkspaces}
+				displayedSessionWorkspaces={displayedSessionWorkspaces}
+				sessionChildren={sessionChildren}
+				workspacesListCollapsed={workspacesListCollapsed}
+				isProjectsHeaderShown={isProjectsHeaderShown}
+				workspaceShortcutLabels={NO_WORKSPACE_LABELS}
+				sortMode={sortMode}
+				hostFilter={hostFilter}
+				projectFilterQuery={projectFilterQuery}
+				isFilterActive={isFilterActive}
+				hasNoMatches={hasNoMatches}
+				isProjectDragDisabled={isProjectDragDisabled}
+				onSortModeChange={setSidebarProjectSortMode}
+				onHostFilterChange={setSidebarProjectHostFilter}
+				onProjectFilterQueryChange={setProjectFilterQuery}
+				onShowHiddenProject={showHiddenProject}
+				onWorkspaceHover={refreshWorkspacePullRequest}
+				onToggleProjectCollapsed={toggleProjectCollapsed}
+				onDeleteSection={deleteSection}
+				onRenameSection={renameSection}
+				onToggleSectionCollapsed={toggleSectionCollapsed}
+			/>
+		</>
+	);
+	const workspaceList = (
+		<LeavingNowProvider value={leavingNow}>
+			<LeavingIdsProvider value={leavingIds}>{lists}</LeavingIdsProvider>
+		</LeavingNowProvider>
 	);
 	const cardSlot = (
 		<SidebarCardSlot
 			isCollapsed={isCollapsed}
-			entries={[
+			entries={fleetSidebarCards([
 				isPreviewingReleaseNotes ? releaseNotesCard : null,
 				paymentFailedCard,
 				setupScriptCard,
 				gettingStartedCard,
 				releaseNotesCard,
 				hiringCard,
-			]}
+			])}
 		/>
 	);
 
@@ -437,31 +703,59 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 						    dashboard layout, which wraps this sidebar. */}
 						<DashboardSidebarHoverCardOverlay>
 							<DashboardSidebarDndProvider
-								projects={displayedGroups}
+								projects={draggableProjects}
 								pinnedWorkspaces={pinnedWorkspaces}
 								sessionChildren={sessionChildren}
 								isSidebarCollapsed={isCollapsed}
-								workspaceShortcutLabels={workspaceShortcutLabels}
+								workspaceShortcutLabels={NO_WORKSPACE_LABELS}
 								onReorderProjects={handleReorderProjects}
 								isProjectDragDisabled={isProjectDragDisabled}
 								isChildDragDisabled={isChildDragDisabled}
 							>
+								<FleetHoldDragWatch onDragging={setFleetDragging} />
+								<FleetChatsAhead />
 								{isParadevShell ? (
 									!isCollapsed && (
 										<div
 											className="flex h-full flex-col"
 											data-workspace-selection-surface
+											{...fleetHold}
+											onClickCapture={enterClickedRow}
+											onContextMenuCapture={enterClickedRow}
 										>
-											{!isChatSection && <DashboardSidebarShellHeader />}
+											{!isChatSection && <div className="h-1" />}
 											<OverflowFadeContainer
 												fadeEdges={["top", "bottom"]}
-												className="flex-1 overflow-y-auto hide-scrollbar"
+												className={cn(
+													"flex-1 overflow-y-auto hide-scrollbar",
+													!isChatSection && FLEET_LIST_EDGE,
+												)}
 											>
 												{isChannelsEnabled && isChatSection && <ChatsSidebar />}
 												{!isChatSection && (
 													<>
-														{githubNotice}
-														{workspaceList}
+														<FleetGlideList>
+															{githubNotice}
+															{workspaceList}
+														</FleetGlideList>
+														<FleetPinnedHeaders
+															projects={
+																cleanView ? sortedGroups : displayedGroups
+															}
+															pinnedWorkspaces={
+																cleanView
+																	? pinnedWorkspaces
+																	: displayedPinnedWorkspaces
+															}
+															sessionWorkspaces={
+																cleanView
+																	? sessionWorkspaces
+																	: displayedSessionWorkspaces
+															}
+															sessionChildren={sessionChildren}
+															folders={fleetSortedGroups}
+															cleanView={cleanView}
+														/>
 													</>
 												)}
 											</OverflowFadeContainer>
@@ -472,6 +766,9 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 									<div
 										className="flex h-full flex-col border-r border-border bg-sidebar dark:bg-muted/35"
 										data-workspace-selection-surface
+										{...fleetHold}
+										onClickCapture={enterClickedRow}
+										onContextMenuCapture={enterClickedRow}
 									>
 										<DashboardSidebarHeader isCollapsed={isCollapsed} />
 
@@ -481,7 +778,7 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 										>
 											{githubNotice}
 											{isChannelsEnabled && !isCollapsed && <ChatsSidebar />}
-											{workspaceList}
+											<FleetGlideList>{workspaceList}</FleetGlideList>
 										</OverflowFadeContainer>
 										{cardSlot}
 										<div

@@ -38,9 +38,9 @@ function StarNagToastContent({ toastId }: { toastId: string | number }) {
 	}
 
 	return (
-		<div className="group/star-toast w-[356px] rounded-lg border border-border bg-popover p-4 shadow-lg select-text">
+		<div className="group/star-toast w-[356px] rounded-lg border toast-card bg-popover p-3 select-text">
 			<div className="flex items-start justify-between gap-2">
-				<p className="text-sm font-semibold text-popover-foreground">
+				<p className="text-[13px] font-medium leading-5 text-popover-foreground">
 					<Trans>You're all set!</Trans>
 				</p>
 				<button
@@ -49,12 +49,12 @@ function StarNagToastContent({ toastId }: { toastId: string | number }) {
 					aria-label={t({
 						message: "Dismiss",
 					})}
-					className="text-muted-foreground transition-[color,opacity] hover:text-foreground [@media(hover:hover)]:opacity-0 group-hover/star-toast:opacity-100 group-focus-within/star-toast:opacity-100 group-focus-within/toast:opacity-100"
+					className="text-muted-foreground transition-[color,opacity] hover:text-foreground [@media(hover:hover)]:opacity-0 group-hover/star-toast:opacity-100 group-focus-within/star-toast:opacity-100 [[data-sonner-toast]:focus-within_&]:opacity-100"
 				>
 					<X className="size-3.5" />
 				</button>
 			</div>
-			<p className="mt-1 text-xs text-muted-foreground">
+			<p className="mt-px text-xs text-muted-foreground">
 				<Trans>
 					If you're enjoying Paradev so far, a GitHub star helps other
 					developers discover it.

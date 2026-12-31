@@ -416,15 +416,21 @@ export function SessionView({
 	const openFind = useCallback(() => transcriptRef.current?.openFind(), []);
 	const [revealMessageId, setRevealMessageId] = useState<string | null>(null);
 	const clearRevealMessage = useCallback(() => setRevealMessageId(null), []);
-	const returnToComposer = useCallback(
-		(exit: DrawerExit) => composerRef.current?.returnFocus(exit === "history"),
-		[],
-	);
+	const returnToComposer = useCallback((exit: DrawerExit) => {
+		if (exit === "history" && transcriptRef.current?.enterMessages()) return;
+		composerRef.current?.returnFocus(exit === "history");
+	}, []);
 	const enterDrawer = useCallback(
 		(options: { actionableOnly: boolean }) =>
-			drawerRef.current?.focusLast(options) ?? false,
+			drawerRef.current?.focusLast(options) === true ||
+			(!options.actionableOnly &&
+				transcriptRef.current?.enterMessages() === true),
 		[],
 	);
+	const leaveMessages = useCallback((words?: string) => {
+		composerRef.current?.returnFocus();
+		if (words) composerRef.current?.insertPrompt(words);
+	}, []);
 	const steerFirstQueued = useCallback(
 		() => drawerRef.current?.steerFirst(),
 		[],
@@ -892,6 +898,7 @@ export function SessionView({
 												isActive={isActive}
 												onCloseFind={focusComposer}
 												onFork={onFork ? forkWithTranscript : undefined}
+												onLeaveMessages={leaveMessages}
 												onLoadOlder={loadOlder}
 												onRequestItemBodies={session.requestItemBodies}
 												onRespond={onRespond}

@@ -2,6 +2,13 @@ import { Popover, PopoverAnchor, PopoverContent } from "@superset/ui/popover";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useDiffStats } from "renderer/hooks/host-service/useDiffStats";
+import { useDevWorkspaceCreator } from "renderer/hooks/useDevWorkspaceCreator";
+import { FleetSessionCard } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSessionCard";
+import { FleetSessionPictures } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSessionPictures";
+import { useFleetSaid } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetSaid";
+import { useRowStage } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useRowStage";
+import { fleetCardClass } from "renderer/routes/_authenticated/_dashboard/fleet/utils/fleetCardClass";
+import { hoverCardHasNews } from "renderer/routes/_authenticated/_dashboard/fleet/utils/hoverCardHasNews";
 import { useDashboardSidebarHover } from "../../providers/DashboardSidebarHoverProvider";
 import { DashboardSidebarWorkspaceHoverCardContent } from "../DashboardSidebarWorkspaceItem/components/DashboardSidebarWorkspaceHoverCardContent";
 import { DevChatLink } from "../DashboardSidebarWorkspaceItem/components/DashboardSidebarWorkspaceHoverCardContent/components/DevChatLink";
@@ -29,9 +36,14 @@ export function DashboardSidebarHoverCardOverlay({
 	const virtualRef = useRef<Measurable | null>(null);
 	virtualRef.current = anchorElement;
 
+	const said = useFleetSaid(payload?.workspace ?? null);
+	const stage = useRowStage(payload?.workspace ?? null);
+	const creator = useDevWorkspaceCreator(payload?.workspace.id ?? "");
 	const open =
 		hoveredId !== null &&
 		payload !== null &&
+		(stage !== null ||
+			hoverCardHasNews(payload.workspace, said, !!creator?.chatId)) &&
 		!contextMenuOpen &&
 		!hoverCardSuppressed;
 	const diffStats = useDiffStats(hoveredId ?? "", { live: false });
@@ -81,20 +93,43 @@ export function DashboardSidebarHoverCardOverlay({
 					ref={contentRef}
 					side="right"
 					align="start"
-					className="w-72"
+					className={fleetCardClass(stage !== null, said)}
 					data-dashboard-sidebar-hover-card={hasPositioned ? "ready" : ""}
 					onOpenAutoFocus={(event) => event.preventDefault()}
+					// Fleet: Escape is the terminal's, and leaving the row closes the card.
+					onEscapeKeyDown={(event) => {
+						if (stage) event.preventDefault();
+					}}
 					onPointerEnter={cancelClose}
 					onPointerLeave={() => {
 						if (hoveredId) requestClose(hoveredId);
 					}}
 				>
-					<DashboardSidebarWorkspaceHoverCardContent
-						workspace={payload.workspace}
-						diffStats={diffStats}
-						onEditBranchClick={payload.onEditBranchClick}
-						devChatLink={<DevChatLink workspaceId={payload.workspace.id} />}
-					/>
+					{stage ? (
+						<FleetSessionCard
+							workspace={payload.workspace}
+							stage={stage}
+							said={said}
+							pictures={
+								said && (
+									<FleetSessionPictures
+										key={payload.workspace.id}
+										workspaceId={payload.workspace.id}
+										line={said.line}
+									/>
+								)
+							}
+							devChatLink={<DevChatLink workspaceId={payload.workspace.id} />}
+						/>
+					) : (
+						<DashboardSidebarWorkspaceHoverCardContent
+							workspace={payload.workspace}
+							diffStats={diffStats}
+							said={said}
+							onEditBranchClick={payload.onEditBranchClick}
+							devChatLink={<DevChatLink workspaceId={payload.workspace.id} />}
+						/>
+					)}
 				</PopoverContent>
 			)}
 		</Popover>

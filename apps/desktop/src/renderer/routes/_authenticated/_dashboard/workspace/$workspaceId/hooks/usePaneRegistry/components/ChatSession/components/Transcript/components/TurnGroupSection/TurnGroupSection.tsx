@@ -14,10 +14,12 @@ import type { ReactNode } from "react";
 import type { PageLink } from "../../../../../../utils/pageLinks";
 import type { ChatForkTarget } from "../../../../types";
 import { PageLinkCard } from "../../../PageLinkCard";
+import { useTurnFiles } from "../../providers/TurnFilesProvider";
 import { responseMarkdown } from "../../utils/replyFooters";
 import type { TranscriptRow } from "../../utils/transcriptRows";
 import { AttachmentRail, type RailImage } from "../AttachmentRail";
 import { ReplyFooter } from "../ReplyFooter";
+import { TurnFilesButton } from "../TurnFilesButton";
 import { ItemRow } from "./components/ItemRow";
 import { ToolRunRow } from "./components/ToolRunRow";
 import { TurnChangesCard } from "./components/TurnChangesCard";
@@ -99,6 +101,7 @@ export function TurnGroupSection({
 	snapshot,
 }: TurnGroupSectionProps) {
 	const { t } = useLingui();
+	const turnFiles = useTurnFiles();
 	const harness = snapshot.session?.harness;
 	switch (row.kind) {
 		case "working":
@@ -179,9 +182,11 @@ export function TurnGroupSection({
 				/>
 			);
 		case "changed_files":
+			if (turnFiles && !turnFiles.isOpen(row.turnId)) return null;
 			return (
 				<TurnChangesCard
 					files={row.files}
+					isUnderCount={turnFiles !== null}
 					newest={row.newest}
 					toolCallIds={row.toolCallIds}
 					turnId={row.turnId}
@@ -195,7 +200,23 @@ export function TurnGroupSection({
 					item={row.item}
 					onFork={onFork}
 					text={responseMarkdown(snapshot, row.replyIds)}
-				/>
+					worked={
+						row.worked && (
+							<WorkingFor
+								completedAtMs={row.worked.completedAtMs}
+								startedAtMs={row.worked.startedAtMs}
+								stopped={row.worked.stopped}
+							/>
+						)
+					}
+				>
+					{row.changedTurnId && (
+						<TurnFilesButton
+							className="text-inherit text-sm"
+							turnId={row.changedTurnId}
+						/>
+					)}
+				</ReplyFooter>
 			);
 	}
 }

@@ -3,6 +3,7 @@ import { env } from "main/env.main";
 import { isPaneViewContents } from "main/lib/browser/pane-views";
 import { isBrowserPanePopup } from "main/lib/browser/popup-window";
 import { loadReactDevToolsExtension } from "main/lib/extensions";
+import { leavesFleetPage } from "main/lib/fleet-pages";
 import { leavesHtmlPreview } from "main/lib/html-preview-protocol";
 import { safeOpenExternal } from "main/lib/safe-url";
 import { PLATFORM } from "shared/constants";
@@ -50,9 +51,15 @@ function guardWebContents(
 	});
 	contents.on("will-frame-navigate", (event) => {
 		if (event.isMainFrame) return;
-		if (leavesHtmlPreview(event.frame?.url ?? "", event.url)) {
+		if (
+			leavesHtmlPreview(event.frame?.url ?? "", event.url) ||
+			leavesFleetPage(contents, event)
+		) {
 			event.preventDefault();
 		}
+	});
+	contents.on("will-redirect", (event) => {
+		if (leavesFleetPage(contents, event)) event.preventDefault();
 	});
 }
 
@@ -117,3 +124,7 @@ if (env.NODE_ENV === "development" && process.env.RENDERER_REMOTE_DEBUG_PORT) {
 // while staying bounded enough that a runaway leak still surfaces (Tabby
 // raises this to 9000, which masks leaks).
 app.commandLine.appendSwitch("max-active-webgl-contexts", "256");
+
+// Fleet: a private page may do nothing on the network, and Chromium looks up
+// the names in <link rel=dns-prefetch> whatever the page's policy says.
+app.commandLine.appendSwitch("blink-settings", "dnsPrefetchingEnabled=false");

@@ -1,1 +1,0 @@
-export { useCloseRightPaneAreaWhenEmpty } from "./useCloseRightPaneAreaWhenEmpty";

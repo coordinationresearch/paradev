@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@superset/ui/button";
 import { Textarea } from "@superset/ui/textarea";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export function UserMessageEditor({
 	initialText,
@@ -13,11 +13,26 @@ export function UserMessageEditor({
 	onSubmit: (text: string) => void;
 }) {
 	const [text, setText] = useState(initialText);
+	const rootRef = useRef<HTMLDivElement>(null);
+	/** The editor goes away with the focus in it, so the row the arrow keys are on takes it first. */
+	const returnFocus = () =>
+		rootRef.current
+			?.closest<HTMLElement>("[data-walked]")
+			?.focus({ preventScroll: true });
+	const cancel = () => {
+		returnFocus();
+		onCancel();
+	};
 	const submit = () => {
-		if (text.trim()) onSubmit(text);
+		if (!text.trim()) return;
+		returnFocus();
+		onSubmit(text);
 	};
 	return (
-		<div className="ml-auto flex w-full max-w-[min(100%,36rem)] flex-col gap-2">
+		<div
+			className="ml-auto flex w-full max-w-[min(100%,36rem)] flex-col gap-2"
+			ref={rootRef}
+		>
 			<Textarea
 				autoFocus
 				className="max-h-80 rounded-xl bg-foreground/10 font-sans text-sm"
@@ -31,7 +46,7 @@ export function UserMessageEditor({
 				onKeyDown={(event) => {
 					if (event.key === "Escape") {
 						event.preventDefault();
-						onCancel();
+						cancel();
 					} else if (
 						event.key === "Enter" &&
 						!event.shiftKey &&
@@ -47,7 +62,7 @@ export function UserMessageEditor({
 				<span className="mr-auto text-muted-foreground text-xs">
 					<Trans>Later messages are removed.</Trans>
 				</span>
-				<Button onClick={onCancel} size="sm" variant="ghost">
+				<Button onClick={cancel} size="sm" variant="ghost">
 					<Trans>Cancel</Trans>
 				</Button>
 				<Button disabled={!text.trim()} onClick={submit} size="sm">

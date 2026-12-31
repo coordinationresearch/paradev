@@ -350,6 +350,11 @@ export interface BuildWrapperScriptOptions {
 	 * died with its pty a resume candidate.
 	 */
 	reportExit?: boolean;
+	/**
+	 * Fleet: for a harness that is resumed as `<agent> resume <id>` and says
+	 * nothing before its next prompt. The launch report then names the session.
+	 */
+	reportsResumedSession?: boolean;
 	/** Used only when PATH has no such binary, so the user's own install wins. */
 	fallbackBinary?: string;
 }
@@ -366,8 +371,10 @@ export interface BuildWrapperScriptOptions {
  * Harnesses with working native SessionStart hooks fire too; the host upsert
  * makes the duplicate harmless and lets them attach the real session id.
  */
-function buildLaunchReportBlock(): string {
-	return `_superset_skip_launch_report=""
+function buildLaunchReportBlock(reportsResumedSession = false): string {
+	const resumed = reportsResumedSession ? buildResumedSessionBlock() : "";
+	return `_superset_resumed_session=""
+_superset_skip_launch_report=""
 for _superset_arg in "$@"; do
   # Tokens past \`--\` are prompt text, never flags.
   [ "$_superset_arg" = "--" ] && break
@@ -378,16 +385,48 @@ for _superset_arg in "$@"; do
       ;;
   esac
 done
-if [ -z "$_superset_skip_launch_report" ] && [ -n "$SUPERSET_TERMINAL_ID" ] \\
+${resumed}if [ -z "$_superset_skip_launch_report" ] && [ -n "$SUPERSET_TERMINAL_ID" ] \\
   && [ -n "$SUPERSET_HOME_DIR" ] && [ -x "$SUPERSET_HOME_DIR/${MANAGED_NOTIFY_RELATIVE_PATH}" ]; then
   _superset_launch_pid=$$
   (
     sleep 2
     kill -0 "$_superset_launch_pid" 2>/dev/null || exit 0
-    exec "$SUPERSET_HOME_DIR/${MANAGED_NOTIFY_RELATIVE_PATH}" '{"hook_event_name":"SessionStart"}'
+    exec "$SUPERSET_HOME_DIR/${MANAGED_NOTIFY_RELATIVE_PATH}" '{"hook_event_name":"SessionStart"'"$_superset_resumed_session"'}'
   ) >/dev/null 2>&1 </dev/null &
 fi
 
+`;
+}
+
+function buildResumedSessionBlock(): string {
+	return `_superset_is_resume=""
+_superset_takes_value=""
+_superset_is_literal=""
+for _superset_arg in "$@"; do
+  if [ -n "$_superset_takes_value" ]; then
+    _superset_takes_value=""
+    continue
+  fi
+  [ -n "$_superset_is_literal" ] || case "$_superset_arg" in
+    --)
+      [ -n "$_superset_is_resume" ] || break
+      _superset_is_literal="1"
+      continue
+      ;;
+    --*=*|--dangerously-*|--full-auto|--yolo|--search|--oss|--all|--last|--no-alt-screen|--no-daemon|--include-non-interactive|--strict-config|--approve-for-me|--cloud|--worktree|-[!-]?*) continue ;;
+    -*) _superset_takes_value="1"; continue ;;
+  esac
+  if [ -z "$_superset_is_resume" ]; then
+    [ "$_superset_arg" = "resume" ] || break
+    _superset_is_resume="1"
+    continue
+  fi
+  # The first word after \`resume\` names the session. Any other is the prompt.
+  if [[ "$_superset_arg" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]]; then
+    _superset_resumed_session=",\\"session_id\\":\\"$_superset_arg\\""
+  fi
+  break
+done
 `;
 }
 
@@ -412,7 +451,7 @@ export SUPERSET_AGENT_ID="${options.agentId}"
 export SUPERSET_AGENT_LAUNCH_ID="$$-$(date +%s)"
 _superset_owns_launch="1"
 
-${buildLaunchReportBlock()}fi
+${buildLaunchReportBlock(options.reportsResumedSession)}fi
 
 `
 		: "";

@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import type { AutomationPromptSource } from "@superset/db/schema";
 import { Badge } from "@superset/ui/badge";
 import { cn } from "@superset/ui/utils";
-import { format, isSameYear } from "date-fns";
+import { TimeAgo } from "renderer/components/TimeAgo";
 
 interface VersionRowProps {
 	authorName: string | null;
@@ -19,13 +19,6 @@ export function VersionRow({
 	selected,
 	onSelect,
 }: VersionRowProps) {
-	const formatted = format(
-		updatedAt,
-		isSameYear(updatedAt, new Date())
-			? "MMMM d · h:mm a"
-			: "MMMM d, yyyy · h:mm a",
-	);
-
 	return (
 		<button
 			type="button"
@@ -38,7 +31,7 @@ export function VersionRow({
 		>
 			<div className="flex w-full items-center gap-1.5">
 				<span className="truncate text-sm font-medium leading-tight">
-					{formatted}
+					<TimeAgo at={updatedAt} />
 				</span>
 				{source === "agent" && (
 					<Badge variant="secondary" className="px-1 py-0 text-[10px]">

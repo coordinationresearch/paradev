@@ -18,6 +18,14 @@ import {
 	useState,
 } from "react";
 import { resolveHotkeyFromEvent } from "renderer/hotkeys";
+import { FleetSwapFooter } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSwapFooter";
+import {
+	backToGrid,
+	focusPlaced,
+	newInGrid,
+	SWAP_PLACEHOLDER,
+	useGridSwapStore,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridSwap";
 import { useOpenNewWorkspaceInViewedProject } from "renderer/routes/_authenticated/_dashboard/hooks/useOpenNewWorkspaceInViewedProject";
 import { useCommandContext } from "../../core/ContextProvider";
 import { executeCommand } from "../../core/execute";
@@ -28,6 +36,7 @@ import {
 import type { Command as CommandType } from "../../core/types";
 import { CommandListView } from "../CommandListView/CommandListView";
 import { CommandPaletteFooter } from "../CommandPaletteFooter";
+import { usePickMoves } from "../hooks/useFirstRowStaysPicked";
 import { SubPaletteView } from "../SubPaletteView/SubPaletteView";
 import { WorkspaceSwitcherView } from "../WorkspaceList/WorkspaceSwitcherView";
 
@@ -47,9 +56,14 @@ export function CommandPalette() {
 	const reset = useFrameStackStore((s) => s.reset);
 	const openNewWorkspace = useOpenNewWorkspaceInViewedProject();
 
+	const isSwapping = useGridSwapStore((s) => s.isOn);
+	const notePress = useGridSwapStore((s) => s.notePress);
+
 	const context = useCommandContext();
 	const [query, setQuery] = useState("");
 	const [switcherValue, setSwitcherValue] = useState<string | undefined>();
+	const [rootValue, setRootValue] = useState("");
+	const { noteKey, notePointer, hasMoved } = usePickMoves(query);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const depth = frames.length;
 	const currentFrame = frames[depth - 1] ?? null;
@@ -58,8 +72,18 @@ export function CommandPalette() {
 		() => ({
 			selectedValue: switcherValue,
 			onSelectedValueChange: setSwitcherValue,
+			hasMoved,
 		}),
-		[switcherValue],
+		[switcherValue, hasMoved],
+	);
+	const isRootList = root !== "switcher" && depth === 0;
+	const picked = useMemo(
+		() => ({
+			selectedValue: rootValue,
+			onSelectedValueChange: setRootValue,
+			hasMoved,
+		}),
+		[rootValue, hasMoved],
 	);
 
 	const handleOpenChange = useCallback(
@@ -68,6 +92,7 @@ export function CommandPalette() {
 			if (!next) {
 				setQuery("");
 				setSwitcherValue(undefined);
+				setRootValue("");
 				reset();
 			}
 		},
@@ -123,14 +148,16 @@ export function CommandPalette() {
 	// defaultPrevented.
 	const handleRootKeyDown = useCallback(
 		(event: React.KeyboardEvent) => {
+			noteKey(event);
+			notePress(event.metaKey && event.key === "Enter");
 			if (
-				isSwitcher &&
+				(isSwitcher || isSwapping) &&
 				resolveHotkeyFromEvent(event.nativeEvent) === "NEW_WORKSPACE"
 			) {
 				event.preventDefault();
 				event.stopPropagation();
 				handleOpenChange(false);
-				openNewWorkspace();
+				if (!newInGrid()) openNewWorkspace();
 				return;
 			}
 			if (event.key !== "Enter") return;
@@ -140,11 +167,20 @@ export function CommandPalette() {
 			event.preventDefault();
 			button.click();
 		},
-		[isSwitcher, handleOpenChange, openNewWorkspace],
+		[
+			isSwitcher,
+			isSwapping,
+			noteKey,
+			notePress,
+			handleOpenChange,
+			openNewWorkspace,
+		],
 	);
 
 	useEffect(() => {
-		if (!open) setQuery("");
+		if (open) return;
+		setQuery("");
+		setRootValue("");
 	}, [open]);
 
 	// Switching roots while open (⌘⇧K over the switcher, or ⌘. over the
@@ -155,6 +191,7 @@ export function CommandPalette() {
 		previousRoot.current = root;
 		setQuery("");
 		setSwitcherValue(undefined);
+		setRootValue("");
 	}, [root]);
 
 	// A frame can also be opened from outside (⌘P over an open palette).
@@ -164,6 +201,7 @@ export function CommandPalette() {
 	if (seenFrameId !== frameId) {
 		setSeenFrameId(frameId);
 		setQuery("");
+		setRootValue("");
 	}
 
 	const frameTitle = currentFrame ? i18n._(currentFrame.command.title) : null;
@@ -173,9 +211,11 @@ export function CommandPalette() {
 			? t({
 					message: `Search in ${frameTitle}…`,
 				})
-			: isSwitcher
-				? t({ message: "Switch to…" })
-				: t({ message: "Search workspaces, commands, files…" });
+			: isSwapping
+				? SWAP_PLACEHOLDER
+				: isSwitcher
+					? t({ message: "Switch to…" })
+					: t({ message: "Search workspaces, commands, files…" });
 
 	// Radix would focus the first tabbable, which is the back arrow once a
 	// frame is open; typing is what the palette is for.
@@ -196,10 +236,20 @@ export function CommandPalette() {
 	);
 
 	return (
-		<Dialog open={open} onOpenChange={handleOpenChange}>
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (!next) backToGrid();
+				handleOpenChange(next);
+			}}
+		>
 			<DialogContent
 				showCloseButton={false}
 				onOpenAutoFocus={focusInput}
+				onCloseAutoFocus={(event) => {
+					if (focusPlaced()) event.preventDefault();
+				}}
+				onClickCapture={(event) => notePress(event.metaKey)}
 				onInteractOutside={(event) => {
 					// The toggle's own click closes the palette; closing here too would reopen it.
 					if (
@@ -222,9 +272,22 @@ export function CommandPalette() {
 				</DialogHeader>
 				<Command
 					onKeyDown={handleRootKeyDown}
+					onPointerMove={notePointer}
 					shouldFilter={false}
-					value={isSwitcher ? (switcherValue ?? "") : undefined}
-					onValueChange={isSwitcher ? setSwitcherValue : undefined}
+					value={
+						isSwitcher
+							? (switcherValue ?? "")
+							: isRootList
+								? rootValue
+								: undefined
+					}
+					onValueChange={
+						isSwitcher
+							? setSwitcherValue
+							: isRootList
+								? setRootValue
+								: undefined
+					}
 					className="[&_[cmdk-group-heading]]:text-muted-foreground **:data-[slot=command-input-wrapper]:h-11 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-4 [&_[cmdk-input-wrapper]_svg]:w-4 [&_[cmdk-input]]:h-11 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-[7px] [&_[cmdk-list]]:max-h-[min(500px,calc(80vh-3rem))]"
 				>
 					<CommandInput
@@ -245,10 +308,18 @@ export function CommandPalette() {
 						) : isSwitcher ? (
 							<WorkspaceSwitcherView query={query} cycle={cycle} />
 						) : (
-							<CommandListView query={query} onSelect={handleSelect} />
+							<CommandListView
+								query={query}
+								onSelect={handleSelect}
+								picked={picked}
+							/>
 						)}
 					</QueryContext.Provider>
-					{!currentFrame && !isSwitcher ? <CommandPaletteFooter /> : null}
+					{currentFrame || isSwitcher ? null : !isSwapping ? (
+						<CommandPaletteFooter />
+					) : (
+						<FleetSwapFooter />
+					)}
 				</Command>
 			</DialogContent>
 		</Dialog>

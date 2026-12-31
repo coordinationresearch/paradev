@@ -1,4 +1,4 @@
-import { formatClockTime, formatDate } from "@superset/i18n/format";
+import { formatRelativeOrDate } from "@superset/i18n/format";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -9,14 +9,5 @@ const startOfDay = (date: Date) =>
 export const daysAgo = (at: Date, now: Date) =>
 	Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
 
-/** When a chat last moved, as a list row says it: the time today, the weekday this week, else a short date. */
-export function listTime(at: Date, now: Date): string {
-	const days = daysAgo(at, now);
-	if (days <= 0) return formatClockTime(at);
-	if (days < 7) return formatDate(at, { weekday: "short" });
-	return formatDate(at, {
-		month: "short",
-		day: "numeric",
-		year: at.getFullYear() === now.getFullYear() ? undefined : "numeric",
-	});
-}
+/** When a chat last moved, as a list row says it: "5m ago", or a date past a week. */
+export const listTime = (at: Date, now: Date) => formatRelativeOrDate(at, now);

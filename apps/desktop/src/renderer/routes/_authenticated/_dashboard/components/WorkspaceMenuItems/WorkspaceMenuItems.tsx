@@ -24,6 +24,9 @@ import type { MenuParts } from "renderer/lib/menuParts";
 import { useDashboardSidebarPortKill } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/hooks/useDashboardSidebarPortKill";
 import { useDashboardSidebarWorkspacePorts } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/providers/DashboardSidebarPortsProvider";
 import { WorkspaceMoveMenu } from "renderer/routes/_authenticated/_dashboard/components/WorkspaceMoveMenu";
+import { FleetMergeSub } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMergeSub";
+import { FleetMoveSub } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMoveSub";
+import { FleetPrioritySub } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetPrioritySub";
 import { useCopyShareLink } from "renderer/routes/_authenticated/_dashboard/hooks/useCopyShareLink";
 import type {
 	MovableWorkspace,
@@ -99,6 +102,7 @@ export function WorkspaceMenuItems({
 		useDashboardSidebarPortKill();
 	const ports = portGroup?.ports ?? [];
 	const deleteHotkeyText = useHotkeyDisplay("CLOSE_WORKSPACE").text;
+	const renameHotkeyText = useHotkeyDisplay("FLEET_RENAME").text;
 	const showDeleteShortcut =
 		showDeleteHotkey && deleteHotkeyText !== "Unassigned";
 
@@ -111,23 +115,35 @@ export function WorkspaceMenuItems({
 				</>
 			) : null}
 			{leadingItems}
-			<Item onSelect={actions.onTogglePin}>
-				{state.isPinned ? (
-					<>
-						<LuPinOff className={icon} />
-						<Trans>Unpin</Trans>
-					</>
-				) : (
-					<>
-						<LuPin className={icon} />
-						<Trans>Pin</Trans>
-					</>
-				)}
-			</Item>
+			{(state.isPinned || state.isCloudWorkspace) && (
+				<Item onSelect={actions.onTogglePin}>
+					{state.isPinned ? (
+						<>
+							<LuPinOff className={icon} />
+							<Trans>Unpin</Trans>
+						</>
+					) : (
+						<>
+							<LuPin className={icon} />
+							<Trans>Pin</Trans>
+						</>
+					)}
+				</Item>
+			)}
+			{!state.isCloudWorkspace && (
+				<>
+					<FleetPrioritySub parts={parts} workspaceId={state.workspaceId} />
+					<FleetMoveSub parts={parts} workspaceId={state.workspaceId} />
+					<FleetMergeSub parts={parts} workspaceId={state.workspaceId} />
+				</>
+			)}
 			{actions.onRename && (
 				<Item onSelect={actions.onRename}>
 					<LuPencil className={icon} />
 					<Trans>Rename</Trans>
+					{renameHotkeyText !== "Unassigned" && (
+						<Shortcut>{renameHotkeyText}</Shortcut>
+					)}
 				</Item>
 			)}
 			<Separator />
@@ -186,13 +202,14 @@ export function WorkspaceMenuItems({
 				</Item>
 			)}
 			{groupItems}
-			{move && (
+			{move?.directions.includes("to-cloud") && (
 				<>
 					<Separator />
 					<WorkspaceMoveMenu
 						parts={parts}
 						workspace={move.workspace}
-						directions={move.directions}
+						// Fleet's own menu, above, moves to a computer.
+						directions={["to-cloud"]}
 					/>
 				</>
 			)}

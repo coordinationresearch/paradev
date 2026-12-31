@@ -10,6 +10,7 @@ import {
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "@superset/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
 import {
 	HiCheck,
@@ -17,6 +18,7 @@ import {
 	HiOutlineServer,
 } from "react-icons/hi2";
 import { useNewWorkspacePage } from "renderer/hooks/useNewWorkspacePage";
+import type { FleetMacPill } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetMacPill";
 import { CloudGlyph } from "renderer/routes/_authenticated/components/CloudGlyph";
 import {
 	FORM_PICKER_MENU_CLASS,
@@ -45,6 +47,8 @@ interface DevicePickerProps {
 	disabled?: boolean;
 	/** False on surfaces that can only launch on a host. */
 	offersCloud?: boolean;
+	/** Fleet: the chosen Mac's own icon, load and tooltip, in New Workspace's overlay. */
+	fleetPill?: FleetMacPill;
 }
 
 function getSelectedIcon(
@@ -68,6 +72,7 @@ export function DevicePicker({
 	showLocalOnlineState = false,
 	disabled,
 	offersCloud = true,
+	fleetPill,
 }: DevicePickerProps) {
 	const { t } = useLingui();
 	const { machineId } = useLocalHostService();
@@ -102,24 +107,42 @@ export function DevicePicker({
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger asChild disabled={disabled}>
-				<FormPickerTrigger
-					className={cn("max-w-[140px]", className)}
-					aria-label={t({
-						message: `Device: ${selectedLabel}`,
-					})}
-					title={selectedLabel}
-				>
-					{getSelectedIcon(
-						hostId,
-						machineId,
-						isNewPage ? "size-3.5 shrink-0" : "size-4 shrink-0",
-					)}
-					<span className="truncate">{selectedLabel}</span>
-					{selectedOnline !== null && <OnlineDot online={selectedOnline} />}
-					<PickerChevron />
-				</FormPickerTrigger>
-			</DropdownMenuTrigger>
+			<Tooltip disableHoverableContent>
+				<DropdownMenuTrigger asChild disabled={disabled}>
+					{/* Fleet: the menu gives focus back as it closes, which would open the tooltip again and leave it there. */}
+					<TooltipTrigger asChild onFocus={(event) => event.preventDefault()}>
+						<FormPickerTrigger
+							className={cn(
+								fleetPill?.load ? "max-w-[200px]" : "max-w-[140px]",
+								className,
+							)}
+							aria-label={t({
+								message: `Device: ${selectedLabel}`,
+							})}
+							title={fleetPill?.title ? undefined : selectedLabel}
+						>
+							{fleetPill?.icon ||
+								getSelectedIcon(
+									hostId,
+									machineId,
+									isNewPage ? "size-3.5 shrink-0" : "size-4 shrink-0",
+								)}
+							<span className="truncate">{selectedLabel}</span>
+							{selectedOnline !== false && fleetPill?.load
+								? fleetPill.load
+								: selectedOnline !== null && (
+										<OnlineDot online={selectedOnline} />
+									)}
+							<PickerChevron />
+						</FormPickerTrigger>
+					</TooltipTrigger>
+				</DropdownMenuTrigger>
+				{fleetPill?.title && (
+					<TooltipContent side="bottom" className="max-w-sm">
+						{fleetPill.title}
+					</TooltipContent>
+				)}
+			</Tooltip>
 			<DropdownMenuContent
 				align="start"
 				className={cn("w-72", FORM_PICKER_MENU_CLASS)}

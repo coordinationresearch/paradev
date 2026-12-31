@@ -14,9 +14,9 @@ import {
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
 import { useDashboardSidebarSectionRename } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/components/DashboardSidebarSectionRenameContext";
-import { useDashboardSidebarState } from "renderer/routes/_authenticated/hooks/useDashboardSidebarState";
+import { useDashboardSidebarActions } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/providers/DashboardSidebarActionsProvider";
 import { useProjectDeletionHosts } from "renderer/routes/_authenticated/hooks/useProjectDeletionHosts";
-import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
+import { useHostWorkspacesReader } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { useWorkspaceCreates } from "renderer/stores/workspace-creates";
 import type { DashboardSidebarProject } from "../../../../types";
@@ -66,7 +66,7 @@ export function useDashboardSidebarProjectSectionActions({
 		setProjectHidden,
 		toggleProjectCollapsed,
 		toggleSectionCollapsed,
-	} = useDashboardSidebarState();
+	} = useDashboardSidebarActions(); // Fleet: stable, unlike the state hook, which changes with every workspace
 	const canDeleteProject =
 		useProjectDeletionHosts(projectHostIds).hostIds.length > 0;
 	const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -74,8 +74,10 @@ export function useDashboardSidebarProjectSectionActions({
 	// pointing at a workspace the sidebar no longer shows (or that no longer
 	// exists), so both land on the workspaces list first.
 	const router = useRouter();
-	const { workspaces: hostWorkspaces } = useHostWorkspaces();
+	// Fleet: read at click time, so sections don't re-render on every list change.
+	const readHostWorkspaces = useHostWorkspacesReader();
 	const leaveProjectIfActive = () => {
+		const hostWorkspaces = readHostWorkspaces().workspaces;
 		const activeWorkspaceMatch = router.matchRoute({
 			to: "/workspace/$workspaceId",
 		} as Parameters<typeof router.matchRoute>[0]) as

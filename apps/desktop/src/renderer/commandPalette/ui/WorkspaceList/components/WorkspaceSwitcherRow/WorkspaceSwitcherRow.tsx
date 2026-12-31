@@ -3,6 +3,10 @@ import { useFormat } from "@superset/i18n/react";
 import { CommandItem } from "@superset/ui/command";
 import { cn } from "@superset/ui/utils";
 import { Monitor, MonitorOff } from "lucide-react";
+import type { MessageSnippet } from "main/lib/fleet-messages/find-messages";
+import { FleetMarkIcon } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMarkIcon";
+import { FleetSaidLine } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetSaidLine";
+import { splitMark } from "renderer/routes/_authenticated/_dashboard/fleet/utils/queue";
 import { WorkspaceChecksDot } from "renderer/routes/_authenticated/_dashboard/workspaces/components/WorkspaceChecksDot";
 import { WorkspaceProjectIcon } from "renderer/routes/_authenticated/_dashboard/workspaces/components/WorkspaceProjectIcon";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
@@ -16,6 +20,8 @@ interface WorkspaceSwitcherRowProps {
 	workspace: AccessibleV2Workspace;
 	isCurrent: boolean;
 	query: string;
+	/** Fleet: where the typed words were said, when the name lacks them. */
+	said?: MessageSnippet;
 	onSelect: () => void;
 }
 
@@ -23,10 +29,13 @@ export function WorkspaceSwitcherRow({
 	workspace,
 	isCurrent,
 	query,
+	said,
 	onSelect,
 }: WorkspaceSwitcherRowProps) {
 	const { t } = useLingui();
 	const { formatAge } = useFormat();
+	// Fleet: a mark is drawn as its icon, never as the emoji in the name.
+	const { priority, rest: shownName } = splitMark(workspace.name);
 	const projectName = workspace.projectName ?? t({ message: "Session" });
 	const isUnread =
 		workspace.agentStatus === "review" ||
@@ -45,6 +54,7 @@ export function WorkspaceSwitcherRow({
 			className={cn(
 				"gap-2.5 text-[13px]",
 				isCurrent ? "text-muted-foreground" : "text-foreground",
+				said && "flex-wrap gap-y-0.5",
 			)}
 		>
 			<span className="flex size-4 shrink-0 items-center justify-center">
@@ -57,7 +67,13 @@ export function WorkspaceSwitcherRow({
 						isUnread && "font-semibold",
 					)}
 				>
-					<MatchedText text={workspace.name} query={query} />
+					{priority && (
+						<FleetMarkIcon
+							priority={priority}
+							className="mr-1 inline-block align-[-0.06em]"
+						/>
+					)}
+					<MatchedText text={shownName} query={query} />
 				</span>
 				{/* Clips rather than overlapping the right cluster when the name takes the room. */}
 				<span className="flex max-w-[55%] min-w-0 flex-[0_1_auto] items-center gap-1.5 overflow-hidden text-[11.5px] text-muted-foreground">
@@ -107,6 +123,7 @@ export function WorkspaceSwitcherRow({
 						: formatAge(workspaceActivityAt(workspace))}
 				</span>
 			</span>
+			{said ? <FleetSaidLine said={said} /> : null}
 		</CommandItem>
 	);
 }

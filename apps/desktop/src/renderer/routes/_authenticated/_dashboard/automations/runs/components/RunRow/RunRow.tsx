@@ -1,6 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { i18n } from "@superset/i18n";
-import { useFormat } from "@superset/i18n/react";
 import type { RouterOutputs } from "@superset/trpc";
 import { Button } from "@superset/ui/button";
 import { Checkbox } from "@superset/ui/checkbox";
@@ -11,6 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { LuChevronRight, LuExternalLink } from "react-icons/lu";
 import { MarqueeText } from "renderer/components/MarqueeText";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import {
 	TRIGGER_PROVIDERS,
 	type TriggerProvider,
@@ -46,7 +46,6 @@ export function RunRow({
 	columnCount,
 }: RunRowProps) {
 	const { t } = useLingui();
-	const { formatDateTime } = useFormat();
 	const navigate = useNavigate();
 	const [nameFocused, setNameFocused] = useState(false);
 
@@ -117,7 +116,7 @@ export function RunRow({
 				</TableCell>
 
 				<TableCell className="text-muted-foreground text-xs tabular-nums">
-					{formatDateTime(new Date(run.createdAt))}
+					<TimeAgo at={run.createdAt} />
 				</TableCell>
 
 				<TableCell>

@@ -9,6 +9,7 @@ import { CLOUD_HOST_ID } from "@superset/shared/host-routing";
 import { nextOccurrenceAfter } from "@superset/shared/rrule";
 import type { RouterOutputs } from "@superset/trpc";
 import { useCloudWorkspaces } from "renderer/hooks/useCloudWorkspaces";
+import { useNow } from "renderer/hooks/useNow";
 import { authClient } from "renderer/lib/auth-client";
 import { DevicePicker } from "renderer/routes/_authenticated/components/DashboardNewWorkspaceModal/components/DashboardNewWorkspaceForm/components/DevicePicker";
 import type {
@@ -65,7 +66,8 @@ export function TriggersCard({
 	options,
 	optionState,
 }: TriggersCardProps) {
-	const { formatDateTime } = useFormat();
+	const { formatDateTime, formatRelativeOrDate } = useFormat();
+	const now = useNow(60_000);
 	const cloud = hostId === CLOUD_HOST_ID;
 	const { data: session } = authClient.useSession();
 	const { workspaces: cloudWorkspaces } = useCloudWorkspaces();
@@ -90,9 +92,8 @@ export function TriggersCard({
 			});
 			if (!next) return null;
 			return (
-				<span>
-					{"Next run "}
-					{formatDateTime(next, {
+				<span
+					title={formatDateTime(next, {
 						weekday: "short",
 						month: "short",
 						day: "numeric",
@@ -101,6 +102,9 @@ export function TriggersCard({
 						timeZoneName: "short",
 						timeZone: config.timezone,
 					})}
+				>
+					{"Next run "}
+					{formatRelativeOrDate(next, now)}
 				</span>
 			);
 		} catch {

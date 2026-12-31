@@ -10,7 +10,7 @@ export function PaneHeaderActions<TData>({
 	context: RendererContext<TData>;
 }) {
 	return (
-		<div className="flex shrink-0 items-center gap-1">
+		<div className="flex shrink-0 items-center gap-1 empty:hidden">
 			{actions.map((action, _index) => {
 				const icon =
 					typeof action.icon === "function"

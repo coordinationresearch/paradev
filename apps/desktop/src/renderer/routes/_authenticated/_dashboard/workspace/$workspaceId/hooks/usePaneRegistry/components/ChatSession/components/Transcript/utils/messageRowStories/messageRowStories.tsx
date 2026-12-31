@@ -65,6 +65,7 @@ function answeringLink(answers: HostAnswers): TRPCLink<AppRouter> {
 
 const hostWorkspaces = {
 	workspaces: [{ id: STORY_WORKSPACE_ID, name: "checkout-redesign" }],
+	findWorkspace: () => undefined,
 	isReady: true,
 } as unknown as NonNullable<ContextType<typeof HostWorkspacesContext>>;
 

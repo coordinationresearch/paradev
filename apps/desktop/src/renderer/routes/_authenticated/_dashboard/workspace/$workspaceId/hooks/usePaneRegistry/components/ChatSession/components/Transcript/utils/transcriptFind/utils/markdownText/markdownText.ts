@@ -4,7 +4,11 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 
 const processor = unified().use(remarkParse).use(remarkGfm);
-type MarkdownNode = ReturnType<typeof processor.parse>["children"][number];
+export type MarkdownNode = ReturnType<
+	typeof processor.parse
+>["children"][number];
+
+export const parseMarkdown = (text: string) => processor.parse(text);
 
 function blockText(node: MarkdownNode): string {
 	switch (node.type) {

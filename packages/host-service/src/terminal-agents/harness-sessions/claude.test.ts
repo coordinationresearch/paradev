@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { claudeProjectDirName } from "@superset/agent-setup/claude-project-links";
-import { claudeSessionStore } from "./claude";
+import { claudeSessionStore, hasClaudeSession } from "./claude";
 
 const created: string[] = [];
 
@@ -67,18 +67,22 @@ describe("claudeSessionStore.hasSession", () => {
 		return configDir;
 	}
 
-	const ask = (configDir: string) =>
-		claudeSessionStore.hasSession?.({
-			sessionId,
-			worktreePath: "/work/tree",
-			env: { CLAUDE_CONFIG_DIR: configDir },
-		});
+	const query = (configDir: string) => ({
+		sessionId,
+		worktreePath: "/work/tree",
+		env: { CLAUDE_CONFIG_DIR: configDir },
+	});
 
 	test("answers false only after searching every project directory", () => {
-		expect(ask(configWithProjects(10))).toBe(false);
+		expect(claudeSessionStore.hasSession(query(configWithProjects(10)))).toBe(
+			false,
+		);
 	});
 
 	test("answers unknown when the search stopped at its cap", () => {
-		expect(ask(configWithProjects(5_000))).toBeNull();
+		// The worktree's own directory makes five.
+		const configDir = configWithProjects(4);
+		expect(hasClaudeSession(query(configDir), 4)).toBeNull();
+		expect(hasClaudeSession(query(configDir), 5)).toBe(false);
 	});
 });

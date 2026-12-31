@@ -45,6 +45,8 @@ export interface SubagentHarness {
 	parseTranscript(text: string): ParsedSubagentTranscript;
 	/** A title kept beside the transcript rather than inside it, if any. */
 	readDescription(transcriptPath: string): string | undefined;
+	/** Fleet: when the child was stopped partway, which fires no stop event. */
+	interruptedAt(transcriptPath: string): number | undefined;
 }
 
 /** Hook event names that end a child's turn in the Claude schema and its forks. */
@@ -56,6 +58,7 @@ const defaults: Omit<SubagentHarness, "parseTranscript"> = {
 	resolveTranscriptPath: (hint) =>
 		hint.agentTranscriptPath || hint.transcriptPath || undefined,
 	readDescription: () => undefined,
+	interruptedAt: () => undefined,
 };
 
 /**

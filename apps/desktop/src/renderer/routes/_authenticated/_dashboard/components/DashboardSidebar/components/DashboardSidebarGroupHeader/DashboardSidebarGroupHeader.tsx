@@ -46,6 +46,7 @@ export const DashboardSidebarGroupHeader = forwardRef<
 		// biome-ignore lint/a11y/noStaticElementInteractions: The header acts as a single toggle target while preserving nested inline controls in edit mode.
 		<div
 			ref={ref}
+			data-fleet-glide=""
 			role={isEditing ? undefined : "button"}
 			tabIndex={isEditing ? undefined : 0}
 			onClick={isEditing ? undefined : onToggleCollapse}

@@ -411,8 +411,10 @@ class BrowserManager extends EventEmitter {
 	 */
 	registerHostWindow(wc: Electron.WebContents): void {
 		wc.on("before-input-event", (event, input) => {
-			if (input.type !== "keyDown") return;
 			if (!wc.focusedFrame?.parent) return;
+			const command = this.commandKey(input);
+			if (command) this.emit(`host-key-forward:${wc.id}`, command);
+			if (input.type !== "keyDown") return;
 			const key = this.forwardableKey(input);
 			if (!key) return;
 			event.preventDefault();
@@ -1273,6 +1275,29 @@ class BrowserManager extends EventEmitter {
 		menu.popup(window ? { window } : undefined);
 	}
 
+	/**
+	 * Fleet: ⌘ going down or up by itself, or null for any other key. A shortcut
+	 * the page keeps counts as ⌘ going up. The page gets the key either way.
+	 */
+	private commandKey(input: Electron.Input): ForwardedKey | null {
+		const isDown = input.type === "keyDown";
+		const isCommand = input.key === "Meta" && !input.isAutoRepeat;
+		const isPageShortcut =
+			isDown &&
+			input.meta &&
+			input.key !== "Meta" &&
+			!this.forwardableKey(input);
+		if (!isCommand && !isPageShortcut) return null;
+		return {
+			key: "Meta",
+			code: "MetaLeft",
+			meta: isCommand && isDown,
+			control: false,
+			alt: false,
+			shift: false,
+		};
+	}
+
 	/** The keystroke as a forwardable chord, or null when it is not one. */
 	private forwardableKey(input: Electron.Input): ForwardedKey | null {
 		const chord = chordFromInput(input);
@@ -1284,6 +1309,7 @@ class BrowserManager extends EventEmitter {
 			control: input.control,
 			alt: input.alt,
 			shift: input.shift,
+			...(input.isAutoRepeat && { repeat: true as const }),
 		};
 	}
 
@@ -1295,6 +1321,8 @@ class BrowserManager extends EventEmitter {
 	// untouched, keeping in-page shortcuts (copy/paste/find/…) working.
 	private setupBeforeInput(paneId: string, wc: Electron.WebContents): void {
 		const handler = (event: Electron.Event, input: Electron.Input): void => {
+			const command = this.commandKey(input);
+			if (command) this.emit(`key-forward:${paneId}`, command);
 			if (input.type !== "keyDown") return;
 
 			if ((input.meta || input.control) && !input.shift && !input.alt) {

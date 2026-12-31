@@ -9,6 +9,10 @@ import {
 	useSidebarWorkspaceStatus,
 } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/providers/DashboardSidebarWorkspaceStatusProvider";
 import { isWorkspaceRouteActive } from "renderer/routes/_authenticated/_dashboard/components/DashboardSidebar/utils/isWorkspaceRouteActive";
+import {
+	editableName,
+	renamedTo,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/sessionRename";
 import { useWorkspaceMenuActions } from "renderer/routes/_authenticated/_dashboard/hooks/useWorkspaceMenuActions";
 import { navigateToWorkspaceAndThen } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
 import { useOptimisticActions } from "renderer/routes/_authenticated/hooks/useOptimisticActions";
@@ -101,7 +105,7 @@ export function useDashboardSidebarWorkspaceItemActions({
 	};
 
 	const startRename = () => {
-		setRenameValue(workspaceName);
+		setRenameValue(editableName(workspaceName));
 		setIsRenaming(true);
 	};
 
@@ -112,10 +116,11 @@ export function useDashboardSidebarWorkspaceItemActions({
 
 	const submitRename = () => {
 		setIsRenaming(false);
-		const trimmed = renameValue.trim();
-		if (!trimmed || trimmed === workspaceName) return;
-		setPendingName(trimmed);
-		workspaceActions.renameWorkspace(workspaceId, trimmed, {
+		// Fleet: the box leaves out the mark, stage icon and tag; they go back on here.
+		const next = renamedTo(workspaceName, renameValue);
+		if (!next) return;
+		setPendingName(next);
+		workspaceActions.renameWorkspace(workspaceId, next, {
 			cloud: isCloudWorkspace,
 		});
 	};

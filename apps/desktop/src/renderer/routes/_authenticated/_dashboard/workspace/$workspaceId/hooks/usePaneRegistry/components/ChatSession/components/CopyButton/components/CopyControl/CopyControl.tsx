@@ -11,6 +11,7 @@ export function CopyControl({
 	label,
 	text,
 	showLabel,
+	labelClassName,
 	clipboard,
 }: {
 	className?: string;
@@ -18,6 +19,7 @@ export function CopyControl({
 	label: string;
 	text: string;
 	showLabel?: boolean;
+	labelClassName?: string;
 	clipboard: ReturnType<typeof useCopyToClipboard>;
 }) {
 	const { t } = useLingui();
@@ -49,7 +51,7 @@ export function CopyControl({
 			type="button"
 		>
 			<Icon className={iconClassName} />
-			{showLabel && status}
+			{showLabel && <span className={labelClassName}>{status}</span>}
 		</button>
 	);
 }

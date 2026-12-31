@@ -18,6 +18,9 @@ import {
 import type { TRPCLink } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import type { ReactNode } from "react";
+import { env } from "renderer/env.renderer";
+import type { UseHostWorkspacesResult } from "renderer/hooks/host-workspaces/useHostWorkspaces";
+import { HostWorkspacesContext } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { ChatPaneActionsProvider } from "../../providers/ChatPaneActionsProvider";
 import { ChatLink } from "./ChatLink";
 
@@ -103,7 +106,7 @@ test("a pull request link gets the GitHub card, with a link to open it", async (
 		assignees: [],
 		updatedAt: new Date().toISOString(),
 	});
-	expect(link.textContent).toBe("superset-sh/superset#8329");
+	expect(link?.textContent).toBe("superset-sh/superset#8329");
 	link.focus();
 	await screen.findByText("feat(chat): load whole sessions");
 	expect(asked.map(({ path }) => path)).toEqual(["github.getWorkItem"]);
@@ -181,4 +184,36 @@ test("right-clicking a link opens its own menu, not the pane's, and copies it", 
 		if (original) Object.defineProperty(navigator, "clipboard", original);
 		else Reflect.deleteProperty(navigator, "clipboard");
 	}
+});
+
+test("a session link shows the session's stage and time now, and copies as written", () => {
+	const session = {
+		id: "ws-1",
+		name: "🧾 Invoice totals ⏳ 3h",
+		tags: ["🔥 grill"],
+	};
+	const archived = { ...session, id: "ws-2", archivedAt: 5 };
+	const hosts = {
+		workspaces: [session],
+		findWorkspace: (id: string) =>
+			[session, archived].find((row) => row.id === id),
+	} as unknown as UseHostWorkspacesResult;
+	const href = (id: string) =>
+		`${env.NEXT_PUBLIC_WEB_URL.replace(/\/$/, "")}/workspaces/${id}`;
+	const show = (id: string, words: ReactNode) =>
+		render(
+			<HostWorkspacesContext.Provider value={hosts}>
+				<ChatLink href={href(id)}>{words}</ChatLink>
+			</HostWorkspacesContext.Provider>,
+		).container.querySelector("a");
+
+	const link = show("ws-1", "✋ the totals ⏳ 2h");
+	expect(link?.textContent).toBe("🔥\u00a0the totals3h");
+	expect(link?.dataset.sourceText).toBe("✋ the totals ⏳ 2h");
+	const bold = show("ws-1", ["✋ ", <b key="b">the totals</b>, " ⏳ 2h"]);
+	expect(bold?.textContent).toBe("🔥\u00a0the totals3h");
+	expect(bold?.dataset.sourceText).toBe("✋ the totals ⏳ 2h");
+	expect(show("ws-2", "✋ the totals ⏳ 2h")?.textContent).toBe("the totals");
+	const gone = "✋ the invoices ⏳ 2h";
+	expect(show("ws-gone", gone)?.textContent).toBe(gone);
 });

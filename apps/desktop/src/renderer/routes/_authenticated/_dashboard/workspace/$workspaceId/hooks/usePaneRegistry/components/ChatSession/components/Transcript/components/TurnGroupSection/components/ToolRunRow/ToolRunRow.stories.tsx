@@ -22,6 +22,7 @@ import {
 } from "../../../ToolCallRow/fixtures";
 import {
 	expectLaidOut,
+	finishAnimations,
 	NARROW_PANE,
 	paneDecorator,
 	WIDE_PANE,
@@ -140,6 +141,7 @@ export const MixedPluginsExpanded: Story = {
 		const canvas = within(canvasElement);
 		for (const call of mixed)
 			await userEvent.click(canvas.getByRole("button", { name: call.title }));
+		await finishAnimations(canvasElement);
 		await expect(canvas.getByText(/account_not_linked/)).toBeVisible();
 		await expect(
 			canvas.getByText("Could not load Stripe accounts."),

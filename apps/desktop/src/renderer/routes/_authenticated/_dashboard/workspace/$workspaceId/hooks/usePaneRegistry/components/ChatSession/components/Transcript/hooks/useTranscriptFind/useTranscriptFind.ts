@@ -87,12 +87,16 @@ function insideForeignFindScope(event: KeyboardEvent): boolean {
 
 function revealRect(viewport: HTMLElement, rect: DOMRect, center: boolean) {
 	const bounds = viewport.getBoundingClientRect();
-	const top = bounds.top + REVEAL_MARGIN_PX;
+	const topMargin = Math.max(
+		REVEAL_MARGIN_PX,
+		Number.parseFloat(getComputedStyle(viewport).scrollPaddingTop) || 0,
+	);
+	const top = bounds.top + topMargin;
 	const bottom = bounds.bottom - REVEAL_MARGIN_PX;
 	if (rect.top >= top && rect.bottom <= bottom) return;
 	const offset = center
-		? Math.max(REVEAL_MARGIN_PX, (bounds.height - rect.height) / 2)
-		: REVEAL_MARGIN_PX;
+		? Math.max(topMargin, (bounds.height - rect.height) / 2)
+		: topMargin;
 	viewport.scrollTop += rect.top - bounds.top - offset;
 }
 

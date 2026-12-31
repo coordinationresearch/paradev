@@ -79,7 +79,7 @@ export function ActivityPanelAside({ workspaceId }: { workspaceId: string }) {
 					className="pointer-events-none invisible absolute h-0"
 					ref={attachAnchor}
 					style={{
-						top: PANEL_TOP_GAP_PX,
+						top: `calc(var(--pane-top-inset, 0px) + ${PANEL_TOP_GAP_PX}px)`,
 						right: PANEL_EDGE_GAP_PX,
 						width: PANEL_WIDTH_PX,
 					}}
@@ -91,7 +91,7 @@ export function ActivityPanelAside({ workspaceId }: { workspaceId: string }) {
 					aria-hidden={!shown}
 					inert={!shown}
 					className={cn(
-						"pointer-events-none absolute inset-y-0 z-10 flex min-h-0 origin-top-right flex-col py-2 transition-[opacity,translate,scale,visibility] will-change-[opacity,translate,scale] motion-reduce:transition-none",
+						"pointer-events-none absolute top-[var(--pane-top-inset,0px)] bottom-0 z-10 flex min-h-0 origin-top-right flex-col py-2 transition-[opacity,translate,scale,visibility] will-change-[opacity,translate,scale] motion-reduce:transition-none",
 						shown
 							? "visible translate-y-0 scale-100 opacity-100 duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
 							: "invisible -translate-y-1 scale-[0.98] opacity-0 duration-150 ease-[cubic-bezier(0.4,0,1,1)]",

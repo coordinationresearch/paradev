@@ -84,7 +84,10 @@ export const PAGE_PINCH_ZOOM_RUNTIME_SOURCE = `(onZoom = () => {}, isLocked = ()
 		}
 		report();
 	}, { passive: false });
-	return { enable: () => { enabled = true; report(); } };
+	return {
+		enable: () => { enabled = true; report(); },
+		reset: () => { scale = 1; x = 0; y = 0; report(); },
+	};
 }`;
 
 export const NEXT_PAGE_VIEWPORT_ZOOM_SCRIPT = `(() => {

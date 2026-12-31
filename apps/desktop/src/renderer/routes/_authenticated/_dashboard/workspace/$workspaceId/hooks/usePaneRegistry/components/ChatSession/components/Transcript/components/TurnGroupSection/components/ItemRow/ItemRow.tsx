@@ -1,6 +1,8 @@
 import type { AvailableCommand, Decision, Item } from "@superset/chat/protocol";
 import { isKnownItem } from "@superset/chat/protocol";
 import { memo } from "react";
+import { LinkCardRow } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetChatView/components/FleetChatTranscript/components/LinkCardRow";
+import { FLEET_LINK } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sessionLinks";
 import { pluginConnectCall } from "../../../../utils/pluginConnectCall";
 import { rowKindForItem } from "../../../../utils/rowKind";
 import { isNestedTool, subagentLines } from "../../../../utils/subagentLines";
@@ -46,6 +48,7 @@ export const ItemRow = memo(function ItemRow({
 	pending,
 	text,
 }: ItemRowProps) {
+	if (item.kind === FLEET_LINK) return <LinkCardRow id={item.id} />;
 	if (rowKindForItem(item) === "unknown" || !isKnownItem(item)) {
 		return <UnknownItemRow item={item} />;
 	}

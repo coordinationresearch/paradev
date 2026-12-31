@@ -82,6 +82,7 @@ export async function startSetupTerminalIfPresent(
 		: resolved.initialCommand;
 
 	const terminalId = crypto.randomUUID();
+	const label = "Workspace Setup";
 	const result = await createTerminalSessionInternal({
 		terminalId,
 		workspaceId: args.workspaceId,
@@ -89,6 +90,8 @@ export async function startSetupTerminalIfPresent(
 		eventBus: args.ctx.eventBus,
 		createdByRemoteUser: isRemoteUser(args.ctx.isLocalCaller),
 		initialCommand,
+		stageInitialCommand: Boolean(args.chainCommand),
+		label,
 		...(resolved.cwd && { cwd: resolved.cwd }),
 	});
 	if ("error" in result) {
@@ -103,7 +106,7 @@ export async function startSetupTerminalIfPresent(
 		terminal: {
 			id: terminalId,
 			role: "setup",
-			label: "Workspace Setup",
+			label,
 		},
 		warning: null,
 		chained: Boolean(args.chainCommand),

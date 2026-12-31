@@ -54,6 +54,8 @@ export function DiffContent({
 					themeType: activeTheme.type,
 					overflow: "wrap",
 					disableFileHeader: true,
+					// A Fleet session file's hunks alone, which don't start at line 1.
+					disableLineNumbers: content.isExcerpt === true,
 					unsafeCSS: SELECTABLE_CSS,
 				}}
 				style={getDiffViewerStyle(activeTheme, {

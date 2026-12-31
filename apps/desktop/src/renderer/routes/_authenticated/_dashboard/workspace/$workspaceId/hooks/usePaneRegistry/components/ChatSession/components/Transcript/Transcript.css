@@ -1,17 +1,62 @@
 @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+	.chat-reply-footer:not(
+			:hover,
+			:focus-within,
+			:has([data-state="open"], [data-chat-copy="feedback"])
+		)
+		.chat-footer-copy,
 	.chat-previous-footer:not(
 			:hover,
 			:focus-within,
 			:has([data-state="open"], [data-chat-copy="feedback"])
-		) {
+		)
+		.chat-footer-details {
 		opacity: 0;
 	}
 
 	/* The scroller requires flat sibling rows. Stop the reveal at the next turn. */
 	[data-message-id]:hover
-		~ .chat-previous-footer:not(:hover ~ .chat-turn-start ~ *),
+		~ .chat-reply-footer:not(:hover ~ .chat-turn-start ~ *)
+		:is(.chat-footer-copy, .chat-footer-details),
 	[data-message-id]:focus-within
-		~ .chat-previous-footer:not(:focus-within ~ .chat-turn-start ~ *) {
+		~ .chat-reply-footer:not(:focus-within ~ .chat-turn-start ~ *)
+		:is(.chat-footer-copy, .chat-footer-details) {
 		opacity: 1;
 	}
+}
+
+[data-walked]:focus {
+	--walked-ring: color-mix(in oklab, var(--foreground) 45%, var(--background));
+	--walked-room: 0px;
+	position: relative;
+	outline: none;
+}
+
+[data-walked]:focus:has([data-stage-card]) {
+	--walked-room: 8px;
+}
+
+[data-walked]:focus:not(:has([data-bubble-fill]))::after {
+	position: absolute;
+	inset: 0 0 calc(-1 * var(--walked-room));
+	border: 2px solid var(--walked-ring);
+	border-radius: 12px;
+	pointer-events: none;
+	content: "";
+}
+
+/* An outline would cut across the bubble's tail, so a larger bubble shows around it. */
+[data-walked]:focus :has(> [data-bubble-fill])::before {
+	position: absolute;
+	inset: calc(-1 * var(--bubble-ring-width));
+	bottom: calc(-1 * var(--bubble-ring-width) - var(--tail-hang));
+	z-index: -10;
+	background: var(--walked-ring);
+	clip-path: var(--bubble-ring-clip);
+	content: "";
+}
+
+/* The user's own bubble is opaque already, and its ink is white. */
+[data-walked]:focus :not([data-fleet-bubble]) > [data-bubble-fill] {
+	background: color-mix(in oklab, var(--foreground) 10%, var(--background));
 }

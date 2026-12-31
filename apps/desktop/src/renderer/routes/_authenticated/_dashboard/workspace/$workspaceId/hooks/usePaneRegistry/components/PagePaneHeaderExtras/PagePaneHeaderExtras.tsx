@@ -1,3 +1,4 @@
+import { useIsHeaderInTabBar } from "@superset/panes";
 import {
 	CommentModeButton,
 	PageRefreshButton,
@@ -34,8 +35,15 @@ export function PagePaneHeaderExtras({
 		canComment,
 		onRefresh,
 	} = usePageHeaderData(data);
-	const { commentsEnabled, setCommentsEnabled, shareOpen, setShareOpen } =
-		usePagePaneUi(paneId);
+	const {
+		commentsEnabled,
+		setCommentsEnabled,
+		shareOpen,
+		setShareOpen,
+		agentsOpen,
+		setAgentsOpen,
+	} = usePagePaneUi(paneId);
+	const isInTabBar = useIsHeaderInTabBar(); // Fleet: the panel's menu has the buttons there
 
 	const editable =
 		page?.canEdit ??
@@ -49,8 +57,11 @@ export function PagePaneHeaderExtras({
 				pageId={page?.id}
 				canManage={editable}
 				onCreateNewAgentSession={onCreateNewAgentSession}
+				open={agentsOpen}
+				onOpenChange={setAgentsOpen}
+				isAnchor={isInTabBar}
 			/>
-			{canComment ? (
+			{canComment && !isInTabBar ? (
 				<CommentModeButton
 					compact
 					enabled={commentsEnabled}
@@ -58,10 +69,13 @@ export function PagePaneHeaderExtras({
 					onToggle={() => setCommentsEnabled(!commentsEnabled)}
 				/>
 			) : null}
-			{page ? <PageRefreshButton compact onRefresh={onRefresh} /> : null}
+			{page && !isInTabBar ? (
+				<PageRefreshButton compact onRefresh={onRefresh} />
+			) : null}
 			{page ? (
 				<PageShareButton
 					compact
+					isAnchor={isInTabBar}
 					labelClassName="hidden @min-[360px]/pane-header:inline"
 					page={page}
 					versions={versions}

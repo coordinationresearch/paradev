@@ -4,7 +4,12 @@ import { hostPresence } from "./hostPresence";
 const status = (
 	state: "connecting" | "open" | "reconnecting" | "closed",
 	probe: number | null = null,
-) => ({ state, since: 0, probe: probe === null ? null : { status: probe } });
+) => ({
+	state,
+	since: 0,
+	downSince: null,
+	probe: probe === null ? null : { status: probe },
+});
 
 test("a host whose first connection has not resolved is unknown, not offline", () => {
 	expect(hostPresence(undefined)).toEqual({

@@ -1,3 +1,4 @@
+import type { MessageSnippet } from "main/lib/fleet-messages/find-messages";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
 import { compareWorkspaces } from "renderer/routes/_authenticated/_dashboard/workspaces/utils/sortWorkspaces";
 import { scoreText } from "../../../../core/rankCommands";
@@ -11,7 +12,7 @@ export const BUCKET_ORDER: SwitcherBucket[] = [
 	"recent",
 ];
 
-type BucketInputs = Pick<
+export type BucketInputs = Pick<
 	AccessibleV2Workspace,
 	| "id"
 	| "name"
@@ -27,6 +28,8 @@ export interface SwitcherRow<T extends BucketInputs> {
 	workspace: T;
 	bucket: SwitcherBucket;
 	isCurrent: boolean;
+	/** Fleet: where the typed words were said, when the name lacks them. */
+	said?: MessageSnippet;
 }
 
 export interface SwitcherGroup<T extends BucketInputs> {
@@ -76,7 +79,7 @@ export function bucketWorkspaces<T extends BucketInputs>(
 	});
 }
 
-function searchable(workspace: BucketInputs) {
+export function searchable(workspace: BucketInputs) {
 	return {
 		title: workspace.name,
 		keywords: [

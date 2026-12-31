@@ -5,20 +5,23 @@ import { useDashboardSidebarProjectGroups } from "../../../../providers/Dashboar
 
 type SidebarLanesStoryContentProps = Omit<
 	ComponentProps<typeof DashboardSidebarLanesView>,
-	"projectGroups" | "workspacesListCollapsed"
+	"projectGroups" | "workspacesListCollapsed" | "isProjectsHeaderShown"
 >;
 
-/** Reads the two values the real container reads from the same sources. */
+/** Reads the values the real container reads from the same sources. */
 export function SidebarLanesStoryContent(props: SidebarLanesStoryContentProps) {
 	const { groups } = useDashboardSidebarProjectGroups();
-	const workspacesListCollapsed = useSidebarSectionsCollapseStore(
+	const isProjectsHeaderShown =
+		props.isFilterActive || props.sortMode !== "manual";
+	const isProjectsFolded = useSidebarSectionsCollapseStore(
 		(state) => state.collapsed.workspaces,
 	);
 	return (
 		<DashboardSidebarLanesView
 			{...props}
 			projectGroups={groups}
-			workspacesListCollapsed={workspacesListCollapsed}
+			workspacesListCollapsed={isProjectsHeaderShown && isProjectsFolded}
+			isProjectsHeaderShown={isProjectsHeaderShown}
 		/>
 	);
 }

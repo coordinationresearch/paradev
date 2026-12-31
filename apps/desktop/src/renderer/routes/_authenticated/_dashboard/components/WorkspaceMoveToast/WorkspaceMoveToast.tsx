@@ -53,9 +53,9 @@ export function WorkspaceMoveToast({ moveId }: { moveId: string }) {
 	};
 
 	return (
-		<div className="group/move-toast w-[356px] rounded-lg border border-border bg-popover p-4 shadow-lg select-text">
+		<div className="group/move-toast w-[356px] rounded-lg border toast-card bg-popover p-3 select-text">
 			<div className="flex items-start justify-between gap-2">
-				<p className="min-w-0 truncate text-sm font-semibold text-popover-foreground">
+				<p className="min-w-0 truncate text-[13px] font-medium leading-5 text-popover-foreground">
 					{title}
 				</p>
 				<button
@@ -67,11 +67,11 @@ export function WorkspaceMoveToast({ moveId }: { moveId: string }) {
 					<X className="size-3.5" />
 				</button>
 			</div>
-			<p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
+			<p className="mt-px text-xs text-muted-foreground" aria-live="polite">
 				{failure ? failure.reason : describe(move, i18n)}
 			</p>
 			{failure && (
-				<p className="mt-1 text-xs text-muted-foreground">
+				<p className="mt-px text-xs text-muted-foreground">
 					{describeOutcome(move, i18n)}
 				</p>
 			)}
@@ -108,17 +108,27 @@ export function WorkspaceMoveToast({ moveId }: { moveId: string }) {
 			{((move.cancel && CANCELLABLE.has(move.stage)) || retry || openable) && (
 				<div className="mt-3 flex justify-end gap-2">
 					{move.cancel && CANCELLABLE.has(move.stage) && (
-						<Button size="sm" variant="outline" onClick={move.cancel}>
+						<Button size="xs" variant="ghost" onClick={move.cancel}>
 							<Trans>Cancel move</Trans>
 						</Button>
 					)}
 					{retry && (
-						<Button size="sm" onClick={retry}>
+						<Button
+							size="xs"
+							variant="secondary"
+							className="bg-popover-foreground/10 text-popover-foreground hover:bg-popover-foreground/17"
+							onClick={retry}
+						>
 							<Trans>Try again</Trans>
 						</Button>
 					)}
 					{openable && move.open && (
-						<Button size="sm" onClick={move.open}>
+						<Button
+							size="xs"
+							variant="secondary"
+							className="bg-popover-foreground/10 text-popover-foreground hover:bg-popover-foreground/17"
+							onClick={move.open}
+						>
 							<Trans>Open</Trans>
 						</Button>
 					)}

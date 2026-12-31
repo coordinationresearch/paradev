@@ -5,19 +5,21 @@ import { useStickyBottomScroll } from "./hooks/useStickyBottomScroll";
 
 const MAX_HEIGHT_CLASS = {
 	summary: "max-h-[240px]",
-	base: "max-h-[288px]",
+	/** Fleet: cuts a line of output in half, which shows that more follows. */
+	base: "max-h-[298px]",
 } as const;
 
 export type DetailScrollSize = keyof typeof MAX_HEIGHT_CLASS;
 
 /**
  * The scroll box every tool body sits in: capped in height, following the
- * bottom while its content streams, fading at whichever edge hides more.
+ * bottom while its content streams.
  */
 export function DetailScroll({
 	children,
 	className,
 	contentKey,
+	fades = false,
 	focusable = false,
 	scrollClassName,
 	size = "base",
@@ -26,6 +28,8 @@ export function DetailScroll({
 	children: ReactNode;
 	/** Anything that changes with the content, so a new chunk re-pins the bottom. */
 	contentKey: string;
+	/** Fleet: only for a command the user is asked to allow, where a cut that falls between two lines would read as its end. */
+	fades?: boolean;
 	focusable?: boolean;
 	size?: DetailScrollSize;
 	streaming?: boolean;
@@ -53,14 +57,13 @@ export function DetailScroll({
 			>
 				<div ref={sticky.contentRef}>{children}</div>
 			</div>
-			{/* Over the scrolling body, under a card's sticky header. */}
-			{overflow.above && (
+			{fades && overflow.above && (
 				<div
 					aria-hidden
 					className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-6 bg-gradient-to-b from-background to-transparent"
 				/>
 			)}
-			{overflow.below && (
+			{fades && overflow.below && (
 				<div
 					aria-hidden
 					className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-6 bg-gradient-to-t from-background to-transparent"

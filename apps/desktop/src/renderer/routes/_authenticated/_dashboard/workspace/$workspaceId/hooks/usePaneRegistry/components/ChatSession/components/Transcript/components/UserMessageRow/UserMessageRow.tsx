@@ -9,7 +9,7 @@ import {
 } from "@superset/chat/core";
 import type { AvailableCommand, UserMessage } from "@superset/chat/protocol";
 import { AttachmentFileCard } from "@superset/chat-ui/AttachmentFileCard";
-import { Message, MessageContent } from "@superset/ui/ai-elements/message";
+import { Message } from "@superset/ui/ai-elements/message";
 import {
 	Collapsible,
 	CollapsibleContent,
@@ -29,26 +29,24 @@ import {
 	type MessageSegment,
 	splitByElements,
 } from "../../../../utils/messageElements";
+import { firstWebLink } from "../../../../utils/webLinks";
 import { CopyButton } from "../../../CopyButton";
+import { messageWords } from "../../utils/messageWords";
 import { AttachmentImage } from "../AttachmentImage";
 import { DetailScroll } from "../DetailScroll";
 import { MessageTime } from "../MessageTime";
 import { AttachmentPartImage } from "./components/AttachmentPartImage";
 import { AutomationName } from "./components/AutomationName";
+import { DriverLabel } from "./components/DriverLabel";
 import { PastedTextBlock } from "./components/PastedTextBlock";
 import { QuotedReplyBlock } from "./components/QuotedReplyBlock";
 import { SendingCaption } from "./components/SendingCaption";
+import { StartedByLabel } from "./components/StartedByLabel";
+import { UserBubble } from "./components/UserBubble";
+import { UserLinkCard } from "./components/UserLinkCard";
 import { UserMessageEditor } from "./components/UserMessageEditor";
 import { UserMessageText } from "./components/UserMessageText";
-import { useFitsOneLine } from "./hooks/useFitsOneLine";
 import { textElementsFromText } from "./utils/textElementsFromText";
-
-function asMarkdownQuote(text: string): string {
-	return text
-		.split("\n")
-		.map((line) => (line ? `> ${line}` : ">"))
-		.join("\n");
-}
 
 function BookkeepingRow({ label }: { label: string }) {
 	return (
@@ -87,8 +85,14 @@ export function UserMessageRow({
 		text,
 		elements?.length ? elements : textElementsFromText(text, commands),
 	);
-	const [textRef, oneLine] = useFitsOneLine();
-	const { sessionId, editMessage, editableMessageIds } = useChatPaneActions();
+	const isOnePress = item.content.some(
+		(part) => part.type === "text" && part.isOnePress === true,
+	);
+	const startedBy = item.content
+		.map((part) => part.type === "text" && part.startedBy)
+		.find((name) => typeof name === "string");
+	const { sessionId, editMessage, editableMessageIds, workspaceId } =
+		useChatPaneActions();
 	const [editing, setEditing] = useState(false);
 	const continuation = continuationKind(item);
 	if (continuation) {
@@ -137,9 +141,7 @@ export function UserMessageRow({
 	const copyable =
 		(text.length > 0 || pastedTexts.length > 0 || quotes.length > 0) &&
 		!pending;
-	const copyText = [...quotes.map(asMarkdownQuote), text, ...pastedTexts]
-		.filter(Boolean)
-		.join("\n\n");
+	const copyText = messageWords({ quotes, text, pastedTexts });
 	const quoteBlocks = quotes.length > 0 && (
 		<div className="ml-auto flex w-full flex-col items-end gap-1.5">
 			{quotes.map((quote, index) => (
@@ -173,9 +175,21 @@ export function UserMessageRow({
 			</Message>
 		);
 	}
+	const bubble = text && (
+		<UserBubble isFromAgent={item.from === "parent"}>
+			<div className="break-words text-sm" data-find-item={item.id}>
+				<UserMessageText commands={commands} segments={segments} />
+			</div>
+		</UserBubble>
+	);
+	const webLink =
+		workspaceId && item.from !== "parent" ? firstWebLink(text) : null;
 	return (
 		<Message
-			className={cn("group/message pt-1.5 pl-10", copyable ? "pb-0" : "pb-5")}
+			className={cn(
+				"group/message pt-1.5 pl-10",
+				copyable || pending ? "pb-0" : "pb-5",
+			)}
 			from="user"
 		>
 			{sender && (
@@ -183,6 +197,8 @@ export function UserMessageRow({
 					{sender}
 				</span>
 			)}
+			{isOnePress && <DriverLabel />}
+			{startedBy && <StartedByLabel name={startedBy} />}
 			{automation && (
 				<Collapsible className="ml-auto w-full max-w-[min(100%,36rem)]">
 					<CollapsibleTrigger className="group/trigger ml-auto flex max-w-full items-center gap-1.5 rounded py-1 font-sans text-foreground/50 text-sm transition-colors hover:text-foreground/80">
@@ -240,35 +256,15 @@ export function UserMessageRow({
 				</div>
 			)}
 			{quoteBlocks}
-			{text && (
-				<MessageContent
-					className={cn(
-						"max-w-[min(100%,36rem)] font-sans group-[.is-user]:bg-foreground/10 group-[.is-user]:px-3 group-[.is-user]:py-2",
-						oneLine
-							? "group-[.is-user]:rounded-full"
-							: "group-[.is-user]:rounded-xl",
-						pending && "relative overflow-hidden",
-					)}
-				>
-					{pending && (
-						<span
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-0 animate-block-fade [animation-delay:800ms] motion-reduce:hidden"
-						>
-							<span className="absolute inset-0 animate-shimmer-window bg-[linear-gradient(90deg,transparent_25%,color-mix(in_oklab,var(--color-foreground)_12%,transparent),transparent_75%)]" />
-						</span>
-					)}
-					<div
-						className="break-words text-sm"
-						data-find-item={item.id}
-						ref={textRef}
-					>
-						<UserMessageText commands={commands} segments={segments} />
-					</div>
-				</MessageContent>
+			{webLink ? (
+				<UserLinkCard {...webLink} itemId={item.id}>
+					{bubble}
+				</UserLinkCard>
+			) : (
+				bubble
 			)}
 			{copyable && (
-				<div className="-mt-1.5 flex items-center justify-end gap-2 text-muted-foreground/60 opacity-0 transition-opacity focus-within:opacity-100 group-hover/message:opacity-100">
+				<div className="-mt-1.5 flex items-center justify-end gap-2 pr-5 text-muted-foreground/60 opacity-0 transition-opacity focus-within:opacity-100 in-data-walked:opacity-100 group-hover/message:opacity-100">
 					<MessageTime atMs={item.startedAtMs} />
 					<Tooltip>
 						<TooltipTrigger asChild>
@@ -288,6 +284,7 @@ export function UserMessageRow({
 							<TooltipTrigger asChild>
 								<button
 									aria-label={t({ message: "Edit message" })}
+									data-edit-message=""
 									className="rounded p-1 text-muted-foreground/60 transition-colors hover:bg-secondary hover:text-foreground"
 									onClick={() => setEditing(true)}
 									type="button"
@@ -302,7 +299,11 @@ export function UserMessageRow({
 					)}
 				</div>
 			)}
-			{pending && <SendingCaption />}
+			{pending && (
+				<div className="-mt-1.5 flex h-6 items-center justify-end pr-6">
+					<SendingCaption />
+				</div>
+			)}
 		</Message>
 	);
 }

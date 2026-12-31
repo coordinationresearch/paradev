@@ -47,6 +47,7 @@ import { isProcessAlive, readPtyDaemonManifest } from "../daemon/manifest.ts";
 import type { HostDb } from "../db/index.ts";
 import { terminalSessions, workspaces } from "../db/schema.ts";
 import type { EventBus } from "../events/index.ts";
+import { noteRelayedTerminalCreate } from "../fleet-relayed-calls/index.ts";
 import { chatPortTerminalIds, portManager } from "../ports/port-manager.ts";
 import { getProjectIncludingDeleted } from "../projects/local-project-store.ts";
 import { waitForAgentIntegrations } from "../runtime/agent-integrations-ready.ts";
@@ -58,7 +59,7 @@ import { awaitSandboxCheckout } from "../runtime/sandbox-checkout";
 import { issueAttributionToken } from "../terminal-agents/attribution-token.ts";
 import { sweepAgentBindingsAfterDaemonLoss } from "../terminal-agents/daemon-loss-sweep.ts";
 import { terminalHarnessSession } from "../terminal-agents/harness-session-ref.ts";
-import { readHarnessTranscriptOffLoop } from "../terminal-agents/harness-sessions/read-off-loop.ts";
+import { readHarnessHandoffOffLoop } from "../terminal-agents/harness-sessions/read-off-loop.ts";
 import { matchesAgentBinding } from "../terminal-agents/matches-agent-binding.ts";
 import { markTerminalAgentBindingEnded } from "../terminal-agents/persistence.ts";
 import type { TerminalAgentStore } from "../terminal-agents/store.ts";
@@ -105,6 +106,13 @@ import {
 	type TerminalSnapshot,
 } from "./terminal-mode-tracker.ts";
 import { reconstructTerminalTranscript } from "./terminal-transcript.ts";
+import {
+	isTerminalReply,
+	LOST_PANE_HOLD_MS,
+	type PaneParams,
+	parsePaneParams,
+	TerminalViewers,
+} from "./terminal-viewers.ts";
 import { toWsCloseReason } from "./ws-close-reason.ts";
 
 /**
@@ -247,6 +255,10 @@ type TerminalClientMessage =
 	// comes back. A client that never sends this counts as visible, so builds
 	// predating the message keep their existing behaviour.
 	| { type: "visible"; visible: boolean }
+	// Fleet: someone clicked, scrolled, typed in or switched to this client's
+	// window, `ago` ms before it was sent. The PTY takes the size of the window
+	// last used (terminal-viewers.ts).
+	| { type: "used"; ago?: number }
 	// Answer to the host's `ping`. A client that has answered once and then
 	// goes silent is dropped, which is the only way a half-open socket (a phone
 	// suspended in a pocket, a Wi-Fi drop the relay never sees) stops
@@ -361,6 +373,13 @@ const CATCHUP_RING_CAP_BYTES = 2 * 1024 * 1024;
 const REPAINT_NUDGE_FALLBACK_MS = 2_000;
 /** Gap between the nudge's shrink and restore resizes. */
 const REPAINT_NUDGE_RESTORE_MS = 60;
+/** Waits before nudging again a program that didn't print at both sizes. */
+const REPAINT_NUDGE_RETRY_MS = [250, 500];
+/**
+ * A size the PTY returns to within this long of leaving it may never have
+ * looked different to the program, so it is nudged.
+ */
+const RESIZE_RETURN_MS = 250;
 // Dim separator delivered ahead of a respawned shell's output so users can
 // tell restored scrollback from the fresh session (cf. VS Code's "History
 // restored" line).
@@ -604,6 +623,8 @@ interface TerminalSession {
 	 * name while the shell retitles itself underneath.
 	 */
 	customTitle: string | null;
+	/** Fleet: the name its tab opens with, such as the setup terminal's. */
+	label: string | undefined;
 	titleScanState: TerminalTitleScanState;
 	/**
 	 * Bus for lifecycle broadcasts. Kept on the session so dispose (which
@@ -693,8 +714,14 @@ interface TerminalSession {
 	 * only party that always knows the full screen truth.
 	 */
 	pendingRepaintNudge: ReturnType<typeof setTimeout> | null;
-	/** Bumped on every client resize; guards the nudge's delayed restore. */
-	resizeGeneration: number;
+	/** The nudge in flight, first shrunk and then waiting to see an answer. */
+	repaintNudge: {
+		timer: ReturnType<typeof setTimeout>;
+		isShrunk: boolean;
+	} | null;
+	/** When the PTY last changed size, and the sizes it left in that run. */
+	lastResizeAt: number;
+	sizesLeft: { cols: number; rows: number }[];
 	/**
 	 * Stream position of the last PTY resize. A resize is a sync boundary:
 	 * bytes before and after it were laid out for different widths, so a
@@ -717,6 +744,11 @@ interface TerminalSession {
 	 * resized last — last-writer-wins left every other client rendering output
 	 * laid out for a width it doesn't have, and the wide-into-narrow direction
 	 * (desktop's 120 columns replayed into a phone's 45) is unreadable.
+	 *
+	 * Fleet: the smallest box counts within the window last used only. A pane
+	 * whose link dropped stays in here, though not in `sockets`, until it is
+	 * back or LOST_PANE_HOLD_MS is up: resizing for the gap would cost it its
+	 * exact catch-up.
 	 */
 	clientDims: Map<TerminalSocket, { cols: number; rows: number }>;
 	/**
@@ -729,6 +761,14 @@ interface TerminalSession {
 	 * withheld and get a reanchor on return.
 	 */
 	hiddenSockets: Map<TerminalSocket, number | null>;
+	/** Fleet: whose size the PTY takes, out of the clients on screen. */
+	viewers: TerminalViewers<TerminalSocket>;
+	/**
+	 * Fleet: sockets on screen in a box smaller than the PTY, because another
+	 * window was used last. The output is laid out for a bigger box, so it is
+	 * withheld as it is from a hidden client, and they reanchor once it fits.
+	 */
+	outsizedSockets: Set<TerminalSocket>;
 
 	/**
 	 * Tail of the in-flight follow-up send (writeFramedInputToSession).
@@ -894,6 +934,8 @@ export interface TerminalSessionSummary {
 	title: string | null;
 	/** The user's name on its own — null when the session has never been named. */
 	customTitle: string | null;
+	/** Fleet: the name its tab opens with. Lost when the host restarts. */
+	label?: string;
 }
 
 /**
@@ -966,6 +1008,7 @@ export function listTerminalSessions(
 			attached: pruneAndCountOpenSockets(session) > 0,
 			title: sessionDisplayTitle(session),
 			customTitle: session.customTitle,
+			label: session.label,
 		}));
 }
 
@@ -1473,12 +1516,12 @@ export async function transcriptSession({
 	const bound = terminalHarnessSession(db, terminalId);
 	const harness =
 		bound && !bound.endedAt
-			? await readHarnessTranscriptOffLoop(bound.ref, budget)
+			? await readHarnessHandoffOffLoop(bound.ref, budget)
 			: null;
 	if (harness) {
 		return {
 			success: true,
-			text: boundTranscriptText(harness.text, budget),
+			text: harness.text,
 			source: "harness",
 			streamBytes: 0,
 		};
@@ -1755,23 +1798,78 @@ function deliverOutput(session: TerminalSession, bytes: Uint8Array) {
  * frame that only the program itself can faithfully redraw (the v1
  * terminal-host's proven recipe; never synthesize screen content the tracker
  * may not have — #6290).
+ *
+ * Most programs read the size when they get around to the signal and ignore it
+ * when it is the one they last drew at. One too busy to look during the shrink
+ * therefore redraws nothing. One that does look prints at both sizes, so a
+ * program that was silent at either is nudged again.
  */
-function nudgeRepaint(session: TerminalSession) {
+function nudgeRepaint(
+	session: TerminalSession,
+	retries: number[] = REPAINT_NUDGE_RETRY_MS,
+) {
 	if (!isCurrentLiveSession(session)) return;
+	// The one in flight has yet to restore the size, which redraws everything.
+	if (session.repaintNudge?.isShrunk) return;
+	cancelRepaintNudge(session);
 	const { cols, rows } = session;
 	const intermediate = repaintNudgeIntermediateSize(
 		cols,
 		rows,
 		MIN_TERMINAL_ROWS,
 	);
-	const generation = session.resizeGeneration;
+	const seqAtShrink = session.outputSeq;
 	session.pty.resize(intermediate.cols, intermediate.rows);
-	setTimeout(() => {
-		// A real client resize landed mid-nudge; it owns the dims now.
+	const restore = () => {
+		session.repaintNudge = null;
 		if (!isCurrentLiveSession(session)) return;
-		if (session.resizeGeneration !== generation) return;
 		session.pty.resize(cols, rows);
-	}, REPAINT_NUDGE_RESTORE_MS);
+		const [delay, ...later] = retries;
+		if (delay === undefined) return;
+		const seqAtRestore = session.outputSeq;
+		const retryIfSilent = () => {
+			session.repaintNudge = null;
+			const hasRedrawn =
+				seqAtRestore > seqAtShrink && session.outputSeq > seqAtRestore;
+			if (!hasRedrawn) nudgeRepaint(session, later);
+		};
+		session.repaintNudge = {
+			timer: setTimeout(retryIfSilent, delay),
+			isShrunk: false,
+		};
+	};
+	session.repaintNudge = {
+		timer: setTimeout(restore, REPAINT_NUDGE_RESTORE_MS),
+		isShrunk: true,
+	};
+}
+
+/** A real resize owns the size from here. */
+function cancelRepaintNudge(session: TerminalSession) {
+	if (session.repaintNudge === null) return;
+	clearTimeout(session.repaintNudge.timer);
+	session.repaintNudge = null;
+}
+
+/**
+ * Record a size change. Returns whether it puts the PTY back at a size it only
+ * just left, which the program may not notice: it gets signals for both
+ * changes, and by the time it reads the size nothing is different.
+ */
+function noteSizeChange(
+	session: TerminalSession,
+	next: { cols: number; rows: number },
+): boolean {
+	const now = Date.now();
+	if (now - session.lastResizeAt > RESIZE_RETURN_MS) {
+		session.sizesLeft = [];
+	}
+	session.lastResizeAt = now;
+	const isSame = (size: { cols: number; rows: number }) =>
+		size.cols === next.cols && size.rows === next.rows;
+	const isReturning = session.sizesLeft.some(isSame);
+	session.sizesLeft.push({ cols: session.cols, rows: session.rows });
+	return isReturning;
 }
 
 /** False once the session exited or was disposed/replaced in the map —
@@ -1795,7 +1893,8 @@ function syncPtyFocus(session: TerminalSession) {
 }
 
 /**
- * Smallest box across the clients currently showing this terminal. Null when
+ * Smallest box across the clients that set this terminal's size. Fleet: those
+ * are the panes of the window last used (terminal-viewers.ts). Null when
  * no visible client has reported dims — nothing attached, or everything
  * attached is off screen — in which case the PTY keeps the size it has rather
  * than being reshaped for an audience of nobody.
@@ -1805,8 +1904,12 @@ function effectiveDims(
 ): { cols: number; rows: number } | null {
 	let cols = Number.POSITIVE_INFINITY;
 	let rows = Number.POSITIVE_INFINITY;
-	for (const [socket, dims] of session.clientDims) {
-		if (session.hiddenSockets.has(socket)) continue;
+	const onScreen = [...session.clientDims.keys()].filter(
+		(socket) => !session.hiddenSockets.has(socket),
+	);
+	for (const socket of session.viewers.sizing(onScreen)) {
+		const dims = session.clientDims.get(socket);
+		if (!dims) continue;
 		if (dims.cols < cols) cols = dims.cols;
 		if (dims.rows < rows) rows = dims.rows;
 	}
@@ -1826,10 +1929,19 @@ function applyEffectiveDims(
 ): boolean {
 	if (session.exited) return false;
 	const next = effectiveDims(session);
-	if (!next) return false;
+	if (!next) {
+		if (syncOutsizedSockets(session)) nudgeRepaint(session);
+		return false;
+	}
 	const changed = next.cols !== session.cols || next.rows !== session.rows;
-	if (!changed && !options.force) return false;
+	if (!changed && !options.force) {
+		if (syncOutsizedSockets(session)) nudgeRepaint(session);
+		return false;
+	}
+	let isReturning = false;
 	if (changed) {
+		cancelRepaintNudge(session);
+		isReturning = noteSizeChange(session, next);
 		session.lastResizeSeq = session.outputSeq;
 		// Whatever follows is laid out for the new size; hidden clients still
 		// in step stop being so here.
@@ -1839,13 +1951,104 @@ function applyEffectiveDims(
 			}
 		}
 	}
-	session.resizeGeneration += 1;
-	session.pty.resize(next.cols, next.rows);
+	// A shrunk PTY is about to get this same size back. Setting it now could hide
+	// the nudge from the program.
+	if (!session.repaintNudge?.isShrunk) {
+		session.pty.resize(next.cols, next.rows);
+	}
 	session.modeTracker.resize(next.cols, next.rows);
 	session.cols = next.cols;
 	session.rows = next.rows;
+	const fitsAgain = syncOutsizedSockets(session);
 	if (changed) broadcastMessage(session, ptySizeMessage(session));
+	if (isReturning || (fitsAgain && !changed)) nudgeRepaint(session);
 	return changed;
+}
+
+/**
+ * Fleet: whether this client's box is smaller than the PTY's size, or the size
+ * it is about to take. Its output would be laid out for a width it doesn't have.
+ */
+function isOutsized(session: TerminalSession, ws: TerminalSocket): boolean {
+	const dims = session.clientDims.get(ws);
+	if (!dims) return false;
+	const { cols, rows } = effectiveDims(session) ?? session;
+	return dims.cols < cols || dims.rows < rows;
+}
+
+/**
+ * Fleet: withhold output from clients on screen whose box the PTY no longer
+ * fits, and reanchor the ones it fits again. Returns whether any came back,
+ * since those need the program to repaint.
+ */
+function syncOutsizedSockets(session: TerminalSession): boolean {
+	let fitsAgain = false;
+	for (const socket of session.clientDims.keys()) {
+		if (!session.sockets.has(socket)) continue;
+		if (session.hiddenSockets.has(socket)) continue;
+		// A client without a stream position can't be told it missed anything,
+		// so it keeps getting output, badly wrapped but whole.
+		if (!seqSockets.has(socket)) continue;
+		if (isOutsized(session, socket)) {
+			session.outsizedSockets.add(socket);
+		} else if (session.outsizedSockets.delete(socket)) {
+			sendReanchor(session, socket);
+			fitsAgain = true;
+		}
+	}
+	return fitsAgain;
+}
+
+function sendReanchor(session: TerminalSession, ws: TerminalSocket) {
+	if (!seqSockets.has(ws)) return;
+	sendMessage(ws, {
+		type: "synced",
+		epoch: session.epoch,
+		head: session.outputSeq,
+		seq: session.outputSeq,
+		mode: "reanchor",
+	});
+}
+
+/** Fleet: someone used this client's window, so the PTY takes its size. */
+function noteClientUse(
+	session: TerminalSession,
+	ws: TerminalSocket,
+	at = Date.now(),
+) {
+	session.viewers.noteUse(ws, at);
+	applyEffectiveDims(session);
+}
+
+/**
+ * Fleet: give a pane's new connection its place, its box and its last use
+ * before anything is sent to it, and drop the connection it replaces, which may
+ * be half open. Never resizes the PTY: the replay is chosen first. False when a
+ * later connection of the pane is already here.
+ */
+function seatPane(
+	session: TerminalSession,
+	ws: TerminalSocket,
+	{ identity, dims }: PaneParams,
+): boolean {
+	const seat = session.viewers.seat(ws, identity);
+	if (seat.superseded) return false;
+	if (dims) session.clientDims.set(ws, normalizeClientDims(dims));
+	const { replaced } = seat;
+	if (replaced === null) return true;
+	// Its box first, so that detaching it moves nothing.
+	session.clientDims.delete(replaced);
+	const wasAttached = session.sockets.has(replaced);
+	detachSocket(session, replaced);
+	socketLiveness.delete(replaced);
+	if (!wasAttached) return true;
+	try {
+		if (replaced.raw?.terminate) replaced.raw.terminate();
+		else replaced.close(1001, "Replaced by a newer connection");
+	} catch {
+		// best-effort; the socket may already be gone
+	}
+	return true;
 }
 
 function ptySizeMessage(session: TerminalSession): TerminalServerMessage {
@@ -1860,6 +2063,8 @@ function ptySizeMessage(session: TerminalSession): TerminalServerMessage {
 function releaseSocketDims(session: TerminalSession, ws: TerminalSocket) {
 	const hadDims = session.clientDims.delete(ws);
 	const wasHidden = session.hiddenSockets.delete(ws);
+	session.outsizedSockets.delete(ws);
+	session.viewers.remove(ws);
 	// A hidden client was already outside the minimum, so nothing moved.
 	if (hadDims && !wasHidden) applyEffectiveDims(session);
 }
@@ -1873,20 +2078,13 @@ function releaseSocketDims(session: TerminalSession, ws: TerminalSocket) {
  * is; the repaint is all it can use anyway.
  */
 function resumeHiddenSocket(session: TerminalSession, ws: TerminalSocket) {
-	if (seqSockets.has(ws)) {
-		sendMessage(ws, {
-			type: "synced",
-			epoch: session.epoch,
-			head: session.outputSeq,
-			seq: session.outputSeq,
-			mode: "reanchor",
-		});
-	}
+	sendReanchor(session, ws);
 	const next = effectiveDims(session);
 	const dimsUnchanged =
 		next === null || (next.cols === session.cols && next.rows === session.rows);
 	applyEffectiveDims(session);
-	if (dimsUnchanged) nudgeRepaint(session);
+	// Fleet: one the PTY still doesn't fit gets none of that repaint.
+	if (dimsUnchanged && !isOutsized(session, ws)) nudgeRepaint(session);
 }
 
 /**
@@ -1896,12 +2094,26 @@ function resumeHiddenSocket(session: TerminalSession, ws: TerminalSocket) {
  * liveness drop without double-applying anything.
  *
  * The only way out of `session.sockets`, so a socket can never leave the
- * broadcast set while still holding the PTY size down.
+ * broadcast set while still holding the PTY size down. Fleet: except a pane
+ * that dropped without saying it left. It is usually back within seconds, so
+ * its box counts until then or until LOST_PANE_HOLD_MS is up.
  */
 function detachSocket(session: TerminalSession, ws: TerminalSocket) {
-	session.sockets.delete(ws);
+	const wasAttached = session.sockets.delete(ws);
 	session.colorAuthority.remove(ws);
 	if (session.focusedSockets.delete(ws)) syncPtyFocus(session);
+	if (
+		session.viewers.isIdentified(ws) &&
+		session.clientDims.has(ws) &&
+		!session.hiddenSockets.has(ws)
+	) {
+		if (!wasAttached) return;
+		session.outsizedSockets.delete(ws);
+		setTimeout(() => {
+			if (isCurrentLiveSession(session)) releaseSocketDims(session, ws);
+		}, lostPaneHoldMs).unref();
+		return;
+	}
 	releaseSocketDims(session, ws);
 }
 
@@ -1969,6 +2181,13 @@ export function __setClientPingIntervalForTesting(ms: number): void {
 	}
 }
 
+let lostPaneHoldMs = LOST_PANE_HOLD_MS;
+
+/** Shorten the hold so a test can see it end. NEVER call from production paths. */
+export function __setLostPaneHoldForTesting(ms: number): void {
+	lostPaneHoldMs = ms;
+}
+
 /**
  * Arm the nudge after a reanchor attach. Wait for the client's own resize
  * first: if its dims differ from the PTY's, that resize already delivers a
@@ -1996,6 +2215,21 @@ function normalizeTerminalDimension(
 ): number {
 	if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
 	return Math.max(min, Math.floor(value));
+}
+
+function normalizeClientDims(dims: { cols: number; rows: number }) {
+	return {
+		cols: normalizeTerminalDimension(
+			dims.cols,
+			MIN_TERMINAL_COLS,
+			DEFAULT_TERMINAL_COLS,
+		),
+		rows: normalizeTerminalDimension(
+			dims.rows,
+			MIN_TERMINAL_ROWS,
+			DEFAULT_TERMINAL_ROWS,
+		),
+	};
 }
 
 // All bytes we send here are ArrayBuffer-backed at runtime (node Buffers,
@@ -2030,6 +2264,7 @@ function broadcastBytes(session: TerminalSession, bytes: Uint8Array): number {
 		// A hidden client whose copy diverged at a resize: these bytes are laid
 		// out for a width it does not have. `visible` reanchors it.
 		if (typeof session.hiddenSockets.get(socket) === "number") continue;
+		if (session.outsizedSockets.has(socket)) continue; // Fleet
 		// A renderer that can't keep up lets its send buffer grow without bound.
 		// Drop it past the cap rather than buffer forever; it reconnects and
 		// replays the tail. Returning this chunk as "not sent" routes it to the
@@ -2118,6 +2353,9 @@ function sendSeqAttach(
 		request.epoch === session.epoch &&
 		request.seq >= session.retainedStartSeq &&
 		request.seq > session.lastResizeSeq &&
+		// Fleet: what a too-small client missed is laid out for a bigger one. An
+		// exited program can't repaint, so there any copy beats none.
+		(session.exited || !isOutsized(session, socket)) &&
 		request.seq <= session.outputSeq;
 
 	if (exact) {
@@ -2161,7 +2399,8 @@ function sendSeqAttach(
 		seq: session.outputSeq,
 		mode: "reanchor",
 	});
-	if (!session.exited) {
+	// Fleet: a repaint would only disturb the window in use.
+	if (!session.exited && !isOutsized(session, socket)) {
 		schedulePendingRepaintNudge(session);
 	}
 }
@@ -2221,8 +2460,11 @@ function cancelShellReady(session: TerminalSession): void {
  * that window skips both paths and leaves the prompt-bearing file behind.
  * Sweep stale ones at boot — age-gated so a concurrently-running instance's
  * just-staged script is never touched.
+ *
+ * Fleet: over a day, since Fleet's upkeep keeps an unrun script that long: it
+ * may be the only copy of a prompt.
  */
-const LAUNCH_SCRIPT_STALE_MS = 60 * 60 * 1000;
+const LAUNCH_SCRIPT_STALE_MS = 25 * 60 * 60 * 1000;
 void (async () => {
 	try {
 		const dir = tmpdir();
@@ -2634,6 +2876,7 @@ const FISH_PROMPT_STAGE_FAILED_NOTICE = new TextEncoder().encode(
 function queueInitialCommand(
 	session: TerminalSession,
 	initialCommand: string,
+	alwaysStage: boolean,
 ): void {
 	if (session.initialCommandQueued || session.exited) return;
 	session.initialCommandQueued = true;
@@ -2684,8 +2927,9 @@ function queueInitialCommand(
 		// to disk; only a short source line is typed.
 		let typedText = effectiveCommand;
 		if (
+			alwaysStage ||
 			Buffer.byteLength(effectiveCommand, "utf8") >
-			MAX_TYPED_INITIAL_COMMAND_BYTES
+				MAX_TYPED_INITIAL_COMMAND_BYTES
 		) {
 			const staged = stageInitialCommandScript(session, effectiveCommand);
 			if (staged) {
@@ -3137,6 +3381,12 @@ interface CreateTerminalSessionOptions {
 	db: HostDb;
 	eventBus?: EventBus;
 	initialCommand?: string;
+	/**
+	 * Fleet: stage initialCommand as a launch script whatever its length. An
+	 * agent launch carries the user's prompt, and a script the shell never ran
+	 * is the only copy left of one whose typing was lost; Fleet's upkeep runs it.
+	 */
+	stageInitialCommand?: boolean;
 	trackCommandCompletion?: boolean;
 	cwd?: string;
 	/** Hidden sessions are process-internal and should not appear in user pickers. */
@@ -3152,6 +3402,8 @@ interface CreateTerminalSessionOptions {
 	 */
 	restoredNotice?: boolean;
 	createdByRemoteUser?: boolean;
+	/** Fleet: the name its tab opens with. */
+	label?: string;
 }
 
 function resolveTerminalCwd(
@@ -3220,6 +3472,7 @@ async function createTerminalSessionUnlocked({
 	db,
 	eventBus,
 	initialCommand,
+	stageInitialCommand = false,
 	trackCommandCompletion = false,
 	cwd: cwdOverride,
 	listed = true,
@@ -3228,6 +3481,7 @@ async function createTerminalSessionUnlocked({
 	adoptOnly = false,
 	restoredNotice = false,
 	createdByRemoteUser = false,
+	label,
 }: CreateTerminalSessionOptions): Promise<
 	TerminalSession | CreateSessionError
 > {
@@ -3255,7 +3509,8 @@ async function createTerminalSessionUnlocked({
 			existing.listed = true;
 			announceListed(existing);
 		}
-		if (initialCommand) queueInitialCommand(existing, initialCommand);
+		if (initialCommand)
+			queueInitialCommand(existing, initialCommand, stageInitialCommand);
 		return existing;
 	}
 
@@ -3413,6 +3668,7 @@ async function createTerminalSessionUnlocked({
 					env: ptyEnv,
 					colors,
 				});
+				noteRelayedTerminalCreate(); // Fleet
 			} catch (err) {
 				// After host-service restart the daemon may already own this
 				// session. Adopt it instead of looping forever on "session already
@@ -3564,6 +3820,7 @@ async function createTerminalSessionUnlocked({
 		listed,
 		title: null,
 		customTitle,
+		label,
 		titleScanState: createTerminalTitleScanState(),
 		eventBus,
 		shellReadyState: shellSupportsReady
@@ -3594,11 +3851,15 @@ async function createTerminalSessionUnlocked({
 		retainedBytes: 0,
 		retainedStartSeq: 0,
 		pendingRepaintNudge: null,
-		resizeGeneration: 0,
+		repaintNudge: null,
+		lastResizeAt: 0,
+		sizesLeft: [],
 		lastResizeSeq: -1,
 		focusedSockets: new Set(),
 		clientDims: new Map(),
 		hiddenSockets: new Map(),
+		viewers: new TerminalViewers({ existing: isAdopted }),
+		outsizedSockets: new Set(),
 	};
 	reclaimSession = session;
 	sessions.set(terminalId, session);
@@ -3758,7 +4019,7 @@ async function createTerminalSessionUnlocked({
 			: Promise.resolve();
 
 	if (initialCommand) {
-		queueInitialCommand(session, initialCommand);
+		queueInitialCommand(session, initialCommand, stageInitialCommand);
 	}
 
 	return session;
@@ -3860,6 +4121,14 @@ export function registerWorkspaceTerminalRoute({
 			const terminalId = c.req.param("terminalId") ?? "";
 			const requestedWorkspaceId = c.req.query("workspaceId") || null;
 			const seqRequest = parseSeqAttachParam(c.req.query("seq"));
+			const pane = parsePaneParams({
+				viewer: c.req.query("viewer"),
+				pane: c.req.query("pane"),
+				dial: c.req.query("dial"),
+				cols: c.req.query("cols"),
+				rows: c.req.query("rows"),
+				scripted: c.req.query("scripted"),
+			});
 			// Optimistic pane creation: the renderer inserts the pane first and
 			// lets this attach create the session, so plain terminal creation
 			// never queues behind Chromium's 6-per-origin HTTP socket pool.
@@ -3879,6 +4148,10 @@ export function registerWorkspaceTerminalRoute({
 				ws: TerminalSocket,
 			): boolean => {
 				if (session.sockets.has(ws)) return false;
+				if (pane && !seatPane(session, ws, pane)) {
+					ws.close(1001, "Replaced by a newer connection");
+					return false;
+				}
 				session.sockets.add(ws);
 				sendMessage(ws, { type: "attached", terminalId });
 				// Ping straight away so a client that speaks pong declares itself
@@ -3907,6 +4180,11 @@ export function registerWorkspaceTerminalRoute({
 				} else {
 					seqSockets.add(ws);
 					sendSeqAttach(session, ws, seqRequest);
+				}
+				// Fleet: after the replay, since a resize moves the point it can
+				// start from. The resize makes the program repaint by itself.
+				if (pane && applyEffectiveDims(session)) {
+					clearPendingRepaintNudge(session);
 				}
 				if (session.exited) {
 					sendMessage(ws, {
@@ -4110,6 +4388,20 @@ export function registerWorkspaceTerminalRoute({
 
 					if (message.type === "input") {
 						session.pty.write(message.data);
+						// Fleet: a client that never says `used` shows it by typing.
+						if (
+							!session.viewers.isIdentified(ws) &&
+							!isTerminalReply(message.data)
+						) {
+							noteClientUse(session, ws);
+						}
+						return;
+					}
+
+					if (message.type === "used") {
+						const { ago } = message;
+						const elapsed = typeof ago === "number" && ago > 0 ? ago : 0;
+						noteClientUse(session, ws, Date.now() - elapsed);
 						return;
 					}
 
@@ -4125,6 +4417,12 @@ export function registerWorkspaceTerminalRoute({
 
 					if (message.type === "visible") {
 						if (message.visible) {
+							if (
+								session.hiddenSockets.has(ws) &&
+								!session.viewers.isIdentified(ws)
+							) {
+								session.viewers.noteUse(ws, Date.now());
+							}
 							const divergedAt = session.hiddenSockets.get(ws);
 							session.hiddenSockets.delete(ws);
 							if (typeof divergedAt === "number") {
@@ -4132,7 +4430,10 @@ export function registerWorkspaceTerminalRoute({
 								return;
 							}
 						} else if (!session.hiddenSockets.has(ws)) {
-							session.hiddenSockets.set(ws, null);
+							session.hiddenSockets.set(
+								ws,
+								session.outsizedSockets.delete(ws) ? session.outputSeq : null,
+							);
 						}
 						// Going hidden releases this client's size constraint;
 						// coming back re-imposes it.
@@ -4141,17 +4442,18 @@ export function registerWorkspaceTerminalRoute({
 					}
 
 					if (message.type === "resize") {
-						const cols = normalizeTerminalDimension(
-							message.cols,
-							MIN_TERMINAL_COLS,
-							DEFAULT_TERMINAL_COLS,
-						);
-						const rows = normalizeTerminalDimension(
-							message.rows,
-							MIN_TERMINAL_ROWS,
-							DEFAULT_TERMINAL_ROWS,
-						);
-						session.clientDims.set(ws, { cols, rows });
+						// Fleet: a client that never says `used` counts as used when it
+						// starts showing the terminal, unless it is an older desktop
+						// (the only one to send `replay=0`) reconnecting by itself.
+						if (
+							c.req.query("replay") !== "0" &&
+							!session.clientDims.has(ws) &&
+							!session.hiddenSockets.has(ws) &&
+							!session.viewers.isIdentified(ws)
+						) {
+							session.viewers.noteUse(ws, Date.now());
+						}
+						session.clientDims.set(ws, normalizeClientDims(message));
 						// A reanchor attach waits for this first client resize:
 						// changed dims deliver the repaint SIGWINCH naturally;
 						// unchanged dims need the forced nudge. What matters is
@@ -4163,7 +4465,7 @@ export function registerWorkspaceTerminalRoute({
 							(next.cols === session.cols && next.rows === session.rows);
 						const needsForcedNudge =
 							(session.pendingRepaintNudge !== null ||
-								message.repaint === true) &&
+								(message.repaint === true && !isOutsized(session, ws))) &&
 							dimsUnchanged;
 						clearPendingRepaintNudge(session);
 						const changed = applyEffectiveDims(session, { force: true });

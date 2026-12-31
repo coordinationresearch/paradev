@@ -374,7 +374,7 @@ export function FilesTab({
 					header={
 						<div
 							data-file-tree-header="true"
-							className="group @container/file-tree-header flex h-10 items-center gap-1 bg-background px-2"
+							className="group @container/file-tree-header flex h-10 items-center gap-1 bg-[var(--fleet-inner-ground)] px-2"
 						>
 							{onSearch && (
 								<button

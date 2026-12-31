@@ -300,4 +300,127 @@ describe("link preview fetch", () => {
 		});
 		expect((await load(PAGE)).title).toBe("Real title");
 	});
+
+	it("reads an X post through its JSON, with its photo, face and counts, and counts again later", async () => {
+		const post = "https://x.com/ada/status/123?s=46";
+		const api = "https://api.fxtwitter.com/ada/status/123";
+		const photo = "https://pbs.twimg.com/media/A.jpg";
+		const face = "https://pbs.twimg.com/profile_images/1/a.jpg";
+		let likes: number | null = 7;
+		let hasCounts = true;
+		let now = 0;
+		const { load, requested } = loaderFor(
+			{
+				[api]: () =>
+					likes === null
+						? new Response(null, { status: 503 })
+						: Response.json({
+								tweet: {
+									text: "early light https://t.co/abc",
+									...(hasCounts && { likes }),
+									author: {
+										screen_name: "ada",
+										name: "Ada",
+										avatar_url: face,
+									},
+									media: {
+										all: [{ type: "photo", url: `${photo}?name=orig` }],
+									},
+								},
+							}),
+				[`${photo}?name=medium`]: bytes(PNG, "image/png"),
+				[face]: bytes(PNG, "image/png"),
+			},
+			{ now: () => now },
+		);
+		const first = await load(post, true);
+		expect(first).toMatchObject({
+			title: "Ada (@ada)",
+			description: "early light",
+			image: { width: 1, height: 1 },
+			post: { handle: "ada", text: "early light", stats: { likes: 7 } },
+		});
+		expect(first.post?.faceDataUrl).toStartWith("data:image/png");
+		likes = 9;
+		expect((await load(post, true)).post?.stats).toEqual({ likes: 7 });
+		now = 10 * 60_000;
+		expect((await load(post, true)).post?.stats).toEqual({ likes: 9 });
+		hasCounts = false;
+		now = 20 * 60_000;
+		expect(await load(post, true)).toMatchObject({
+			post: { stats: { likes: 9 } },
+			isBrief: true,
+		});
+		likes = null;
+		now = 30 * 60_000;
+		expect((await load(post, true)).post?.stats).toEqual({ likes: 9 });
+		expect(requested.filter((url) => url === api)).toHaveLength(4);
+	});
+
+	it("reads a site's own page when its reader doesn't answer, and asks again later", async () => {
+		const video = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+		const api = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(video)}`;
+		let now = 0;
+		let isUp = false;
+		const agents: (string | null)[] = [];
+		const { load } = loaderFor(
+			{
+				[api]: () =>
+					isUp
+						? Response.json({ title: "The song", type: "video" })
+						: new Response(null, { status: 500 }),
+				[`${video}#private`]: (init) => {
+					agents.push(new Headers(init.headers).get("user-agent"));
+					return html("<title>YouTube</title>")();
+				},
+			},
+			{ now: () => now },
+		);
+		expect(await load(`${video}#private`)).toMatchObject({
+			title: "YouTube",
+			isBrief: true,
+		});
+		expect(agents[0]).toContain("facebookexternalhit");
+		isUp = true;
+		now = 10 * 60_000;
+		const again = await load(`${video}#private`);
+		expect(again).toMatchObject({ title: "The song", isVideo: true });
+		expect(again.isBrief).toBeUndefined();
+	});
+
+	it("asks again for a post when neither its reader nor its page answered", async () => {
+		let now = 0;
+		let isUp = false;
+		const { load } = loaderFor(
+			{
+				"https://api.fxtwitter.com/ada/status/5": () =>
+					isUp
+						? Response.json({
+								tweet: { text: "back", author: { screen_name: "ada" } },
+							})
+						: new Response(null, { status: 503 }),
+			},
+			{ now: () => now },
+		);
+		const post = "https://x.com/ada/status/5";
+		expect(await load(post)).toMatchObject({ title: null, isBrief: true });
+		isUp = true;
+		now = 10 * 60_000;
+		expect((await load(post)).post?.text).toBe("back");
+	});
+
+	it("follows a TikTok share link to its video", async () => {
+		const video = "https://www.tiktok.com/@ada/video/6718335390845095173";
+		const { load } = loaderFor({
+			"https://vm.tiktok.com/ZM1/": redirect(`${video}?_t=1`),
+			[`https://www.tiktok.com/oembed?url=${encodeURIComponent(video)}`]: () =>
+				Response.json({ title: "a cat", author_name: "Ada" }),
+		});
+		expect((await load("https://vm.tiktok.com/ZM1/")).post).toMatchObject({
+			network: "tiktok",
+			handle: "ada",
+			name: "Ada",
+			text: "a cat",
+		});
+	});
 });

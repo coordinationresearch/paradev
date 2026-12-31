@@ -9,11 +9,10 @@ import {
 	renderMentions,
 	type SharedFile,
 } from "@superset/chats-core";
-import { formatClockTime, formatDateTime } from "@superset/i18n/format";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
 import { memo } from "react";
 import { LuCopy, LuInfo, LuPencil, LuReply, LuTrash2 } from "react-icons/lu";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { DevFace } from "renderer/routes/_authenticated/_dashboard/chats/components/DevFace";
 import { PersonFace } from "renderer/routes/_authenticated/_dashboard/chats/components/PersonFace";
 import { AutomationCard } from "./components/AutomationCard";
@@ -292,14 +291,10 @@ export const MessageItem = memo(function MessageItem({
 							mine ? "right-full mr-1.5 flex-row-reverse" : "left-full ml-1.5",
 						)}
 					>
-						<Tooltip delayDuration={500}>
-							<TooltipTrigger asChild>
-								<span className="px-1 text-[11px] text-muted-foreground tabular-nums">
-									{formatClockTime(sentAt)}
-								</span>
-							</TooltipTrigger>
-							<TooltipContent>{formatDateTime(sentAt)}</TooltipContent>
-						</Tooltip>
+						<TimeAgo
+							at={sentAt}
+							className="px-1 text-[11px] text-muted-foreground tabular-nums"
+						/>
 						<button
 							type="button"
 							aria-label={t({ message: "Reply" })}

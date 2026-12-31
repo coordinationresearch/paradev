@@ -1,0 +1,1 @@
+export { useTabsThatFit } from "./useTabsThatFit";

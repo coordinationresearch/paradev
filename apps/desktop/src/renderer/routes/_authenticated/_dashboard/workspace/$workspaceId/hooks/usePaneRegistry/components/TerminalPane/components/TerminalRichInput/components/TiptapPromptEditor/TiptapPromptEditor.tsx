@@ -28,7 +28,7 @@ import Suggestion from "@tiptap/suggestion";
 const slashSuggestionKey = new PluginKey("slashCommandSuggestion");
 const mentionSuggestionKey = new PluginKey("fileMentionSuggestion");
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PluginIcon } from "renderer/components/PluginIcon";
 import {
 	matchPluginMentions,
@@ -41,6 +41,15 @@ import {
 import { useDebouncedValue } from "renderer/hooks/useDebouncedValue";
 import { resolveHotkeyFromEvent } from "renderer/hotkeys";
 import { FileIcon } from "renderer/lib/fileIcons";
+import { FleetNameMenu } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetNameMenu";
+import {
+	FLEET_NAME_NODE,
+	FleetNameNode,
+} from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetNameNode";
+import {
+	type FleetName,
+	matchNames,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/names";
 import { SlashCommandMenu } from "./components/SlashCommandMenu";
 import { FileMentionNode } from "./FileMentionNode";
 import { parseTextToEditorContent } from "./parseTextToEditorContent";
@@ -62,14 +71,43 @@ type FileResult = { id: string; name: string; relativePath: string };
 type SearchFilesFn = (query: string) => Promise<FileResult[]>;
 
 type SlashMenuState = {
+	query: string;
 	commands: SlashCommand[];
 	selectedIndex: number;
 	tiptapCommand: (props: { cmd: SlashCommand }) => void;
 };
 
+function matchingCommands(
+	commands: SlashCommand[],
+	query: string,
+): SlashCommand[] {
+	const q = query.toLowerCase();
+	if (shouldSuppressSlashMenuForCommittedCommand(q, commands)) return [];
+	const matches = commands.flatMap((command) => {
+		const rank = getCommandMatchRank(command, q);
+		return rank === null ? [] : [{ command, rank }];
+	});
+	const sorted = sortSlashCommandMatches(matches);
+	const whole = sorted.filter(({ name }) => name.toLowerCase() === q);
+	const starting = sorted.filter(({ name }) =>
+		name.toLowerCase().startsWith(q),
+	);
+	return [...new Set([...whole, ...starting, ...sorted])];
+}
+
+/** Enter sends a draft that is one whole command, as it does in the terminal. */
+function isWholeCommand(menu: SlashMenuState | null, draft: string): boolean {
+	const selected = menu?.commands[menu.selectedIndex];
+	return (
+		selected !== undefined &&
+		draft.trim().toLowerCase() === `/${selected.name.toLowerCase()}`
+	);
+}
+
 type MentionSelection =
 	| { kind: "file"; path: string }
-	| { kind: "plugin"; plugin: PluginMentionOption };
+	| { kind: "plugin"; plugin: PluginMentionOption }
+	| { kind: "name"; name: FleetName };
 
 type MentionState = {
 	query: string;
@@ -80,7 +118,7 @@ type MentionState = {
 
 interface TiptapPromptEditorProps {
 	cwd: string;
-	searchFiles: SearchFilesFn;
+	searchFiles?: SearchFilesFn;
 	pluginMentions?: readonly PluginMentionOption[];
 	previewSlashCommand?: PreviewSlashCommandFn;
 	slashCommands: SlashCommand[];
@@ -88,6 +126,12 @@ interface TiptapPromptEditorProps {
 	placeholder?: string;
 	className?: string;
 	focusShortcutText?: string;
+	/** Fleet: what "@" lists, in place of plugins and files. */
+	names?: readonly FleetName[];
+	/** Fleet: the sessions "@" lists before those, read as its menu opens. */
+	readSessions?: () => readonly FleetName[];
+	/** Fleet: the "/" or "@" menu opened or closed. */
+	onMenuOpenChange?: (isOpen: boolean) => void;
 }
 
 function getDirectoryPath(relativePath: string): string {
@@ -106,6 +150,9 @@ export function TiptapPromptEditor({
 	placeholder,
 	className,
 	focusShortcutText,
+	names,
+	readSessions,
+	onMenuOpenChange,
 }: TiptapPromptEditorProps) {
 	const { t } = useLingui();
 	const resolvedPlaceholder =
@@ -123,10 +170,14 @@ export function TiptapPromptEditor({
 	availableModelsRef.current = availableModels;
 	const pluginMentionsRef = useRef(pluginMentions);
 	pluginMentionsRef.current = pluginMentions;
+	const namesRef = useRef(names);
+	namesRef.current = names;
 	const attachmentsRef = useRef(attachments);
 	attachmentsRef.current = attachments;
 	const controllerRef = useRef(controller);
 	controllerRef.current = controller;
+	const placeholderRef = useRef(resolvedPlaceholder);
+	placeholderRef.current = resolvedPlaceholder;
 
 	// Track value last set FROM the editor → controller to break feedback loops
 	const lastEditorSyncedValue = useRef("");
@@ -149,6 +200,17 @@ export function TiptapPromptEditor({
 	// True only when the menu is visible (has ≥1 matching commands) — used to
 	// guard the Enter key handler so zero-match "/" doesn't block form submit.
 	const isSlashOpenRef = useRef(false);
+	// The agent's list can arrive after the user typed "/".
+	useEffect(() => {
+		setSlashMenu(
+			(menu) =>
+				menu && {
+					...menu,
+					commands: matchingCommands(slashCommands, menu.query),
+					selectedIndex: 0,
+				},
+		);
+	}, [slashCommands]);
 
 	// ── File mention suggestion state ────────────────────────────────────────
 	const [mentionState, setMentionState] = useState<MentionState | null>(null);
@@ -157,16 +219,18 @@ export function TiptapPromptEditor({
 
 	// Virtual anchor div for positioning the mention popover at the @ cursor
 	const mentionAnchorRef = useRef<HTMLDivElement>(null);
+	const boxRef = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {
 		const el = mentionAnchorRef.current;
 		if (!el || !mentionState?.clientRect) return;
 		const rect = mentionState.clientRect();
 		if (!rect) return;
 		el.style.left = `${rect.left}px`;
-		el.style.top = `${rect.top}px`;
+		const line = (names && boxRef.current?.getBoundingClientRect()) || rect;
+		el.style.top = `${line.top}px`;
 		el.style.width = `${rect.width}px`;
-		el.style.height = `${rect.height}px`;
-	}, [mentionState]);
+		el.style.height = `${line.height}px`;
+	}, [mentionState, names]);
 
 	const debouncedMentionQuery = useDebouncedValue(
 		mentionState?.query ?? "",
@@ -177,6 +241,7 @@ export function TiptapPromptEditor({
 	const [fileResults, setFileResults] = useState<FileResult[]>([]);
 	useEffect(() => {
 		if (!isMentionVisible || !cwd || debouncedMentionQuery.length === 0) return;
+		if (!searchFiles) return;
 		let cancelled = false;
 		searchFiles(debouncedMentionQuery)
 			.then((results) => {
@@ -194,7 +259,17 @@ export function TiptapPromptEditor({
 	const mentionPlugins = mentionState
 		? matchPluginMentions(pluginMentions ?? [], mentionState.query)
 		: [];
+	const isMentioning = mentionState !== null;
+	const listedNames = useMemo(
+		() => [...((isMentioning && readSessions?.()) || []), ...(names ?? [])],
+		[isMentioning, readSessions, names],
+	);
+	const nameGroups =
+		names && mentionState ? matchNames(listedNames, mentionState.query) : [];
 	const mentionEntries: MentionSelection[] = [
+		...nameGroups.flatMap((group) =>
+			group.names.map((name): MentionSelection => ({ kind: "name", name })),
+		),
 		...mentionPlugins.map(
 			(plugin): MentionSelection => ({ kind: "plugin", plugin }),
 		),
@@ -204,6 +279,11 @@ export function TiptapPromptEditor({
 	];
 	const mentionEntriesRef = useRef(mentionEntries);
 	mentionEntriesRef.current = mentionEntries;
+	// Fleet: with no name to pick there is no menu, and Return sends.
+	const isMentionOpen =
+		mentionState !== null && (!names || mentionEntries.length > 0);
+	const isMentionOpenRef = useRef(isMentionOpen);
+	isMentionOpenRef.current = isMentionOpen;
 
 	// Clamp selectedIndex when the entries shrink
 	useEffect(() => {
@@ -230,10 +310,11 @@ export function TiptapPromptEditor({
 			HardBreak,
 			History,
 
-			Placeholder.configure({ placeholder: resolvedPlaceholder }),
+			Placeholder.configure({ placeholder: () => placeholderRef.current }),
 
 			FileMentionNode,
 			PluginMentionNode,
+			FleetNameNode,
 			SlashCommandNode,
 
 			// Chat-input keyboard shortcuts
@@ -245,8 +326,16 @@ export function TiptapPromptEditor({
 							// Guard: IME composition in progress
 							if (isComposingRef.current) return false;
 							// Guard: a suggestion menu is open and handling this key
-							if (isSlashOpenRef.current) return false;
-							if (mentionStateRef.current !== null) return false;
+							if (
+								isSlashOpenRef.current &&
+								!isWholeCommand(
+									slashMenuRef.current,
+									lastEditorSyncedValue.current,
+								)
+							) {
+								return false;
+							}
+							if (isMentionOpenRef.current) return false;
 							// Find the enclosing form and submit it
 							const dom = this.editor.view.dom;
 							const form = dom.closest("form");
@@ -310,36 +399,24 @@ export function TiptapPromptEditor({
 								return charBefore === " " || charBefore === "\n";
 							},
 
-							items: ({ query }: { query: string }) => {
-								const commands = slashCommandsRef.current;
-								const q = query.toLowerCase();
-								if (shouldSuppressSlashMenuForCommittedCommand(q, commands)) {
-									return [];
-								}
-								const matches = commands
-									.map((command) => {
-										const rank = getCommandMatchRank(command, q);
-										return rank === null ? null : { command, rank };
-									})
-									.filter(
-										(item): item is { command: SlashCommand; rank: number } =>
-											item !== null,
-									);
-								return sortSlashCommandMatches(matches);
-							},
+							items: ({ query }: { query: string }) =>
+								matchingCommands(slashCommandsRef.current, query),
 
 							render: () => ({
 								onStart(props: {
+									query: string;
 									items: SlashCommand[];
 									command: (p: { cmd: SlashCommand }) => void;
 								}) {
 									setSlashMenu({
+										query: props.query,
 										commands: props.items,
 										selectedIndex: 0,
 										tiptapCommand: props.command,
 									});
 								},
 								onUpdate(props: {
+									query: string;
 									items: SlashCommand[];
 									command: (p: { cmd: SlashCommand }) => void;
 								}) {
@@ -347,6 +424,7 @@ export function TiptapPromptEditor({
 										prev
 											? {
 													...prev,
+													query: props.query,
 													commands: props.items,
 													tiptapCommand: props.command,
 													selectedIndex: Math.min(
@@ -394,6 +472,10 @@ export function TiptapPromptEditor({
 										return true;
 									}
 									if (event.key === "Enter") {
+										const draft = lastEditorSyncedValue.current;
+										if (event.shiftKey || isWholeCommand(menu, draft)) {
+											return false;
+										}
 										const cmd = menu.commands[menu.selectedIndex];
 										if (cmd) menu.tiptapCommand({ cmd });
 										return true;
@@ -414,22 +496,12 @@ export function TiptapPromptEditor({
 								range: { from: number; to: number };
 								props: { cmd: SlashCommand };
 							}) {
-								// Insert the chip; the chip's input auto-focuses so the
-								// user can type arguments directly inside it.
-								const cmd = props.cmd;
-								const argumentOptions =
-									cmd.action?.type === "set_model"
-										? (availableModelsRef.current?.map((m) => m.name) ?? [])
-										: [];
+								// Fleet: as text, which is what the agent's own menu leaves.
 								ed.chain()
 									.deleteRange(range)
 									.insertContentAt(range.from, {
-										type: "slash-command",
-										attrs: {
-											name: cmd.name,
-											argumentHint: cmd.argumentHint,
-											argumentOptions,
-										},
+										type: "text",
+										text: `/${props.cmd.name} `,
 									})
 									.run();
 							},
@@ -500,7 +572,7 @@ export function TiptapPromptEditor({
 								onKeyDown({ event }: { event: KeyboardEvent }) {
 									const mention = mentionStateRef.current;
 									const entries = mentionEntriesRef.current;
-									if (!mention) return false;
+									if (!mention || !isMentionOpenRef.current) return false;
 									// Enter that confirms an IME candidate belongs to the IME.
 									if (event.isComposing || isComposingRef.current) return false;
 
@@ -568,15 +640,23 @@ export function TiptapPromptEditor({
 								props: MentionSelection;
 							}) {
 								const mentionNode =
-									props.kind === "plugin"
+									props.kind === "name"
 										? {
-												type: PLUGIN_MENTION_NODE_NAME,
+												type: FLEET_NAME_NODE,
 												attrs: {
-													name: props.plugin.name,
-													label: props.plugin.displayName,
+													name: props.name.name,
+													href: props.name.href,
 												},
 											}
-										: { type: "file-mention", attrs: { path: props.path } };
+										: props.kind === "plugin"
+											? {
+													type: PLUGIN_MENTION_NODE_NAME,
+													attrs: {
+														name: props.plugin.name,
+														label: props.plugin.displayName,
+													},
+												}
+											: { type: "file-mention", attrs: { path: props.path } };
 								ed.chain()
 									.deleteRange(range)
 									.insertContentAt(range.from, [
@@ -607,15 +687,11 @@ export function TiptapPromptEditor({
 					return false;
 				},
 				keydown: (_view, event) => {
-					// Keep Cmd/Ctrl+Arrow line-nav inside the editor. Bare chords (incl.
-					// Shift selection) never bubble — app hotkeys fire in contenteditable
-					// and would preventDefault the cursor move — while Alt chords that
-					// resolve to a real hotkey (e.g. ⌘⌥←/→ = prev/next tab) bubble to
-					// react-hotkeys-hook instead of the editor swallowing them.
+					// ⌘/Ctrl+Arrow moves the caret here, unless it is a shortcut of the app.
 					if (
 						(event.key === "ArrowLeft" || event.key === "ArrowRight") &&
 						(event.metaKey || event.ctrlKey) &&
-						(!event.altKey || resolveHotkeyFromEvent(event) === null)
+						resolveHotkeyFromEvent(event) === null
 					) {
 						event.stopPropagation();
 					}
@@ -655,6 +731,14 @@ export function TiptapPromptEditor({
 			(name) => pluginMentions.find((plugin) => plugin.name === name) ?? null,
 		);
 	}, [editor, pluginMentions]);
+
+	const shownPlaceholder = useRef(resolvedPlaceholder);
+	useEffect(() => {
+		if (!editor || shownPlaceholder.current === resolvedPlaceholder) return;
+		shownPlaceholder.current = resolvedPlaceholder;
+		// The editor draws its placeholder again only on a transaction.
+		editor.view.dispatch(editor.state.tr);
+	}, [editor, resolvedPlaceholder]);
 
 	// Register focus callback so controller.textInput.focus() targets the editor
 	useEffect(() => {
@@ -696,7 +780,11 @@ export function TiptapPromptEditor({
 		// Update editor without firing onUpdate (prevents loop)
 		editor.commands.setContent(
 			externalText
-				? parseTextToEditorContent(externalText, pluginMentionsRef.current)
+				? parseTextToEditorContent(
+						externalText,
+						pluginMentionsRef.current,
+						namesRef.current,
+					)
 				: { type: "doc", content: [{ type: "paragraph" }] },
 			{ emitUpdate: false },
 		);
@@ -705,7 +793,11 @@ export function TiptapPromptEditor({
 
 	const isSlashOpen = slashMenu !== null && slashMenu.commands.length > 0;
 	isSlashOpenRef.current = isSlashOpen;
-	const isMentionOpen = mentionState !== null;
+	const isMenuOpen = isFocused && (isSlashOpen || isMentionOpen);
+	useEffect(
+		() => onMenuOpenChange?.(isMenuOpen),
+		[isMenuOpen, onMenuOpenChange],
+	);
 
 	return (
 		<>
@@ -727,6 +819,7 @@ export function TiptapPromptEditor({
 				<PopoverAnchor asChild>
 					{/* biome-ignore lint/a11y/noStaticElementInteractions: event delegation pattern for chip hover/focus detection */}
 					<div
+						ref={boxRef}
 						role="presentation"
 						className={cn(
 							"relative w-full overflow-y-auto px-3 py-3 text-sm",
@@ -789,6 +882,7 @@ export function TiptapPromptEditor({
 								prev ? { ...prev, selectedIndex: i } : null,
 							)
 						}
+						onClose={() => setSlashMenu(null)}
 					/>
 				)}
 			</Popover>
@@ -802,13 +896,32 @@ export function TiptapPromptEditor({
 						aria-hidden="true"
 					/>
 				</PopoverAnchor>
-				{isMentionOpen && (
+				{isMentionOpen && names && (
+					<FleetNameMenu
+						groups={nameGroups}
+						selectedIndex={mentionState.selectedIndex}
+						onSelect={(name) =>
+							mentionState.tiptapCommand({ kind: "name", name })
+						}
+						onHover={(selectedIndex) =>
+							setMentionState((prev) =>
+								prev ? { ...prev, selectedIndex } : null,
+							)
+						}
+						onClose={() => setMentionState(null)}
+					/>
+				)}
+				{isMentionOpen && !names && (
 					<PopoverContent
 						side="top"
 						align="start"
 						sideOffset={4}
 						className="w-80 p-0 text-xs"
 						onOpenAutoFocus={(e) => e.preventDefault()}
+						onEscapeKeyDown={(e) => {
+							e.stopPropagation();
+							setMentionState(null);
+						}}
 						onCloseAutoFocus={(e) => e.preventDefault()}
 						onMouseDown={(e) => e.preventDefault()}
 					>

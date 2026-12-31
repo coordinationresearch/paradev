@@ -21,7 +21,12 @@ export type AgentBinding = {
 	agentSessionId?: string;
 	endedAt?: number | null;
 	backgroundTasks?: readonly BackgroundTask[];
-	subagents?: readonly { id: string; agentType?: string; startedAt: number }[];
+	subagents?: readonly {
+		id: string;
+		agentType?: string;
+		description?: string;
+		startedAt: number;
+	}[];
 };
 
 const isRunning = (task: BackgroundTask) =>
@@ -75,7 +80,7 @@ function terminalWork(binding: AgentBinding): AgentWork[] {
 	return (binding.subagents ?? []).map((subagent) => ({
 		key: `${binding.terminalId}:${subagent.id}`,
 		kind: "subagent",
-		name: subagent.agentType ?? "",
+		name: subagent.description ?? subagent.agentType ?? "",
 		startedAtMs: subagent.startedAt,
 		terminalId: binding.terminalId,
 		taskId: subagent.id,

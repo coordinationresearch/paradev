@@ -41,7 +41,6 @@ describe("replyFooters", () => {
 		]);
 		expect(rows.map((row) => row.key)).toEqual([
 			"prompt-1",
-			"working:t1",
 			"reply-1",
 			"tool-1",
 			"reply-2",
@@ -49,7 +48,7 @@ describe("replyFooters", () => {
 			"reply_footer:reply-2",
 			"prompt-2",
 		]);
-		expect(rows[6]).toMatchObject({
+		expect(rows[5]).toMatchObject({
 			item: { id: "reply-2" },
 			replyIds: ["reply-1", "reply-2"],
 		});
@@ -68,6 +67,25 @@ describe("replyFooters", () => {
 			replyIds: ["reply-1"],
 			partial: false,
 		});
+	});
+
+	test("puts a finished turn's working line in its footer", () => {
+		const worked = working("t1", false);
+		const rows = replyFooters([
+			item("prompt-1", "user_message", true),
+			item("reply-1", "agent_message"),
+			worked,
+			item("prompt-2", "user_message", true),
+			working("t2", false),
+		]);
+		expect(rows.map((row) => row.key)).toEqual([
+			"prompt-1",
+			"reply-1",
+			"reply_footer:reply-1",
+			"prompt-2",
+			"working:t2",
+		]);
+		expect(rows[2]).toMatchObject({ worked });
 	});
 
 	test("gives a running turn no footer", () => {

@@ -2,11 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { ToolCall } from "@superset/chat/protocol";
 import { ShimmerLabel } from "@superset/ui/ai-elements/shimmer-label";
 import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@superset/ui/collapsible";
+import { Collapsible, CollapsibleTrigger } from "@superset/ui/collapsible";
 import { cn } from "@superset/ui/utils";
 import { ChevronRight, CircleDashed } from "lucide-react";
 import type { ReactNode } from "react";
@@ -14,12 +10,14 @@ import { useState } from "react";
 import { PluginIcon } from "renderer/components/PluginIcon";
 import { useTranscriptHarness } from "../../providers/TranscriptHarnessProvider";
 import { useTranscriptPlugins } from "../../providers/TranscriptPluginsProvider";
+import { coveToolLabel } from "../../utils/coveToolLabel";
 import {
 	paradevToolChips,
 	paradevToolLabel,
 } from "../../utils/paradevToolDisplay";
 import { toolCallCommand, unwrapShellCommand } from "../../utils/shellIntent";
 import { toolTitle } from "../../utils/toolTitle";
+import { Fold } from "../Fold";
 import { PluginRecoveryCards } from "../PluginRecoveryCards";
 import { ToolContentList } from "../ToolContentList";
 import { FileChangeTitle } from "./components/FileChangeTitle";
@@ -56,7 +54,8 @@ export function ToolCallRow({
 		harness,
 	);
 	const chips = paradevToolChips(item);
-	const triggerLabel = paradevToolLabel(item) ? label : item.title || label;
+	const triggerLabel =
+		paradevToolLabel(item) || coveToolLabel(item) ? label : item.title || label;
 	const intentCommand =
 		intent && !item.content.some((content) => content.type === "terminal")
 			? toolCallCommand(item)
@@ -158,7 +157,7 @@ export function ToolCallRow({
 				</div>
 			</div>
 			{hasBody && (
-				<CollapsibleContent>
+				<Fold>
 					<div className="mt-1 mb-2 ml-[7px] flex flex-col gap-2 border-border/60 border-l pl-3">
 						{intentCommand && (
 							<div className="whitespace-pre-wrap break-words font-mono text-muted-foreground text-xs">
@@ -171,7 +170,7 @@ export function ToolCallRow({
 							streaming={running}
 						/>
 					</div>
-				</CollapsibleContent>
+				</Fold>
 			)}
 			{!grouped && item.status === "failed" && (
 				<PluginRecoveryCards items={[item]} />

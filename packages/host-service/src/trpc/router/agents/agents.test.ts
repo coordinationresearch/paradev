@@ -319,6 +319,20 @@ describe("buildTerminalAgentLaunch", () => {
 			.run();
 	}
 
+	it("names what a new conversation starts with, and nothing for one it goes on with", () => {
+		const db = createTestDb();
+		seedConfig(db);
+		const launch = (more: { resumeSessionId?: string } = {}) =>
+			buildTerminalAgentLaunch(db, {
+				workspaceId: "workspace",
+				agent: "claude",
+				prompt: "Fix the build\n",
+				...more,
+			}).firstPrompt;
+		expect(launch()).toBe("Fix the build");
+		expect(launch({ resumeSessionId: "one" })).toBeNull();
+	});
+
 	it("accepts a harness from older clients for a saved Polygraph row", () => {
 		const db = createTestDb();
 		db.insert(schema.hostAgentConfigs)

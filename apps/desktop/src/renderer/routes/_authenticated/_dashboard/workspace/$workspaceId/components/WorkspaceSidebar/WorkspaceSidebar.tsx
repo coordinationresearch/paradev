@@ -171,7 +171,7 @@ export function WorkspaceSidebar({
 	return (
 		<div
 			ref={containerRef}
-			className="isolate flex h-full w-full min-h-0 flex-col overflow-hidden bg-background"
+			className="isolate flex h-full w-full min-h-0 flex-col overflow-hidden bg-[var(--fleet-inner-ground)]"
 		>
 			<PRActionHeader runButton={runButton} />
 			<SidebarHeader

@@ -1,4 +1,4 @@
-export { NEW_TAB_PANE } from "./constants";
+export { isNewTab, NEW_TAB_PANE } from "./constants";
 export {
 	createRightPane,
 	getRightPaneOptions,

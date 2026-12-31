@@ -1,7 +1,8 @@
 import { msg } from "@lingui/core/macro";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { i18n } from "@superset/i18n";
-import { formatDateTime } from "@superset/i18n/format";
+import { formatDateTime, formatRelativeTime } from "@superset/i18n/format";
+import { freezeTime } from "renderer/lib/storybook/freezeTime";
 import {
 	expect,
 	fireEvent,
@@ -17,6 +18,7 @@ const startDrag = fn();
 
 const meta = {
 	component: DashboardSidebarGithubNotice,
+	beforeEach: () => freezeTime(new Date("2026-12-28T03:02:30Z")),
 	decorators: [
 		(Story, { args }) => (
 			<div
@@ -66,6 +68,7 @@ export const LocalTimeout: Story = {
 const resetAt = Date.parse("2026-12-28T04:00:05Z");
 
 export const RemoteRateLimit: Story = {
+	beforeEach: () => freezeTime(new Date(resetAt - 10 * 60_000)),
 	args: {
 		status: {
 			machineId: "build-01",
@@ -78,9 +81,14 @@ export const RemoteRateLimit: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const dialog = await openDetails(canvasElement);
+		const when = formatRelativeTime(resetAt, resetAt - 10 * 60_000);
+		const counted = within(dialog).getByText(
+			i18n._(msg({ message: `Resets ${when}` })),
+		);
 		const until = formatDateTime(resetAt, { timeStyle: "short" });
-		await expect(dialog).toHaveTextContent(
-			i18n._(msg({ message: `Resets at ${until}` })).replace(/\s+/g, " "),
+		await expect(counted).toHaveAttribute(
+			"title",
+			i18n._(msg({ message: `Resets at ${until}` })),
 		);
 	},
 };

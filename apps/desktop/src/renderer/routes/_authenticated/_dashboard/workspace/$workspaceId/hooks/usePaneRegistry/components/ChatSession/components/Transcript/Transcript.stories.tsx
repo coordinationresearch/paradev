@@ -366,20 +366,26 @@ export const PreviousResponses: Story = {
 		});
 		await expect(replies).toHaveLength(3);
 		const [first, second, latest] = replies;
-		await expect(latest).toBeVisible();
 		const desktop = matchMedia(
 			"(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))",
 		).matches;
 		if (desktop) {
 			await expect(first).not.toBeVisible();
 			await expect(second).not.toBeVisible();
+			await expect(latest).not.toBeVisible();
+			const branches = canvas.getAllByRole("button", {
+				name: "Branch this conversation",
+			});
+			await expect(branches[0]).not.toBeVisible();
+			await expect(branches[1]).not.toBeVisible();
+			await expect(branches[2]).toBeVisible();
 		} else {
 			await expect(first).toBeVisible();
 			await expect(second).toBeVisible();
+			await expect(latest).toBeVisible();
 		}
 		first.focus();
 		await expect(first).toBeVisible();
-		await expect(latest).toBeVisible();
 		if (desktop) await expect(second).not.toBeVisible();
 	},
 };

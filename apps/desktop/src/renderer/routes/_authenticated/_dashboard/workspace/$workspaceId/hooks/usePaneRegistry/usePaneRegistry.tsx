@@ -20,6 +20,7 @@ import {
 	GitPullRequest,
 	GitPullRequestArrow,
 	Globe,
+	Lock,
 	MessageSquare,
 	Monitor,
 	Plus,
@@ -35,6 +36,7 @@ import {
 	LuEraser,
 	LuExternalLink,
 	LuLink,
+	LuNetwork,
 	LuPower,
 } from "react-icons/lu";
 import {
@@ -49,6 +51,8 @@ import { getBaseName } from "renderer/lib/pathBasename";
 import { consumeTerminalBackgroundIntent } from "renderer/lib/terminal/terminal-background-intents";
 import { writeTerminalClipboard } from "renderer/lib/terminal/terminal-clipboard";
 import { terminalRuntimeRegistry } from "renderer/lib/terminal/terminal-runtime-registry";
+import { FleetAgentsPane } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetAgentsPane";
+import { privatePageTitles } from "renderer/routes/_authenticated/_dashboard/fleet/utils/privatePageTitles";
 import type { OpenFile } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
 import { useWorkspace } from "renderer/routes/_authenticated/_dashboard/workspace/providers/WorkspaceProvider";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";
@@ -61,11 +65,15 @@ import {
 	useSharedFileDocument,
 } from "../../state/fileDocumentStore";
 import {
+	AGENTS_PANE_KIND,
+	type AgentsPaneData,
 	type BrowserPaneData,
 	type ChatPaneData,
 	type CommentPaneData,
 	type DevtoolsPaneData,
 	type FilePaneData,
+	FLEET_PAGE_PANE_KIND,
+	type FleetPagePaneData,
 	NEW_TAB_PANE_KIND,
 	type PagePaneData,
 	type PagesListPaneData,
@@ -86,6 +94,7 @@ import {
 } from "../../utils/focusTerminalPane";
 import { openPagePaneInStore } from "../../utils/openPagePaneInStore";
 import { openPullRequestPaneInStore } from "../../utils/openPullRequestPaneInStore";
+import { openUrlInRightPane } from "../../utils/openUrlInRightPane";
 import { replaceNewTabPane } from "../../utils/replaceNewTabPane";
 import { useAgentSessionLauncher } from "../useAgentSessionLauncher";
 import type { OpenReviewDiff } from "../useReviewCommentNavigation";
@@ -109,6 +118,8 @@ import { FilePane } from "./components/FilePane";
 import { FilePaneHeaderExtras } from "./components/FilePane/components/FilePaneHeaderExtras";
 import { FilesTreePane } from "./components/FilesTreePane";
 import { FileViewLayout } from "./components/FileViewLayout";
+import { FleetPagePane } from "./components/FleetPagePane";
+import { FleetPagePaneTitle } from "./components/FleetPagePaneTitle";
 import { MobilePane } from "./components/MobilePane";
 import { PagePane } from "./components/PagePane";
 import { PagePaneHeaderExtras } from "./components/PagePaneHeaderExtras";
@@ -188,7 +199,6 @@ interface UsePaneRegistryOptions {
 	store: StoreApi<WorkspaceStore<PaneViewerData>>;
 	linkedStores?: StoreApi<WorkspaceStore<PaneViewerData>>[];
 	revealLinkedStores?: () => void;
-	onOpenSubagent: (data: SubagentPaneData) => void;
 	onSearch?: () => void;
 	/** File views in this store show the file tree and breadcrumb. */
 	rightStore?: StoreApi<WorkspaceStore<PaneViewerData>>;
@@ -202,7 +212,6 @@ export function usePaneRegistry({
 	store,
 	linkedStores,
 	revealLinkedStores,
-	onOpenSubagent,
 	onSearch,
 	rightStore,
 }: UsePaneRegistryOptions): PaneRegistry<PaneViewerData> {
@@ -473,6 +482,10 @@ export function usePaneRegistry({
 						),
 				},
 				terminal: {
+					runsUnderTabBar: true, // Fleet: a chat scrolls behind the title bar's pills
+					paneActions: (ctx, defaults) =>
+						ctx.pane.parentDirection === null ? [] : defaults,
+					headerInTabBar: "small", // Fleet: no row of its own for the CLI and Chat switch
 					getIcon: (ctx) => {
 						const { terminalId } = ctx.pane.data as TerminalPaneData;
 						return (
@@ -545,9 +558,11 @@ export function usePaneRegistry({
 									void forkIntoOtherSurface(ctx, source)
 								}
 							/>
-							<NotificationStatusIndicator
-								sources={getNotificationSourcesForPane(ctx.pane)}
-							/>
+							<span className="contents in-data-tab-bar-header:hidden">
+								<NotificationStatusIndicator
+									sources={getNotificationSourcesForPane(ctx.pane)}
+								/>
+							</span>
 						</div>
 					),
 					renderHeaderExtras: (ctx: RendererContext<PaneViewerData>) => {
@@ -560,7 +575,6 @@ export function usePaneRegistry({
 									terminalId={terminalId}
 									terminalInstanceId={ctx.pane.id}
 									onNewShell={() => startNewShell(ctx)}
-									onOpenSubagent={onOpenSubagent}
 								/>
 							</div>
 						);
@@ -871,6 +885,11 @@ export function usePaneRegistry({
 					),
 				},
 				"pages-list": {
+					// Fleet: the page open in it, never the list.
+					keepAlive: (pane) => Boolean((pane.data as PagesListPaneData).page),
+					headerInTabBar: "small", // Fleet: the panel's menu has its buttons
+					paneActions: (ctx, defaults) =>
+						ctx.pane.parentDirection === null ? [] : defaults,
 					getIcon: () => <FileText className="size-3.5" />,
 					getTitle: (pane) => {
 						const { page } = pane.data as PagesListPaneData;
@@ -1100,7 +1119,24 @@ export function usePaneRegistry({
 						/>
 					),
 				},
+				[AGENTS_PANE_KIND]: {
+					getIcon: () => <LuNetwork className="size-3.5" />,
+					getTitle: () => t({ message: "Agents" }),
+					renderPane: (ctx: RendererContext<PaneViewerData>) => (
+						<FleetAgentsPane
+							selectedKey={(ctx.pane.data as AgentsPaneData).selected}
+							onSelect={(selected) =>
+								ctx.actions.updateData({ kind: AGENTS_PANE_KIND, selected })
+							}
+							onOpenLink={(url) => openUrlInRightPane(ctx.store, url)}
+						/>
+					),
+				},
 				page: {
+					keepAlive: true, // Fleet
+					headerInTabBar: "small", // Fleet: one row at the top
+					paneActions: (ctx, defaults) =>
+						ctx.pane.parentDirection === null ? [] : defaults,
 					getIcon: () => <FileText className="size-3.5" />,
 					getTitle: (pane) => pagePaneLabel(pane.data as PagePaneData),
 					renderTitle: (ctx: RendererContext<PaneViewerData>) => (
@@ -1143,6 +1179,43 @@ export function usePaneRegistry({
 								: d,
 						),
 				},
+				[FLEET_PAGE_PANE_KIND]: {
+					keepAlive: true,
+					runsUnderTabBar: true,
+					// Its tab has its version, age and older versions.
+					hideHeader: (ctx) => ctx.pane.parentDirection === null,
+					getIcon: () => <Lock className="size-3.5" />,
+					getTitle: (pane) =>
+						privatePageTitles
+							.of(workspaceId, pane.id, (pane.data as FleetPagePaneData).page)
+							.getSnapshot() ?? t({ message: "Private page" }),
+					titleSource: (pane) =>
+						privatePageTitles.of(
+							workspaceId,
+							pane.id,
+							(pane.data as FleetPagePaneData).page,
+						),
+					renderTitle: (ctx: RendererContext<PaneViewerData>) => (
+						<FleetPagePaneTitle
+							workspaceId={workspaceId}
+							paneId={ctx.pane.id}
+							page={(ctx.pane.data as FleetPagePaneData).page}
+						/>
+					),
+					renderPane: (ctx: RendererContext<PaneViewerData>) => {
+						const data = ctx.pane.data as FleetPagePaneData;
+						return (
+							<FleetPagePane
+								key={`${workspaceId}:${data.page}`}
+								workspaceId={workspaceId}
+								paneId={ctx.pane.id}
+								data={data}
+								onDataChange={ctx.actions.updateData}
+								onFocus={ctx.actions.focus}
+							/>
+						);
+					},
+				},
 				devtools: {
 					getTitle: () =>
 						t({
@@ -1182,7 +1255,6 @@ export function usePaneRegistry({
 			t,
 			desktopUrl,
 			chatPaneIcon,
-			onOpenSubagent,
 			rightStore,
 		],
 	);

@@ -39,6 +39,7 @@ const HOST_WORKSPACES = {
 		resolveHostUrl: () => null,
 		isSandboxHost: () => false,
 		upsertWorkspace: () => {},
+		holdWorkspace: () => () => {},
 		removeWorkspace: () => {},
 		invalidateHost: () => {},
 		hasLiveTargets: false,
@@ -118,6 +119,20 @@ export function SidebarStoryFrame({
 		}
 		return [...byId.values()];
 	}, [pinnedWorkspaces, sessionChildren, projects, agentStatuses]);
+	const hostWorkspaces = useMemo(() => {
+		const folders = new Map(
+			[...projects.flatMap(({ children }) => children), ...sessionChildren]
+				.flatMap((child) => (child.type === "section" ? [child.section] : []))
+				.flatMap(({ name, workspaces }) =>
+					workspaces.map(({ id }) => [id, { tags: [name] }] as const),
+				),
+		);
+		return {
+			...HOST_WORKSPACES,
+			// A fixture has only what a row reads of it: its folder's tag.
+			findWorkspace: (id: string) => folders.get(id) as undefined,
+		};
+	}, [projects, sessionChildren]);
 	const selectableWorkspaceIds = useMemo(
 		() =>
 			collectSelectableWorkspaceIds([
@@ -135,7 +150,7 @@ export function SidebarStoryFrame({
 			path={activeWorkspaceId ? `/workspace/${activeWorkspaceId}` : "/"}
 		>
 			<LocalHostServiceContext.Provider value={LOCAL_HOST_SERVICE}>
-				<HostWorkspacesContext.Provider value={HOST_WORKSPACES}>
+				<HostWorkspacesContext.Provider value={hostWorkspaces}>
 					<TagFolderWorkspacesContext.Provider value={TAG_FOLDER_WORKSPACES}>
 						<DashboardSidebarActionsProvider>
 							<DashboardSidebarProjectGroupsProvider>

@@ -4,10 +4,9 @@ import {
 	type Message,
 	renderMentions,
 } from "@superset/chats-core";
-import { formatClockTime, formatDateTime } from "@superset/i18n/format";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
 import { LuReply } from "react-icons/lu";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { DevFace } from "renderer/routes/_authenticated/_dashboard/chats/components/DevFace";
 import { useEventStatus } from "../../../../hooks/useEventStatus";
 import { useEventSourceLabel } from "../../hooks/useEventSourceLabel";
@@ -56,12 +55,7 @@ export function EventCard({
 			<div className="flex w-[min(480px,70%)] min-w-0 flex-col items-start">
 				<div className="mb-0.5 flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
 					<span>{devName}</span>
-					<Tooltip delayDuration={500}>
-						<TooltipTrigger asChild>
-							<span className="tabular-nums">{formatClockTime(sentAt)}</span>
-						</TooltipTrigger>
-						<TooltipContent>{formatDateTime(sentAt)}</TooltipContent>
-					</Tooltip>
+					<TimeAgo at={sentAt} className="tabular-nums" />
 				</div>
 				<div
 					className={cn(

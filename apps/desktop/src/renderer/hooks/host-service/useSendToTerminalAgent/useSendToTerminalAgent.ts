@@ -5,6 +5,8 @@ import { toast } from "@superset/ui/sonner";
 import { workspaceTrpc } from "@superset/workspace-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { useFleetAsksStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/fleetAsks";
+import { useRecentSessionsStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/recentSessions";
 import { getTerminalAgentBindingsQueryKey } from "../useTerminalAgentBindings/useTerminalAgentBindings";
 
 export type AgentPromptFileSide = "additions" | "deletions" | "mixed";
@@ -82,6 +84,10 @@ export function useSendToTerminalAgent(): UseSendToTerminalAgentResult {
 			text,
 			submit,
 		}: SendToTerminalAgentInput) => {
+			// Fleet: the user answers here, so once it's sent its Take strip goes.
+			const answered = useFleetAsksStore
+				.getState()
+				.answering(workspaceId, terminalId);
 			try {
 				await sendToTerminal.mutateAsync({
 					workspaceId,
@@ -89,6 +95,9 @@ export function useSendToTerminalAgent(): UseSendToTerminalAgentResult {
 					text: sanitizePromptForPty(text).trimEnd(),
 					submit,
 				});
+				// Fleet: the user's message puts the session first in Recent.
+				if (submit) useRecentSessionsStore.getState().remember(workspaceId);
+				answered();
 			} catch (error) {
 				// The likeliest failure is a target whose pty died (daemon crash,
 				// reboot) while its session row lagged behind — refetch the

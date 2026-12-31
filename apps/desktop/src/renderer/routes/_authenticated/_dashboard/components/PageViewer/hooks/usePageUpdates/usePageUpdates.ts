@@ -18,7 +18,6 @@ export function usePageUpdates({
 	shownVersion,
 	pinnedVersion,
 	previewing,
-	viewerId,
 	onUnpin,
 }: {
 	pageRef: PageRef;
@@ -27,24 +26,14 @@ export function usePageUpdates({
 	shownVersion: number | undefined;
 	pinnedVersion: number | null | undefined;
 	previewing: boolean;
-	viewerId: string | undefined;
 	onUnpin: (() => void) | undefined;
 }) {
 	const utils = cloudTrpc.useUtils();
 
 	const check = useCallback(async () => {
 		if (!pageId) throw new Error("The page is not resolved yet");
-		const ref = { id: pageId };
-		const [page, versions] = await Promise.all([
-			utils.client.page.pull.query(ref),
-			utils.client.page.versions.query(ref),
-		]);
-		return {
-			version: page.version,
-			publishedBy: versions.find((row) => row.version === page.version)
-				?.createdByUserId,
-			page,
-		};
+		const page = await utils.client.page.pull.query({ id: pageId });
+		return { version: page.version, publishedBy: undefined, page };
 	}, [utils, pageId]);
 
 	const apply = useCallback(
@@ -58,13 +47,14 @@ export function usePageUpdates({
 		[utils, pageRef, pinnedVersion, onUnpin],
 	);
 
-	const offer = usePageUpdateOffer({
+	const { onPublished: checkForNewer } = usePageUpdateOffer({
 		pageKey: pageId ?? slug,
 		check,
 		apply,
 		shownVersion,
-		viewerId,
+		viewerId: undefined,
 		paused: previewing,
+		alwaysSwap: true,
 	});
 
 	const onPublished = useCallback(() => {
@@ -73,12 +63,8 @@ export function usePageUpdates({
 			void utils.page.versions.invalidate(input);
 			void utils.page.pull.invalidate(input, { predicate: isPinnedPull });
 		}
-		void offer.onPublished();
-	}, [utils, pageId, slug, offer.onPublished]);
+		void checkForNewer();
+	}, [utils, pageId, slug, checkForNewer]);
 
-	return {
-		onPublished,
-		offeredVersion: offer.offered?.version ?? null,
-		viewOffered: offer.viewOffered,
-	};
+	return { onPublished };
 }

@@ -39,6 +39,10 @@ import { useWorkspaceTerminalSessions } from "renderer/hooks/host-service/useWor
 import { useRenderStressInstrumentation } from "renderer/lib/performance/stress-instrumentation";
 import { markTerminalForBackground } from "renderer/lib/terminal/terminal-background-intents";
 import { terminalRuntimeRegistry } from "renderer/lib/terminal/terminal-runtime-registry";
+import {
+	closePaneMenu,
+	useOpenPaneMenu,
+} from "renderer/routes/_authenticated/_dashboard/fleet/utils/openPaneMenu";
 import { RenameDialog } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/components/RenameDialog";
 import type { CreateNewAgentSession } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useAgentSessionLauncher";
 import type { TerminalLauncher } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useTerminalLauncher";
@@ -147,6 +151,14 @@ export function TerminalSessionDropdown({
 	const { t } = useLingui();
 	const isCards = usePaneAppearance() === "cards";
 	const [isOpen, setIsOpen] = useState(false);
+	const isAskedFor = useOpenPaneMenu(
+		({ paneId }) => paneId === context.pane.id,
+	);
+	useEffect(() => {
+		if (!isAskedFor) return;
+		closePaneMenu();
+		setIsOpen(true);
+	}, [isAskedFor]);
 	const collections = useCollections();
 	const { terminalId } = context.pane.data as TerminalPaneData;
 	const terminalInstanceId = context.pane.id;
@@ -473,13 +485,18 @@ export function TerminalSessionDropdown({
 						className={cn(
 							"flex min-w-0 max-w-96 items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
 							isCards && "-ml-1.5",
+							// Fleet: the title bar's menu opens it there, so this only holds its place.
+							"in-data-tab-bar-header:invisible in-data-tab-bar-header:m-0 in-data-tab-bar-header:h-full in-data-tab-bar-header:w-0 in-data-tab-bar-header:p-0",
 						)}
+						data-pill-anchor=""
 						onClick={(event) => event.stopPropagation()}
 					>
-						<TerminalPaneIcon
-							workspaceId={workspaceId}
-							terminalId={terminalId}
-						/>
+						<span className="contents in-data-tab-bar-header:hidden">
+							<TerminalPaneIcon
+								workspaceId={workspaceId}
+								terminalId={terminalId}
+							/>
+						</span>
 						{workspaceRunState && (
 							<span
 								className={
@@ -494,7 +511,7 @@ export function TerminalSessionDropdown({
 								})}
 							/>
 						)}
-						<span className="min-w-0 flex-1 truncate text-left">
+						<span className="min-w-0 flex-1 truncate text-left in-data-tab-bar-header:hidden">
 							{triggerTitle}
 						</span>
 						<ChevronDown className="size-3 shrink-0 opacity-60" />
@@ -504,6 +521,9 @@ export function TerminalSessionDropdown({
 						/>
 					</button>
 				</DropdownMenuTrigger>
+				<span className="hidden in-data-tab-bar-header:contents">
+					<UsageWarningDot workspaceId={workspaceId} terminalId={terminalId} />
+				</span>
 				<StopHeaderEvents>
 					<DropdownMenuContent align="start" className="w-96">
 						<DropdownMenuItem onSelect={handleNewTerminal}>

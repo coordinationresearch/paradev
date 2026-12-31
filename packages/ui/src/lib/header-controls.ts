@@ -18,5 +18,8 @@ export const HEADER_TAB_CLOSE_CLASS =
 export const HEADER_ICON_BUTTON_CLASS =
 	"flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-30";
 
+/** A header row's ⋯: `HEADER_ICON_BUTTON_CLASS` that stays filled while its menu is open. */
+export const HEADER_MENU_BUTTON_CLASS = `no-drag ${HEADER_ICON_BUTTON_CLASS} outline-none focus-visible:bg-fill-hover aria-expanded:bg-fill-hover aria-expanded:text-foreground`;
+
 /** Stroke for the line icons in header rows. */
 export const HEADER_ICON_STROKE_WIDTH = 1.75;

@@ -15,6 +15,8 @@ afterEach(() => {
 
 const MB = 1024 * 1024;
 const lines = (raw: string) => raw.split("\n").filter(Boolean);
+const readTail = (path: string, maxChars: number) =>
+	readTurnsFromTail(path, lines, (turns) => turns.join("").length >= maxChars);
 
 function seedFile(body: string): string {
 	const dir = mkdtempSync(join(tmpdir(), "tail-fixture-"));
@@ -31,7 +33,7 @@ describe("readTurnsFromTail", () => {
 			`oldest\n${straddling}\n${"f".repeat(4 * MB - 1_000)}\nnewest\n`,
 		);
 
-		expect(readTurnsFromTail(path, 10 * MB, lines)?.split("\n\n")).toEqual([
+		expect(readTail(path, 10 * MB)?.turns).toEqual([
 			"oldest",
 			straddling,
 			"f".repeat(4 * MB - 1_000),
@@ -51,7 +53,7 @@ describe("readTurnsFromTail", () => {
 			return count;
 		}) as typeof fs.readSync);
 		try {
-			readTurnsFromTail(path, Number.POSITIVE_INFINITY, lines);
+			readTail(path, Number.POSITIVE_INFINITY);
 		} finally {
 			read.mockRestore();
 		}
@@ -60,7 +62,7 @@ describe("readTurnsFromTail", () => {
 
 	test("stops once the budget is filled", () => {
 		const path = seedFile(`${"old\n".repeat(2 * MB)}${"new\n".repeat(1_000)}`);
-		const turns = readTurnsFromTail(path, 100, lines)?.split("\n\n") ?? [];
+		const turns = readTail(path, 100)?.turns ?? [];
 		expect(turns.at(-1)).toBe("new");
 		expect(turns.length).toBeLessThan(2 * MB);
 	});
@@ -76,7 +78,11 @@ describe("readTurnsFromTail", () => {
 			return ++reads > 1 ? Math.floor(count / 2) : count;
 		}) as typeof fs.readSync);
 		try {
-			expect(readTurnsFromTail(path, 10 * MB, lines)).toBe("newest");
+			expect(readTail(path, 10 * MB)).toEqual({
+				turns: ["newest"],
+				reachedStart: false,
+				head: "",
+			});
 		} finally {
 			read.mockRestore();
 		}
@@ -92,7 +98,7 @@ describe("readTurnsFromTail", () => {
 			return realRead(...args);
 		}) as typeof fs.readSync);
 		try {
-			expect(readTurnsFromTail(path, 100, lines)).toBeNull();
+			expect(readTail(path, 100)).toBeNull();
 		} finally {
 			read.mockRestore();
 		}

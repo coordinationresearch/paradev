@@ -95,11 +95,6 @@ export function useArchiveCloudWorkspace() {
 				}
 				const toastId = toast(t({ message: "Workspace archived" }), {
 					icon: createElement(LuArchive, { className: "size-4" }),
-					classNames: {
-						cancelButton:
-							"bg-secondary! text-secondary-foreground! hover:bg-secondary/80!",
-						actionButton: "ms-1.5!",
-					},
 					cancel: {
 						label: t({ message: "View" }),
 						onClick: () => {

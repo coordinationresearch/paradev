@@ -27,7 +27,7 @@ export function PreviewableImage({
 		>
 			<img
 				alt={alt ?? filename}
-				className="size-full object-cover"
+				className="-outline-offset-1 size-full rounded-2xl object-cover outline outline-foreground/15"
 				draggable={false}
 				onError={onError}
 				src={src}

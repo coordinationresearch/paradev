@@ -39,7 +39,7 @@ export function RightPaneNewTab({ onOpen }: RightPaneNewTabProps) {
 	});
 
 	return (
-		<div className="flex h-full w-full overflow-y-auto">
+		<div className="flex h-full w-full overflow-y-auto" data-arrow-steps="">
 			<div className="mx-auto w-full max-w-[640px] space-y-4 p-4">
 				<CloudSection title={<Trans>Tools</Trans>}>
 					<div className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-2 px-1">

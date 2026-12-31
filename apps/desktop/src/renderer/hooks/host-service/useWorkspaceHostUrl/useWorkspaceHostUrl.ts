@@ -1,7 +1,7 @@
 import { buildHostRoutingKey } from "@superset/shared/host-routing";
 import { useMemo } from "react";
 import { useRelayUrl } from "renderer/hooks/useRelayUrl";
-import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
+import { useHostWorkspacesSelector } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
 
@@ -35,12 +35,22 @@ export function useWorkspaceHostTarget(
 ): WorkspaceHostTarget {
 	const { machineId, activeHostUrl } = useLocalHostService();
 	const relayUrl = useRelayUrl();
-	const { findWorkspace, isReady } = useHostWorkspaces();
+	// Fleet: select only the fields used below, so a caller (every sidebar
+	// row) re-renders when its workspace's host changes, not on every change.
+	const isReady = useHostWorkspacesSelector((value) => value.isReady);
+	const matchKey = useHostWorkspacesSelector((value) => {
+		const found = workspaceId ? value.findWorkspace(workspaceId) : undefined;
+		return found ? `${found.organizationId}\n${found.hostId}` : null;
+	});
 	const { targets: sandboxes, isReady: sandboxesReady } = useSandboxAccess();
 
 	// Archived rows still have a host: unarchive, delete, and the archived
 	// workspace screen resolve their target through here.
-	const match = workspaceId ? (findWorkspace(workspaceId) ?? null) : null;
+	const match = useMemo(() => {
+		if (matchKey === null) return null;
+		const [organizationId = "", hostId = ""] = matchKey.split("\n");
+		return { organizationId, hostId };
+	}, [matchKey]);
 	const sandbox =
 		sandboxes.find((target) => target.workspaceId === workspaceId) ?? null;
 

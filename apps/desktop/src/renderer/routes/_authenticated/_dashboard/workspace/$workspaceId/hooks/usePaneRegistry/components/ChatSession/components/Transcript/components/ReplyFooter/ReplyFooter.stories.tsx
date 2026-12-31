@@ -11,6 +11,7 @@ import {
 	storyPane,
 	WIDE_PANE_PX,
 } from "../../utils/messageRowStories";
+import { WorkingFor } from "../TurnGroupSection/components/WorkingFor";
 import { ReplyFooter } from "./ReplyFooter";
 
 function reply(model?: string): AgentMessage {
@@ -44,6 +45,54 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const CopyOnly: Story = {};
+
+const worked = (
+	<WorkingFor
+		completedAtMs={STORY_TIME_MS + 479_000}
+		startedAtMs={STORY_TIME_MS}
+	/>
+);
+
+export const Worked: Story = {
+	args: { item: reply(), worked },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const top = (element: Element) => {
+			const box = element.getBoundingClientRect();
+			return Math.round(box.top + box.height / 2);
+		};
+		const took = canvas.getByText("Worked for 7m 59s");
+		const time = canvasElement.querySelector("time") as HTMLElement;
+		const copy = canvas.getByRole("button", { name: "Copy response" });
+		await expect(Math.abs(top(took) - top(time))).toBeLessThanOrEqual(1);
+		await expect(Math.abs(top(took) - top(copy))).toBeLessThanOrEqual(1);
+		await expect(took.getBoundingClientRect().right).toBeLessThan(
+			time.getBoundingClientRect().left,
+		);
+		await expect(time.getBoundingClientRect().right).toBeLessThan(
+			copy.getBoundingClientRect().left,
+		);
+	},
+};
+
+export const WorkedNarrow: Story = {
+	args: { ...Worked.args, onFork: fn(), children: <span>33 files</span> },
+	parameters: { paneWidth: NARROW_PANE_PX },
+	play: Worked.play,
+};
+
+export const LongDetailsNarrow: Story = {
+	args: {
+		item: reply(),
+		worked,
+		children: <span>1,234 files changed across both apps</span>,
+	},
+	parameters: { paneWidth: NARROW_PANE_PX },
+	play: async ({ canvasElement }) => {
+		expectContentInside(storyPane(canvasElement));
+		expectNoPageScroll();
+	},
+};
 
 export const NoModel: Story = { args: { item: reply() } };
 

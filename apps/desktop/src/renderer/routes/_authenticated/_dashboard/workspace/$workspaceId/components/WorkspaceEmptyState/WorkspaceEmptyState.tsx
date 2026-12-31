@@ -1,8 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
+import { useFormat } from "@superset/i18n/react";
 import { useMemo } from "react";
 import type { IconType } from "react-icons";
 import { BsTerminalPlus } from "react-icons/bs";
-import { LuGitCompareArrows, LuMessageSquare, LuSearch } from "react-icons/lu";
+import {
+	LuGitCompareArrows,
+	LuHistory,
+	LuMessageSquare,
+	LuSearch,
+} from "react-icons/lu";
 import { TbWorld } from "react-icons/tb";
 import { GitHubStarPill } from "renderer/components/GitHubStarPill";
 import { useHotkeyDisplay } from "renderer/hotkeys";
@@ -10,12 +16,23 @@ import supersetEmptyStateWordmark from "renderer/screens/main/components/Workspa
 import { EmptyTabActionButton } from "renderer/screens/main/components/WorkspaceView/ContentView/TabsContent/components/EmptyTabActionButton";
 import { useTheme } from "renderer/stores/theme";
 
-interface WorkspaceEmptyStateProps {
+interface RestorableAgent {
+	terminalId: string;
+	agentLabel: string;
+	endedAt: number;
+}
+
+interface WorkspaceEmptyStateProps<Session extends RestorableAgent> {
 	onOpenBrowser: () => void;
 	onOpenChanges: () => void;
 	onOpenChat?: (() => void) | undefined;
 	onOpenQuickOpen: () => void;
 	onOpenTerminal: () => void;
+	/** Fleet: the agents that died here, for the rows that bring one back. */
+	restore?: {
+		sessions: readonly Session[];
+		onRestore: (session: Session) => void;
+	};
 }
 
 interface WorkspaceEmptyStateAction {
@@ -26,14 +43,16 @@ interface WorkspaceEmptyStateAction {
 	onClick: () => void;
 }
 
-export function WorkspaceEmptyState({
+export function WorkspaceEmptyState<Session extends RestorableAgent>({
 	onOpenBrowser,
 	onOpenChanges,
 	onOpenChat,
 	onOpenQuickOpen,
 	onOpenTerminal,
-}: WorkspaceEmptyStateProps) {
+	restore,
+}: WorkspaceEmptyStateProps<Session>) {
 	const { t } = useLingui();
+	const { formatRelativeTime } = useFormat();
 	const activeTheme = useTheme();
 	const { keys: newGroupDisplay } = useHotkeyDisplay("NEW_GROUP");
 	const { keys: newChatDisplay } = useHotkeyDisplay("NEW_CHAT");
@@ -122,6 +141,20 @@ export function WorkspaceEmptyState({
 					/>
 				</div>
 				<div className="mx-auto grid w-full max-w-md gap-0.5">
+					{restore?.sessions.map((session) => {
+						const { agentLabel, endedAt, terminalId } = session;
+						return (
+							<EmptyTabActionButton
+								key={terminalId}
+								className="text-foreground"
+								display={[]}
+								icon={LuHistory}
+								label={t({ message: `Resume ${agentLabel}` })}
+								note={formatRelativeTime(new Date(endedAt))}
+								onClick={() => restore.onRestore(session)}
+							/>
+						);
+					})}
 					{actions.map((action) => (
 						<EmptyTabActionButton
 							key={action.id}

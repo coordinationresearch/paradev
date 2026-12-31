@@ -1,21 +1,20 @@
 import { Plural } from "@lingui/react/macro";
 import type {
+	AgentMessage,
 	Item,
 	Reasoning as ReasoningItem,
 	ToolCall,
 } from "@superset/chat/protocol";
 import { Shimmer } from "@superset/ui/ai-elements/shimmer";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@superset/ui/collapsible";
+import { Collapsible, CollapsibleTrigger } from "@superset/ui/collapsible";
 import { cn } from "@superset/ui/utils";
 import { ChevronRight } from "lucide-react";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { stepSummary } from "../../../../utils/stepSummary";
 import { isNestedTool } from "../../../../utils/subagentLines";
 import { toolKindIcon } from "../../../../utils/toolKindIcon";
+import { AgentMessageRow } from "../../../AgentMessageRow";
+import { Fold } from "../../../Fold";
 import { NestedToolCallRow } from "../../../NestedToolCallRow";
 import { PluginRecoveryCards } from "../../../PluginRecoveryCards";
 import { ReasoningRow } from "../../../ReasoningRow";
@@ -92,6 +91,11 @@ export const ToolRunRow = memo(function ToolRunRow({
 					item={step as ReasoningItem}
 					text={stepTexts[steps.indexOf(step)] ?? ""}
 				/>
+			) : step.kind === "agent_message" ? (
+				<AgentMessageRow
+					item={step as AgentMessage}
+					text={(step as AgentMessage).text}
+				/>
 			) : isNestedTool(
 					step as ToolCall,
 					childLists?.[items.indexOf(step as ToolCall)],
@@ -102,10 +106,16 @@ export const ToolRunRow = memo(function ToolRunRow({
 			)}
 		</RailStep>
 	);
+	// Find opens a run and a finished turn closes one, both at once. So does the user while a step runs, since that step shows under a closed run too.
+	const [pressedOpen, setPressedOpen] = useState<boolean | null>(null);
+	if (pressedOpen === collapsed) setPressedOpen(null);
 	const Icon = toolKindIcon(dominantKind(items));
 	return (
 		<Collapsible
-			onOpenChange={(open) => onToggle(rowKey, !open)}
+			onOpenChange={(open) => {
+				setPressedOpen(active || done.length < items.length ? null : open);
+				onToggle(rowKey, !open);
+			}}
 			open={!collapsed}
 		>
 			<CollapsibleTrigger className="group/phase flex w-full min-w-0 items-center gap-1.5 py-1 text-left font-sans text-sm">
@@ -143,7 +153,7 @@ export const ToolRunRow = memo(function ToolRunRow({
 				</RailStep>
 			)}
 			{tail?.map(renderStep)}
-			<CollapsibleContent>{steps.map(renderStep)}</CollapsibleContent>
+			<Fold moves={pressedOpen === !collapsed}>{steps.map(renderStep)}</Fold>
 			{failures.length > 0 && <PluginRecoveryCards items={failures} />}
 		</Collapsible>
 	);

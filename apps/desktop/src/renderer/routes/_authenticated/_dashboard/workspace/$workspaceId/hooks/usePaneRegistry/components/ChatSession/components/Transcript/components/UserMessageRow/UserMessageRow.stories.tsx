@@ -131,6 +131,95 @@ export const SlashCommand: Story = {
 /** From a parent agent: its name over the bubble. */
 export const WithSender: Story = { args: { sender: "Orchestrator" } };
 
+/** From a parent agent to its subagent: gray, since orange is for the user's own words. */
+export const FromParentAgent: Story = {
+	args: { item: { ...userMessage(SHORT_TEXT), from: "parent" } },
+	play: async ({ canvasElement }) => {
+		expect(canvasElement.querySelector("[data-fleet-bubble]")).toBeNull();
+	},
+};
+
+/** Code, a list, a link in words and a bare link on the orange. */
+export const InkOnOrange: Story = {
+	args: {
+		item: userMessage(
+			`${MARKDOWN_TEXT}\n\nSee [the ticket](https://example.com/tickets/12) and ${PR_URL}`,
+		),
+	},
+	play: async ({ canvasElement }) => {
+		const white = "rgb(255, 255, 255)";
+		await expect(
+			within(canvasElement).getByRole("link", { name: "the ticket" }),
+		).toHaveStyle({ color: white });
+		await expect(
+			within(canvasElement).getByText("AddressForm.tsx"),
+		).toHaveStyle({ color: white });
+		for (const icon of canvasElement.querySelectorAll(
+			'img[src*="%2318181b"]',
+		)) {
+			await expect(getComputedStyle(icon).filter).toBe(
+				"brightness(0) invert(1)",
+			);
+		}
+	},
+};
+
+/** An answer the user sent with one press: the assistant's mark and "Driver" over the bubble. */
+export const OnePress: Story = {
+	args: {
+		item: {
+			...userMessage(SHORT_TEXT),
+			content: [
+				{
+					type: "text",
+					text: "Yes to both: drop the old linter and cancel the trial plan.",
+					isOnePress: true,
+				},
+			],
+		},
+	},
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).getByText("Driver")).toBeVisible();
+	},
+};
+
+export const OnePressNarrow: Story = {
+	args: {
+		item: {
+			...userMessage(LONG_TEXT),
+			content: [{ type: "text", text: LONG_TEXT, isOnePress: true }],
+		},
+	},
+	parameters: { paneWidth: NARROW_PANE_PX },
+	play: ({ canvasElement }) => {
+		expectContentInside(storyPane(canvasElement));
+		expectNoPageScroll();
+	},
+};
+
+/** The first message of a session that one of Fleet's jobs started: the job's name over the bubble. */
+export const StartedByFleet: Story = {
+	args: {
+		item: {
+			...userMessage(SHORT_TEXT),
+			content: [
+				{
+					type: "text",
+					text: "/review Checkout → every form",
+					startedBy: "Fleet's roadmaps",
+				},
+			],
+		},
+	},
+	parameters: { paneWidth: NARROW_PANE_PX },
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).getByText("Fleet's roadmaps"),
+		).toBeVisible();
+		expectContentInside(storyPane(canvasElement));
+	},
+};
+
 export const Editable: Story = { parameters: { paneActions: EDITABLE } };
 
 export const Editing: Story = {

@@ -113,6 +113,7 @@ msgstr "{0, plural, one {# cổng đang hoạt động: ẩn chi tiết} other {
 msgid "{0, plural, one {# active port: show details} other {# active ports: show details}}"
 msgstr "{0, plural, one {# cổng đang hoạt động: hiện chi tiết} other {# cổng đang hoạt động: hiện chi tiết}}"
 
+#. placeholder {0}: agents.count
 #. placeholder {0}: person.runningAgentCount
 msgid "{0, plural, one {# agent} other {# agents}}"
 msgstr "{0, plural, other {# agent}}"
@@ -280,10 +281,6 @@ msgstr "{0, plural, one {# bỏ qua} other {# bỏ qua}}"
 #. placeholder {0}: counts.working
 msgid "{0, plural, one {# still running.} other {# still running.}}"
 msgstr "{0, plural, other {# sự kiện vẫn đang chạy.}}"
-
-#. placeholder {0}: subagents.length
-msgid "{0, plural, one {# subagent} other {# subagents}}"
-msgstr "{0, plural, other {# agent con}}"
 
 #. placeholder {0}: summary.passing
 msgid "{0, plural, one {# successful} other {# successful}}"
@@ -617,6 +614,10 @@ msgstr "Tùy chọn {0}"
 msgid "{0} projects"
 msgstr "{0} dự án"
 
+#. placeholder {0}: activity.runningCount
+msgid "{0} running"
+msgstr "{0} đang chạy"
+
 #. placeholder {0}: tally.running
 msgid "{0} Running"
 msgstr "{0} đang chạy"
@@ -855,6 +856,9 @@ msgstr "{agentLabel} không cho phép bạn nhắn tin cho các agent con của 
 msgid "{agentLabel} needs an account before it can run in the cloud."
 msgstr "{agentLabel} cần một tài khoản để có thể chạy trên cloud."
 
+msgid "{agentName} had moved on."
+msgstr "{agentName} đã chuyển sang việc khác."
+
 msgid "{agents} sessions resume when you open their workspace."
 msgstr "Các phiên {agents} sẽ tiếp tục khi bạn mở workspace của chúng."
 
@@ -1042,6 +1046,9 @@ msgstr "{count, plural, one {Đã dùng # nguồn} other {Đã dùng # nguồn}}
 msgid "{count, plural, one {used # tool} other {used # tools}}"
 msgstr "{count, plural, one {đã dùng # công cụ} other {đã dùng # công cụ}}"
 
+msgid "{count} earlier"
+msgstr "{count} thẻ trước đó"
+
 msgid "{count} files are over {limit} and were not added"
 msgstr "{count} tệp vượt quá {limit} và không được thêm"
 
@@ -1175,6 +1182,9 @@ msgstr "{hidden, plural, one {Hiển thị # phản hồi} other {Hiển thị #
 msgid "{hidden, plural, one {View # more reply} other {View # more replies}}"
 msgstr "{hidden, plural, other {Xem thêm # phản hồi}}"
 
+msgid "{hidden} more not shown"
+msgstr "Còn {hidden} chưa hiện"
+
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Hiện thêm # tệp} other {Hiện thêm # tệp}}"
 
@@ -1187,17 +1197,17 @@ msgstr "Còn {hiddenLabel} mục nữa. Nhập để thu hẹp danh sách."
 msgid "{hostName} is offline"
 msgstr "{hostName} đang ngoại tuyến"
 
+msgid "{hostName} is offline. This agent shows when it's back."
+msgstr "{hostName} đang ngoại tuyến. Agent này sẽ hiện khi máy trở lại."
+
+msgid "{hostName} needs an update before its agents show here."
+msgstr "{hostName} cần được cập nhật trước khi các agent của máy hiện ở đây."
+
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText} để ẩn"
 
 msgid "{hours} hours per seat each month"
 msgstr "{hours} giờ cho mỗi người dùng mỗi tháng"
-
-msgid "{hours}h"
-msgstr "{hours} giờ"
-
-msgid "{hours}h {minutes}m"
-msgstr "{hours} giờ {minutes} phút"
 
 msgid "{imported, plural, one {Imported # worktree as a workspace} other {Imported # worktrees as workspaces}}"
 msgstr "{imported, plural, one {Đã nhập # worktree thành workspace} other {Đã nhập # worktree thành workspace}}"
@@ -1451,11 +1461,17 @@ msgstr "{pending}/{total} check đang chạy"
 msgid "{people, plural, one {# person} other {# people}}"
 msgstr "{people, plural, other {# người}}"
 
+msgid "{percent} · {used} of {size}"
+msgstr "{percent} · {used} / {size}"
+
 msgid "{percent} used"
 msgstr "Đã dùng {percent}"
 
 msgid "{period} days"
 msgstr "{period} ngày"
+
+msgid "{photos, plural, one {# photo} other {# photos}}"
+msgstr "{photos, plural, other {# ảnh}}"
 
 msgid "{planLabel} · Joined {joined}"
 msgstr "{planLabel} · Tham gia {joined}"
@@ -1688,6 +1704,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} đang giới hạn lượt tải xuống. Hãy chờ một phút rồi thử lại."
+
+msgid "{videos, plural, one {# video} other {# videos}}"
+msgstr "{videos, plural, other {# video}}"
 
 msgid "{waiting} Waiting"
 msgstr "{waiting} đang chờ"
@@ -1976,6 +1995,9 @@ msgstr "Không thể chuyển chat sang nhà cung cấp khác giữa chừng. H�
 msgid "A chat interface for Claude Code, Codex, OpenCode, and Pi. Picks up your Claude Code sessions."
 msgstr "Giao diện chat cho Claude Code, Codex, OpenCode và Pi. Tiếp tục các phiên Claude Code của bạn."
 
+msgid "A closed session"
+msgstr "Một phiên đã đóng"
+
 msgid "A cloud automation needs an environment or a cloud workspace"
 msgstr "Tự động hóa trên cloud cần một environment hoặc một workspace cloud"
 
@@ -2034,6 +2056,9 @@ msgstr "Phần lớn thay đổi lên production được merge mà không ai đ
 msgid "A manifest and a few skill files. Paradev puts it where every agent looks."
 msgstr "Một manifest và vài file skill. Paradev đặt nó ở nơi mỗi agent tìm đến."
 
+msgid "A menu is open in the terminal. Close it first."
+msgstr "Một menu đang mở trong terminal. Hãy đóng nó trước."
+
 msgid "A new version of Paradev is out. Reload to continue."
 msgstr "Đã có phiên bản Paradev mới. Hãy tải lại để tiếp tục."
 
@@ -2042,6 +2067,9 @@ msgstr "Cần phiên bản Paradev mới để tiếp tục. Vui lòng cập nh�
 
 msgid "A new workspace off this branch, with the conversation handed to a fresh agent"
 msgstr "Một workspace mới từ nhánh này, hội thoại được bàn giao cho tác nhân mới"
+
+msgid "A newer version is loading"
+msgstr "Đang tải phiên bản mới hơn"
 
 msgid "A newsletter or blog"
 msgstr "Bản tin hoặc blog"
@@ -2120,6 +2148,9 @@ msgstr "Nhấn"
 
 msgid "Accept"
 msgstr "Chấp nhận"
+
+msgid "Accept edits"
+msgstr "Chấp nhận chỉnh sửa"
 
 msgid "Accept invitation"
 msgstr "Chấp nhận lời mời"
@@ -3096,6 +3127,9 @@ msgstr "Một hàng khác đã dùng tên này."
 msgid "Answer any questions in the terminal below, such as a password."
 msgstr "Trả lời các câu hỏi trong terminal bên dưới, chẳng hạn mật khẩu."
 
+msgid "Answer the agent's question to change these."
+msgstr "Trả lời câu hỏi của agent để thay đổi các mục này."
+
 #. placeholder {0}: tool.output
 msgid "Answer: {0}"
 msgstr "Trả lời: {0}"
@@ -3313,6 +3347,9 @@ msgstr "Áp dụng cho cây tệp, danh sách thay đổi và tiêu đề diff."
 msgid "Applies to the Pages menu and page links in terminals, chat, and other pages."
 msgstr "Áp dụng cho menu Trang và liên kết trang trong terminal, chat và các trang khác."
 
+msgid "Applies to this session only."
+msgstr "Chỉ áp dụng cho phiên này."
+
 msgid "Applies to URLs in terminals, chat messages, and task browsers."
 msgstr "Áp dụng cho URL trong terminal, tin nhắn chat và trình duyệt của tác vụ."
 
@@ -3495,6 +3532,9 @@ msgstr "Hãy nhờ một agent xuất bản một trang từ ứng dụng máy t
 msgid "Ask before you close a terminal, tab, or port that still has a process running in it"
 msgstr "Hỏi trước khi đóng terminal, tab hoặc cổng vẫn còn tiến trình đang chạy"
 
+msgid "Ask first"
+msgstr "Hỏi trước"
+
 msgid "Ask for approval"
 msgstr "Yêu cầu phê duyệt"
 
@@ -3547,8 +3587,17 @@ msgstr "Đang hỏi bạn"
 msgid "Asks before edits and commands"
 msgstr "Hỏi trước khi sửa và chạy lệnh"
 
+msgid "Asks before edits and commands."
+msgstr "Hỏi trước khi chỉnh sửa và chạy lệnh."
+
+msgid "Asks before edits and the internet."
+msgstr "Hỏi trước khi chỉnh sửa và dùng internet."
+
 msgid "Asks only for risky actions"
 msgstr "Chỉ hỏi với thao tác rủi ro"
+
+msgid "Asks only for what looks risky."
+msgstr "Chỉ hỏi khi có vẻ rủi ro."
 
 msgctxt "cloud workspace status"
 msgid "Asleep"
@@ -3875,6 +3924,9 @@ msgstr "Quay lại bảng xếp hạng"
 
 msgid "Back to triggers"
 msgstr "Quay lại trigger"
+
+msgid "Back to version {version}"
+msgstr "Quay lại phiên bản {version}"
 
 msgid "Backed by"
 msgstr "Được hậu thuẫn bởi"
@@ -4307,6 +4359,9 @@ msgstr "theo token"
 
 msgid "by users"
 msgstr "theo người dùng"
+
+msgid "Bypass"
+msgstr "Không hỏi"
 
 msgid "Cache"
 msgstr "Cache"
@@ -5599,6 +5654,9 @@ msgstr "Giao tiếp"
 msgid "Community"
 msgstr "Cộng đồng"
 
+msgid "Compact"
+msgstr "Nén"
+
 msgid "Compact now"
 msgstr "Nén ngay"
 
@@ -5654,6 +5712,9 @@ msgstr "component-showcase"
 
 msgid "Composable form layout — pairs with @superset/ui/form for react-hook-form"
 msgstr "Bố cục form ghép được — dùng chung với @superset/ui/form cho react-hook-form"
+
+msgid "Computer"
+msgstr "Máy tính"
 
 msgid "Conductor chat history. Export it in Conductor under Settings → Account"
 msgstr "Lịch sử chat Conductor. Xuất trong Conductor tại Settings → Account"
@@ -6281,6 +6342,9 @@ msgstr "Hãy sao chép khóa ngay. Bạn sẽ không xem lại được nữa."
 msgid "Copying the conversation"
 msgstr "Đang sao chép cuộc trò chuyện"
 
+msgid "Copying this page to this Mac"
+msgstr "Đang sao chép trang này sang máy Mac này"
+
 msgid "Copyright or trademark"
 msgstr "Bản quyền hoặc nhãn hiệu"
 
@@ -6719,6 +6783,9 @@ msgstr "Không thể kết nối (lỗi {status}). Vui lòng thử lại."
 msgid "Couldn't convert to draft"
 msgstr "Không thể chuyển thành bản nháp"
 
+msgid "Couldn't copy"
+msgstr "Không thể sao chép"
+
 msgid "Couldn't copy comment"
 msgstr "Không thể sao chép bình luận"
 
@@ -6926,6 +6993,9 @@ msgstr "Không kết nối được workspace"
 
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Không đọc được ghi chú. Hãy thử lại sau giây lát."
+
+msgid "Couldn't read this session. Trying again."
+msgstr "Không đọc được phiên này. Đang thử lại."
 
 msgid "Couldn't read this terminal's context."
 msgstr "Không đọc được ngữ cảnh của terminal này."
@@ -7282,7 +7352,7 @@ msgid "Created {0}"
 msgstr "Đã tạo {0}"
 
 #. placeholder {0}: formatDate(key.createdAt)
-#. placeholder {1}: formatDate(key.lastRequest)
+#. placeholder {1}: key.lastRequest ? formatRelativeOrDate(new Date(key.lastRequest), now) : t({ message: "Never" })
 msgid "Created {0} · Last used {1}"
 msgstr "Tạo {0} · Dùng lần cuối {1}"
 
@@ -7297,9 +7367,6 @@ msgstr "Tạo {createdAtLabel}"
 
 msgid "Created {createdAtLabel} by {creatorLabel}"
 msgstr "Tạo {createdAtLabel} bởi {creatorLabel}"
-
-msgid "Created {createdDate}"
-msgstr "Tạo {createdDate}"
 
 msgid "Created {createdDirs} folders in {where}"
 msgstr "Đã tạo {createdDirs} thư mục trong {where}"
@@ -8734,6 +8801,9 @@ msgstr "Trình soạn thảo & Quy trình"
 msgid "Editor typography"
 msgstr "Kiểu chữ trình soạn thảo"
 
+msgid "Edits files and asks before commands."
+msgstr "Chỉnh sửa tệp và hỏi trước khi chạy lệnh."
+
 msgid "Efficient"
 msgstr "Hiệu quả"
 
@@ -9066,6 +9136,9 @@ msgid "Exit device toolbar"
 msgstr "Thoát thanh công cụ thiết bị"
 
 msgid "Exit full screen"
+msgstr "Thoát toàn màn hình"
+
+msgid "Exit Full Screen"
 msgstr "Thoát toàn màn hình"
 
 msgid "Exited"
@@ -9523,6 +9596,7 @@ msgid "Failed to restore defaults"
 msgstr "Không thể khôi phục mặc định"
 
 #. placeholder {0}: candidate.agentLabel
+#. placeholder {0}: session.agentLabel
 msgid "Failed to resume {0}"
 msgstr "Không thể resume {0}"
 
@@ -9818,6 +9892,9 @@ msgstr "Lọc hoặc đặt tên nhóm"
 msgid "Filter pages"
 msgstr "Lọc trang"
 
+msgid "Filter private pages on this Mac"
+msgstr "Lọc trang riêng tư trên máy Mac này"
+
 msgid "Filter projects"
 msgstr "Lọc dự án"
 
@@ -9952,6 +10029,9 @@ msgstr "Cờ"
 
 msgid "Flame"
 msgstr "Ngọn lửa"
+
+msgid "Fleet"
+msgstr "Fleet"
 
 msgid "Fleets of agents plan, implement, review, and test each other's work. Humans set direction, arbitrate exceptions, and own taste. The unit of human attention is no longer the pull request. It is the decision."
 msgstr "Các đội agent lên kế hoạch, triển khai, review và kiểm thử công việc của nhau. Con người định hướng, phân xử ngoại lệ và giữ gu thẩm mỹ. Đơn vị chú ý của con người không còn là pull request. Đó là quyết định."
@@ -10266,6 +10346,9 @@ msgstr "Họ và tên"
 msgid "Full screen"
 msgstr "Toàn màn hình"
 
+msgid "Full Screen"
+msgstr "Toàn màn hình"
+
 msgid "Full self-driving"
 msgstr "Tự vận hành hoàn toàn"
 
@@ -10524,11 +10607,20 @@ msgstr "Về trang chủ"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "Đi lại các bước khi mở lần đầu. Dự án và cài đặt của bạn vẫn giữ nguyên."
 
+msgid "Go to {name}"
+msgstr "Đi tới {name}"
+
 msgid "Go to Archived"
 msgstr "Đi tới Đã lưu trữ"
 
 msgid "Go to home"
 msgstr "Về trang chủ"
+
+msgid "Go to its chat"
+msgstr "Đi tới chat của agent"
+
+msgid "Go to its workspace"
+msgstr "Đi tới workspace của agent"
 
 msgid "Go to next page"
 msgstr "Tới trang sau"
@@ -10712,6 +10804,9 @@ msgstr "Ẩn"
 msgid "Hide {displayName}"
 msgstr "Ẩn {displayName}"
 
+msgid "Hide Activity"
+msgstr "Ẩn hoạt động"
+
 msgid "Hide checks"
 msgstr "Ẩn check"
 
@@ -10747,6 +10842,9 @@ msgstr "Ẩn khỏi thanh bên"
 
 msgid "Hide log"
 msgstr "Ẩn log"
+
+msgid "Hide Panel"
+msgstr "Ẩn bảng"
 
 msgid "Hide pull request list"
 msgstr "Ẩn danh sách pull request"
@@ -11276,6 +11374,9 @@ msgstr "trong kỳ này"
 msgid "In under a year, more than 145,000 developers across 180 countries have run {productName} and created over 1.85 million agent workspaces."
 msgstr "Chưa đầy một năm, hơn 145.000 nhà phát triển tại 180 quốc gia đã chạy {productName} và tạo hơn 1,85 triệu workspace agent."
 
+msgid "In use in another window. Click to use it here."
+msgstr "Đang được dùng trong cửa sổ khác. Nhấp để dùng tại đây."
+
 msgid "In your next chat"
 msgstr "Trong cuộc trò chuyện sau"
 
@@ -11637,6 +11738,12 @@ msgstr "Giới hạn IP"
 msgid "iPhone, iPad, and Android"
 msgstr "iPhone, iPad và Android"
 
+msgid "iPhone: unknown"
+msgstr "iPhone: không rõ"
+
+msgid "iPhone: waiting"
+msgstr "iPhone: đang chờ"
+
 msgid "Is {companyName} open source?"
 msgstr "{companyName} có phải mã nguồn mở không?"
 
@@ -11744,6 +11851,9 @@ msgstr "Trang sẽ mở khi có kết nối trở lại."
 
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "Nó sẽ tự kết nối lại khi máy hoạt động trở lại. Kéo để kiểm tra lại."
+
+msgid "It wrote"
+msgstr "Phiên đó viết"
 
 msgid "Italic"
 msgstr "Nghiêng"
@@ -11934,6 +12044,9 @@ msgstr "Xử lý bớt vài TODO"
 msgid "Knowledge"
 msgstr "Tri thức"
 
+msgid "Known after the next reply"
+msgstr "Sẽ biết sau câu trả lời tiếp theo"
+
 msgid "Label"
 msgstr "Nhãn"
 
@@ -11949,6 +12062,12 @@ msgstr "Tên nhãn..."
 
 msgid "Labels"
 msgstr "Nhãn"
+
+msgid "Landed"
+msgstr "Đã hợp nhất"
+
+msgid "Landing unknown"
+msgstr "Không rõ đã hợp nhất chưa"
 
 msgid "Language"
 msgstr "Ngôn ngữ"
@@ -12009,6 +12128,9 @@ msgstr "Agent hoạt động gần nhất {0}"
 msgid "Last agent message"
 msgstr "Tin nhắn agent gần nhất"
 
+msgid "Last checked {ago}"
+msgstr "Kiểm tra lần cuối: {ago}"
+
 msgid "Last day of each month"
 msgstr "Ngày cuối mỗi tháng"
 
@@ -12017,6 +12139,9 @@ msgstr "Ngày cuối mỗi tháng lúc {time}"
 
 msgid "Last hour"
 msgstr "1 giờ qua"
+
+msgid "Last reply"
+msgstr "Câu trả lời gần nhất"
 
 msgid "Last run"
 msgstr "Chạy lần cuối"
@@ -12227,6 +12352,9 @@ msgstr "Theme sáng"
 msgid "Like building with Paradev?"
 msgstr "Thích xây dựng cùng Paradev?"
 
+msgid "Likes"
+msgstr "Lượt thích"
+
 msgid "Lime"
 msgstr "Xanh chanh"
 
@@ -12315,6 +12443,9 @@ msgstr "Liên kết tác vụ này"
 
 msgid "Linked {slug} to workspace"
 msgstr "Đã liên kết {slug} với workspace"
+
+msgid "Linked sessions"
+msgstr "Phiên được liên kết"
 
 msgid "Linking..."
 msgstr "Đang liên kết..."
@@ -12442,6 +12573,9 @@ msgid "Listening"
 msgstr "Đang nghe"
 
 msgid "Listening agents"
+msgstr "Tác nhân lắng nghe"
+
+msgid "Listening Agents"
 msgstr "Tác nhân lắng nghe"
 
 msgid "Listening for channel messages and new channels."
@@ -12763,6 +12897,9 @@ msgstr "Tooltip chỉ hiện phím tắt khi di chuột lâu; kiểu chip của 
 msgid "Long-running commands, such as a dev server. Each workspace opens the default one when it starts."
 msgstr "Các lệnh chạy lâu dài, như dev server. Mỗi workspace mở terminal mặc định khi khởi động."
 
+msgid "Look in the terminal before you answer again."
+msgstr "Hãy xem terminal trước khi bạn trả lời lại."
+
 msgid "Looking at {what}"
 msgstr "Đang xem {what}"
 
@@ -12988,6 +13125,9 @@ msgstr "Mức suy luận tối đa"
 
 msgid "Maximum size is 256 KB."
 msgstr "Kích thước tối đa là 256 KB."
+
+msgid "May have been sent."
+msgstr "Có thể đã được gửi."
 
 msgid "MCP"
 msgstr "MCP"
@@ -13286,6 +13426,9 @@ msgstr "Lưu lượng theo mô hình"
 msgid "Model-suggested code appears in a majority of new files."
 msgstr "Code do mô hình gợi ý xuất hiện trong phần lớn tệp mới."
 
+msgid "Model, permissions and usage"
+msgstr "Mô hình, quyền và mức sử dụng"
+
 msgid "Models"
 msgstr "Mô hình"
 
@@ -13362,6 +13505,9 @@ msgstr "Thao tác khác cho {0}"
 
 msgid "More create options"
 msgstr "Thêm tùy chọn tạo"
+
+msgid "More linked sessions"
+msgstr "Thêm phiên được liên kết"
 
 msgid "More options"
 msgstr "Tùy chọn khác"
@@ -13616,6 +13762,9 @@ msgstr "cần cập nhật"
 msgid "Needs update"
 msgstr "Cần cập nhật"
 
+msgid "Needs you"
+msgstr "Cần bạn"
+
 msgctxt "agent status"
 msgid "Needs you"
 msgstr "Cần bạn"
@@ -13631,6 +13780,12 @@ msgstr "Mạng đã thay đổi"
 
 msgid "Never"
 msgstr "Chưa bao giờ"
+
+msgid "Never asks, anywhere on this Mac."
+msgstr "Không bao giờ hỏi, ở mọi nơi trên máy Mac này."
+
+msgid "Never asks."
+msgstr "Không bao giờ hỏi."
 
 msgctxt "changed file badge"
 msgid "new"
@@ -13733,6 +13888,9 @@ msgstr "Tin nhắn mới có “{text}” trong {places}"
 msgid "New page"
 msgstr "Trang mới"
 
+msgid "New Page or Tab"
+msgstr "Trang hoặc tab mới"
+
 msgid "New people get an email invite to {organizationName}. They see this once they join."
 msgstr "Người mới sẽ nhận email mời tham gia {organizationName}. Họ sẽ thấy nội dung này sau khi tham gia."
 
@@ -13777,6 +13935,9 @@ msgstr "Terminal mới"
 
 msgid "New Terminal"
 msgstr "Terminal mới"
+
+msgid "New version"
+msgstr "Phiên bản mới"
 
 msgid "New view"
 msgstr "Chế độ xem mới"
@@ -13939,6 +14100,9 @@ msgstr "Chưa có agent nào"
 
 msgid "No agents yet."
 msgstr "Chưa có agent nào."
+
+msgid "No agents yet. Agents started here, and any they start on other Macs, show up in this list."
+msgstr "Chưa có agent nào. Các agent bắt đầu tại đây, và những agent mà chúng bắt đầu trên máy Mac khác, sẽ hiện trong danh sách này."
 
 msgid "No API keys yet."
 msgstr "Chưa có khóa API nào."
@@ -14272,6 +14436,10 @@ msgstr "Không có trình giả lập di động nào khả dụng ở đây. C�
 msgid "No name on file"
 msgstr "Chưa có tên nào được lưu"
 
+msgctxt "agent status"
+msgid "No news"
+msgstr "Không có tin mới"
+
 msgid "No one has added an agent account or made an agent call yet."
 msgstr "Chưa ai thêm tài khoản agent hoặc thực hiện lượt gọi agent nào."
 
@@ -14344,9 +14512,6 @@ msgstr "Chưa có cổng nào. Hãy khởi động một máy chủ trong termin
 
 msgid "No posts yet."
 msgstr "Chưa có bài viết nào."
-
-msgid "No PR for this branch"
-msgstr "Nhánh này chưa có PR"
 
 msgid "No prefix"
 msgstr "Không có tiền tố"
@@ -14639,6 +14804,12 @@ msgstr "Không khả dụng trên máy chủ này"
 msgid "Not bound · configure in Settings → Links"
 msgstr "Chưa gán · cấu hình trong Cài đặt → Liên kết"
 
+msgid "Not changed"
+msgstr "Chưa thay đổi"
+
+msgid "Not checked yet"
+msgstr "Chưa kiểm tra"
+
 msgid "Not configured"
 msgstr "Chưa cấu hình"
 
@@ -14693,6 +14864,9 @@ msgstr "Chưa được cài đặt trên máy tính này"
 msgid "Not installed. Add it in Plugins first."
 msgstr "Chưa cài đặt. Hãy thêm nó trong Plugin trước."
 
+msgid "Not landed"
+msgstr "Chưa hợp nhất"
+
 msgid "Not loaded"
 msgstr "Chưa tải"
 
@@ -14723,6 +14897,9 @@ msgstr "Bạn chưa review"
 
 msgid "Not sent"
 msgstr "Chưa gửi"
+
+msgid "Not sent."
+msgstr "Chưa gửi."
 
 msgid "not set up"
 msgstr "chưa thiết lập"
@@ -14897,6 +15074,10 @@ msgstr "ngoại tuyến"
 msgid "Offline"
 msgstr "Ngoại tuyến"
 
+msgctxt "agent status"
+msgid "Offline"
+msgstr "Ngoại tuyến"
+
 msgid "Offline / local-first mode"
 msgstr "Chế độ ngoại tuyến / ưu tiên cục bộ"
 
@@ -14948,6 +15129,12 @@ msgstr "Trên trang này"
 
 msgid "On window change"
 msgstr "Khi thay đổi cửa sổ"
+
+msgid "On your iPhone"
+msgstr "Trên iPhone của bạn"
+
+msgid "On your Mac"
+msgstr "Trên máy Mac của bạn"
 
 msgid "On your machine. Repos, worktrees, terminal output, and agent sessions stay local by default; cloud sync covers account and organization metadata only. Model calls go to your AI provider, and pass through the Paradev router if you use a Managed agent account."
 msgstr "Trên máy của bạn. Kho mã nguồn, worktree, đầu ra terminal và phiên của tác nhân mặc định được giữ cục bộ; đồng bộ đám mây chỉ bao gồm siêu dữ liệu tài khoản và tổ chức. Lệnh gọi mô hình đi đến nhà cung cấp AI của bạn, và đi qua bộ định tuyến của Paradev nếu bạn dùng tài khoản tác nhân “Được quản lý”."
@@ -15490,6 +15677,9 @@ msgstr "Mở menu"
 msgid "Open navigation"
 msgstr "Mở điều hướng"
 
+msgid "open now"
+msgstr "đang mở"
+
 msgid "Open on GitHub"
 msgstr "Mở trên GitHub"
 
@@ -15982,6 +16172,9 @@ msgstr "Không tìm thấy trang"
 msgid "Page Not Found"
 msgstr "Không tìm thấy trang"
 
+msgid "Page Options"
+msgstr "Tùy chọn trang"
+
 msgid "Page report rate limiting is not configured"
 msgstr "Chưa cấu hình giới hạn tần suất báo cáo trang"
 
@@ -15996,6 +16189,9 @@ msgstr "Trang"
 
 msgid "Pages could not be loaded"
 msgstr "Không thể tải các trang"
+
+msgid "Pages from {time}"
+msgstr "Trang lúc {time}"
 
 msgid "Pages open in a grid, and floating keyboards work. Requires iPadOS 26 or later."
 msgstr "Trang mở dạng lưới và bàn phím nổi hoạt động bình thường. Yêu cầu iPadOS 26 trở lên."
@@ -16038,6 +16234,9 @@ msgstr "Gốc bố cục khung: dựng cây khung của một workspace"
 
 msgid "PaneHeaderActions.tsx"
 msgstr "PaneHeaderActions.tsx"
+
+msgid "Panel actions"
+msgstr "Thao tác với bảng"
 
 msgid "Paradev"
 msgstr "Paradev"
@@ -16517,6 +16716,9 @@ msgstr "Chọn một âm thanh hoặc thêm âm thanh riêng. Âm thanh riêng h
 msgid "Pick a theme or follow your system appearance. Browse the <0>marketplace<1/></0> or <2>docs<3/></2>."
 msgstr "Chọn một theme hoặc theo giao diện hệ thống. Xem <0>marketplace<1/></0> hoặc <2>tài liệu<3/></2>."
 
+msgid "Pick an agent to read along or reply."
+msgstr "Chọn một agent để theo dõi hoặc trả lời."
+
 msgid "Pick an environment"
 msgstr "Chọn một môi trường"
 
@@ -16612,6 +16814,9 @@ msgstr "Lên kế hoạch refactor tooltip"
 
 msgid "Plans"
 msgstr "Gói"
+
+msgid "Plans first and changes nothing."
+msgstr "Lập kế hoạch trước và không thay đổi gì."
 
 msgid "Plant Floor"
 msgstr "Xưởng sản xuất"
@@ -16720,9 +16925,6 @@ msgstr "Số cổng"
 
 msgid "Ports"
 msgstr "Cổng"
-
-msgid "Ports in top bar dropdown"
-msgstr "Cổng trong menu thả xuống trên thanh trên cùng"
 
 msgid "Ports on remote hosts"
 msgstr "Cổng trên host từ xa"
@@ -16960,6 +17162,15 @@ msgstr "Chính sách quyền riêng tư"
 
 msgid "Private"
 msgstr "Riêng tư"
+
+msgid "Private page"
+msgstr "Trang riêng tư"
+
+msgid "Private pages"
+msgstr "Trang riêng tư"
+
+msgid "Private pages are off on this Mac"
+msgstr "Trang riêng tư đang tắt trên máy Mac này"
 
 msgid "Private. It reads this only in your chat with it."
 msgstr "Riêng tư. Nó chỉ đọc nội dung này trong cuộc trò chuyện của bạn với nó."
@@ -17374,6 +17585,11 @@ msgstr "Thoát trình duyệt nguồn trước để thông tin đăng nhập đ
 msgid "Quote"
 msgstr "Trích dẫn"
 
+#. placeholder {0}: quote.handle
+#. placeholder {1}: quote.text.replace(/\s+/g, " ")
+msgid "Quoting @{0}: {1}"
+msgstr "Trích dẫn @{0}: {1}"
+
 msgid "Radix Primitives"
 msgstr "Radix Primitives"
 
@@ -17504,6 +17720,9 @@ msgstr "Đọc trên điện thoại"
 msgid "Read MCP servers again"
 msgstr "Đọc lại các server MCP"
 
+msgid "Read only"
+msgstr "Chỉ đọc"
+
 msgctxt "Paradev tool"
 msgid "Read page"
 msgstr "Đã đọc trang"
@@ -17633,6 +17852,10 @@ msgstr "Đang đọc hoạt động của workspace"
 msgid "Reading your local usage…"
 msgstr "Đang đọc mức sử dụng cục bộ của bạn…"
 
+msgid "Ready"
+msgstr "Sẵn sàng"
+
+msgctxt "agent status"
 msgid "Ready"
 msgstr "Sẵn sàng"
 
@@ -18066,6 +18289,10 @@ msgstr "Gỡ workspace"
 msgid "Remove…"
 msgstr "Gỡ…"
 
+msgctxt "saved value"
+msgid "Removed"
+msgstr "Đã xóa"
+
 msgid "Removed \"{name}\" from its group"
 msgstr "Đã xóa \"{name}\" khỏi nhóm"
 
@@ -18245,6 +18472,9 @@ msgctxt "Paradev tool"
 msgid "Replied to comment"
 msgstr "Đã trả lời bình luận"
 
+msgid "Replies"
+msgstr "Trả lời"
+
 msgid "Reply"
 msgstr "Trả lời"
 
@@ -18319,6 +18549,9 @@ msgstr "Thư mục gốc của repository"
 msgid "Repository URL or path"
 msgstr "URL hoặc đường dẫn repository"
 
+msgid "Reposts"
+msgstr "Đăng lại"
+
 msgid "Request"
 msgstr "Yêu cầu"
 
@@ -18387,6 +18620,9 @@ msgstr "Đặt lại thu phóng"
 
 msgid "Resets"
 msgstr "Đặt lại"
+
+msgid "Resets {when}"
+msgstr "Đặt lại {when}"
 
 msgid "Resets at {until}"
 msgstr "Đặt lại lúc {until}"
@@ -18559,9 +18795,6 @@ msgstr "Khôi phục tự động hóa này để chạy nó"
 msgid "Restore this version?"
 msgstr "Khôi phục phiên bản này?"
 
-msgid "Restore width"
-msgstr "Khôi phục độ rộng"
-
 msgid "Restored"
 msgstr "Đã khôi phục"
 
@@ -18645,6 +18878,9 @@ msgstr "Kết quả"
 msgid "Resume"
 msgstr "Tiếp tục"
 
+msgid "Resume {agentLabel}"
+msgstr "Tiếp tục {agentLabel}"
+
 msgid "Resume a chat"
 msgstr "Tiếp tục cuộc trò chuyện"
 
@@ -18674,6 +18910,7 @@ msgstr "Đã tiếp tục phiên chat"
 msgid "Resumed the trigger “{name}”"
 msgstr "Đã tiếp tục trigger “{name}”"
 
+#. placeholder {0}: agent.label
 #. placeholder {0}: candidate.agentLabel
 msgid "Resuming {0}…"
 msgstr "Đang resume {0}…"
@@ -18712,6 +18949,9 @@ msgstr "Thử lại sau vài giây."
 
 msgid "Retry recovery"
 msgstr "Thử khôi phục lại"
+
+msgid "Retrying {when}"
+msgstr "Thử lại {when}"
 
 msgid "Retrying at {until}"
 msgstr "Thử lại lúc {until}"
@@ -19171,6 +19411,9 @@ msgstr "Lưu môi trường"
 msgid "Save failed: {message}"
 msgstr "Lưu thất bại: {message}"
 
+msgid "Save for the session"
+msgstr "Lưu cho phiên"
+
 msgid "Save preferences"
 msgstr "Lưu tùy chọn"
 
@@ -19215,8 +19458,14 @@ msgctxt "Paradev tool"
 msgid "Saved environment"
 msgstr "Đã lưu môi trường"
 
+msgid "Saved for the session"
+msgstr "Đã lưu cho phiên"
+
 msgid "Saved from a workspace"
 msgstr "Được lưu từ một workspace"
+
+msgid "Saved on this Mac, not sent yet"
+msgstr "Đã lưu trên máy Mac này, chưa gửi"
 
 msgctxt "Paradev tool"
 msgid "Saved page storage"
@@ -19453,6 +19702,9 @@ msgstr "Tìm mô hình"
 
 msgid "Search pages"
 msgstr "Tìm trang"
+
+msgid "Search Paradev pages"
+msgstr "Tìm trang Paradev"
 
 msgid "Search people..."
 msgstr "Tìm người..."
@@ -19878,6 +20130,9 @@ msgstr "Gửi vào chat"
 msgid "Send to chat ({draftCount})"
 msgstr "Gửi vào chat ({draftCount})"
 
+msgid "Send to session"
+msgstr "Gửi đến phiên"
+
 msgid "Sending"
 msgstr "Đang gửi"
 
@@ -19952,6 +20207,9 @@ msgstr "Đã gửi tới terminal"
 msgid "Sent to the pull request's workspace"
 msgstr "Đã gửi tới workspace của pull request"
 
+msgid "Sent to the session"
+msgstr "Đã gửi đến phiên"
+
 msgid "Sentry issue created in <0>web</0>"
 msgstr "Issue Sentry được tạo trong <0>web</0>"
 
@@ -20013,6 +20271,9 @@ msgstr "Ảnh chụp phiên & hoàn tác"
 
 msgid "Session status"
 msgstr "Trạng thái phiên"
+
+msgid "Session view"
+msgstr "Chế độ xem phiên"
 
 msgid "Sessions"
 msgstr "Phiên"
@@ -20277,11 +20538,17 @@ msgstr "Hiện"
 msgid "Show {0} more"
 msgstr "Hiện thêm {0}"
 
+msgid "Show {hidden} more"
+msgstr "Hiện thêm {hidden}"
+
 msgid "Show a confirmation dialog when quitting the app"
 msgstr "Hiện hộp thoại xác nhận khi thoát ứng dụng"
 
 msgid "Show a microphone in the chat composer. Speech is transcribed by ChatGPT when Codex is signed in to it, otherwise on your Mac when possible, and otherwise by Paradev's servers."
 msgstr "Hiển thị micrô trong ô soạn chat. Giọng nói được ChatGPT chuyển thành văn bản khi Codex đã đăng nhập vào đó, nếu không thì trên máy Mac của bạn khi có thể, và nếu không nữa thì trên máy chủ của Paradev."
+
+msgid "Show Activity"
+msgstr "Hiện hoạt động"
 
 msgid "Show all"
 msgstr "Hiện tất cả"
@@ -20324,9 +20591,6 @@ msgstr "Hiện chi tiết"
 
 msgid "Show Details"
 msgstr "Hiện chi tiết"
-
-msgid "Show detected ports as a dropdown in the top bar instead of a chip under each workspace in the sidebar."
-msgstr "Hiện các cổng phát hiện được dưới dạng menu thả xuống trên thanh trên cùng thay vì một chip dưới mỗi workspace ở thanh bên."
 
 msgid "Show device toolbar"
 msgstr "Hiện thanh công cụ thiết bị"
@@ -20406,6 +20670,9 @@ msgstr "Chỉ hiện mục đang mở"
 msgid "Show original"
 msgstr "Xem bản gốc"
 
+msgid "Show Panel"
+msgstr "Hiện bảng"
+
 msgid "Show pull request list"
 msgstr "Hiện danh sách pull request"
 
@@ -20432,6 +20699,9 @@ msgstr "Hiển thị trạng thái và gửi thông báo cho agent này."
 
 msgid "Show text"
 msgstr "Hiện văn bản"
+
+msgid "Show the active terminal's agent as a chat, or as its terminal"
+msgstr "Hiển thị agent của terminal đang hoạt động dưới dạng chat hoặc terminal"
 
 msgid "Show the next tab in the right sidebar without moving focus"
 msgstr "Hiển thị tab kế tiếp trong thanh bên phải mà không di chuyển tiêu điểm"
@@ -21258,6 +21528,10 @@ msgstr "đang khởi động"
 msgid "Starting"
 msgstr "Đang khởi động"
 
+msgctxt "agent status"
+msgid "Starting"
+msgstr "Đang khởi động"
+
 msgid "Starting {agentLabel}"
 msgstr "Đang khởi động {agentLabel}"
 
@@ -21426,6 +21700,9 @@ msgstr "Đã dừng do giới hạn sử dụng"
 msgid "Stopped moving {name}"
 msgstr "Đã dừng chuyển {name}"
 
+msgid "Stopped on an API error"
+msgstr "Đã dừng do lỗi API"
+
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "Đã dừng theo dõi trang"
@@ -21462,9 +21739,6 @@ msgid "Structured progress: chain of thought, tasks, plans"
 msgstr "Tiến độ có cấu trúc: chuỗi suy luận, tác vụ, kế hoạch"
 
 msgid "Subagent"
-msgstr "Agent con"
-
-msgid "Subagents"
 msgstr "Agent con"
 
 msgid "Subagents · {count}"
@@ -21511,6 +21785,9 @@ msgstr "Thành công!"
 
 msgid "Successful runs <0>· 7d</0>"
 msgstr "Lần chạy thành công <0>· 7 ngày</0>"
+
+msgid "suggested"
+msgstr "được đề xuất"
 
 msgid "Suggested"
 msgstr "Gợi ý"
@@ -21588,6 +21865,9 @@ msgstr "Chuyển tài khoản"
 msgid "Switch account?"
 msgstr "Chuyển tài khoản?"
 
+msgid "Switch Between Terminal and Chat"
+msgstr "Chuyển giữa terminal và chat"
+
 msgid "Switch from Orca to {companyName}"
 msgstr "Chuyển từ Orca sang {companyName}"
 
@@ -21653,33 +21933,6 @@ msgstr "Chuyển tới tab 8"
 
 msgid "Switch to Tab 9"
 msgstr "Chuyển tới tab 9"
-
-msgid "Switch to Workspace 1"
-msgstr "Chuyển tới workspace 1"
-
-msgid "Switch to Workspace 2"
-msgstr "Chuyển tới workspace 2"
-
-msgid "Switch to Workspace 3"
-msgstr "Chuyển tới workspace 3"
-
-msgid "Switch to Workspace 4"
-msgstr "Chuyển tới workspace 4"
-
-msgid "Switch to Workspace 5"
-msgstr "Chuyển tới workspace 5"
-
-msgid "Switch to Workspace 6"
-msgstr "Chuyển tới workspace 6"
-
-msgid "Switch to Workspace 7"
-msgstr "Chuyển tới workspace 7"
-
-msgid "Switch to Workspace 8"
-msgstr "Chuyển tới workspace 8"
-
-msgid "Switch to Workspace 9"
-msgstr "Chuyển tới workspace 9"
 
 msgid "Switch to…"
 msgstr "Chuyển đến…"
@@ -21994,6 +22247,9 @@ msgstr "Đã kết thúc phiên terminal"
 msgid "Terminal sessions"
 msgstr "Phiên terminal"
 
+msgid "Terminal Sessions"
+msgstr "Phiên terminal"
+
 msgid "Terminal starts when the workspace wakes up"
 msgstr "Terminal sẽ khởi động khi workspace thức dậy"
 
@@ -22114,6 +22370,18 @@ msgstr "Tác nhân sao chép hội thoại; nhánh mở trong một thẻ mới"
 
 msgid "The agent crashed"
 msgstr "Agent đã gặp sự cố"
+
+msgid "The agent has stopped."
+msgstr "Agent đã dừng."
+
+msgid "The agent hasn't started yet."
+msgstr "Agent chưa khởi động."
+
+msgid "The agent is asking something. Answer it first."
+msgstr "Agent đang hỏi. Hãy trả lời trước."
+
+msgid "The agent is asking something. Answer it in the terminal."
+msgstr "Agent đang hỏi. Hãy trả lời trong terminal."
 
 msgid "The agent is signed out"
 msgstr "Agent đã đăng xuất"
@@ -22395,6 +22663,9 @@ msgstr "Dịch vụ host cục bộ không chạy nên không có gì trên thi�
 msgid "The local host service just came up. Reconnecting to it now."
 msgstr "Dịch vụ host cục bộ vừa khởi động. Đang kết nối lại tới nó."
 
+msgid "The Mac that made this page hasn't finished sending it"
+msgstr "Máy Mac đã tạo trang này vẫn chưa gửi xong"
+
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "Phần lớn PR của agent được merge chỉ cần review, không có chỉnh sửa của con người."
 
@@ -22581,6 +22852,12 @@ msgstr "Lời mời vào nhóm đã hết hạn hoặc không tồn tại. Hãy 
 msgid "The template for new workspaces could not be made; the current build was kept"
 msgstr "Không thể tạo mẫu cho không gian làm việc mới; bản build hiện tại được giữ nguyên"
 
+msgid "The terminal didn't take it."
+msgstr "Terminal không nhận tin nhắn."
+
+msgid "The terminal has words you typed and didn't send."
+msgstr "Terminal có nội dung bạn đã gõ mà chưa gửi."
+
 msgid "The title shows everywhere this page is listed and in its link preview."
 msgstr "Tiêu đề hiển thị ở mọi nơi trang này được liệt kê và trong bản xem trước liên kết."
 
@@ -22717,11 +22994,17 @@ msgstr "Agent này không thể chạy trong workspace cloud"
 msgid "This agent doesn't let you message its subagents."
 msgstr "Agent này không cho phép bạn nhắn tin cho các agent con của nó."
 
+msgid "This agent has finished."
+msgstr "Agent này đã xong."
+
 msgid "This agent no longer exists on the selected device (its agents may have been reset). Runs will fail until you pick a new one."
 msgstr "Agent này không còn tồn tại trên thiết bị đã chọn (agent trên đó có thể đã bị đặt lại). Các lần chạy sẽ thất bại cho đến khi bạn chọn agent khác."
 
 msgid "This agent only shows chats saved in Paradev."
 msgstr "Tác tử này chỉ hiển thị các cuộc trò chuyện được lưu trong Paradev."
+
+msgid "This agent runs in a chat. Read and reply to it there."
+msgstr "Agent này chạy trong một cuộc chat. Hãy đọc và trả lời ở đó."
 
 msgid "This also:"
 msgstr "Thao tác này cũng sẽ:"
@@ -22811,6 +23094,9 @@ msgstr "Cấu hình này không hợp lệ: {0}"
 
 msgid "This conversation is too long for the model"
 msgstr "Cuộc trò chuyện này quá dài đối với mô hình"
+
+msgid "This couldn't be sent. Try again."
+msgstr "Không thể gửi. Hãy thử lại."
 
 msgid "This deletes the Dev and your chat with it, and takes it out of every group. It cannot be undone."
 msgstr "Thao tác này xóa Dev và cuộc trò chuyện của bạn với nó, đồng thời gỡ nó khỏi mọi nhóm. Không thể hoàn tác."
@@ -22924,6 +23210,12 @@ msgstr "Đây có vẻ là tệp nhị phân. Mở dưới dạng văn bản có
 msgid "This Mac"
 msgstr "Mac này"
 
+msgid "This Mac can't reach the Mac that keeps your pages. It opens by itself once it can"
+msgstr "Máy Mac này không thể kết nối với máy Mac lưu các trang của bạn. Trang sẽ tự mở khi kết nối được"
+
+msgid "This Mac's disk is too full to copy this page. It opens by itself once there's room"
+msgstr "Ổ đĩa của máy Mac này quá đầy để sao chép trang này. Trang sẽ tự mở khi có đủ chỗ"
+
 msgid "This machine"
 msgstr "Máy này"
 
@@ -22963,11 +23255,17 @@ msgstr "Tổ chức này đã được liên kết với một gói đăng ký A
 msgid "This organization is on the Free plan. {appName} Mobile is available for organizations on Pro."
 msgstr "Tổ chức này đang dùng gói Free. {appName} Mobile chỉ dành cho tổ chức dùng gói Pro."
 
+msgid "This page can't save here any more. Open it again."
+msgstr "Trang này không thể lưu ở đây nữa. Hãy mở lại trang."
+
 msgid "This page could not be loaded"
 msgstr "Không thể tải trang này"
 
 msgid "This page could not be opened"
 msgstr "Không thể mở trang này"
+
+msgid "This page has no room left to save your last change"
+msgstr "Trang này không còn chỗ để lưu thay đổi gần nhất của bạn"
 
 msgid "This page is being published from somewhere else — retry"
 msgstr "Trang này đang được xuất bản từ nơi khác — hãy thử lại"
@@ -22978,8 +23276,14 @@ msgstr "Trang này thuộc một tổ chức khác"
 msgid "This page isn't here"
 msgstr "Trang này không có ở đây"
 
+msgid "This page isn't on this Mac yet"
+msgstr "Trang này chưa có trên máy Mac này"
+
 msgid "This page no longer exists"
 msgstr "Trang này không còn tồn tại"
+
+msgid "This page saved too often, so your last change wasn't saved"
+msgstr "Trang này lưu quá thường xuyên nên thay đổi gần nhất của bạn chưa được lưu"
 
 msgid "This page was published by a Paradev user. Its contents are unverified."
 msgstr "Trang này do một người dùng Paradev đăng. Nội dung chưa được xác minh."
@@ -23064,6 +23368,12 @@ msgstr "Lịch này không hợp lệ."
 
 msgid "This screen doesn't exist"
 msgstr "Màn hình này không tồn tại"
+
+msgid "This session doesn't offer it."
+msgstr "Phiên này không có tùy chọn đó."
+
+msgid "This session wrote"
+msgstr "Phiên này viết"
 
 msgid "This Slack workspace is already connected by {owner}. Ask them to disconnect first."
 msgstr "Workspace Slack này đã được {owner} kết nối. Hãy nhờ họ ngắt kết nối trước."
@@ -23366,6 +23676,9 @@ msgstr "token mỗi phiên, 30 ngày gần nhất"
 
 msgid "Tokens stay off your machine"
 msgstr "Token không nằm trên máy của bạn"
+
+msgid "Told {name}"
+msgstr "Đã nhắn cho {name}"
 
 msgid "Told the chat"
 msgstr "Đã báo trong cuộc trò chuyện"
@@ -24010,6 +24323,9 @@ msgstr "Cập nhật Paradev trên máy tính này để đổi tên tài khoả
 msgid "Update Paradev on this host to edit its workspace config."
 msgstr "Hãy cập nhật Paradev trên máy chủ này để chỉnh sửa cấu hình workspace."
 
+msgid "Update Paradev on this session's Mac to see its chat."
+msgstr "Cập nhật Paradev trên máy Mac của phiên này để xem chat."
+
 msgid "Update payment method"
 msgstr "Cập nhật phương thức thanh toán"
 
@@ -24338,6 +24654,9 @@ msgstr "Dùng Paradev mỗi ngày"
 msgid "Using the mobile app"
 msgstr "Dùng ứng dụng di động"
 
+msgid "v{version}"
+msgstr "v{version}"
+
 msgid "v2ProjectId does not match the workspace's project"
 msgstr "v2ProjectId không khớp với dự án của workspace"
 
@@ -24369,6 +24688,7 @@ msgid "Version"
 msgstr "Phiên bản"
 
 #. placeholder {0}: entry.version
+#. placeholder {0}: shown.version
 msgid "Version {0}"
 msgstr "Phiên bản {0}"
 
@@ -24397,6 +24717,9 @@ msgid "Version Control"
 msgstr "Quản lý phiên bản"
 
 msgid "Version history"
+msgstr "Lịch sử phiên bản"
+
+msgid "Version History"
 msgstr "Lịch sử phiên bản"
 
 msgid "Version not found"
@@ -24510,6 +24833,9 @@ msgstr "Đang xem"
 
 msgid "Viewing subagent {name}"
 msgstr "Đang xem agent con {name}"
+
+msgid "Views"
+msgstr "Lượt xem"
 
 msgid "Violence or harassment"
 msgstr "Bạo lực hoặc quấy rối"
@@ -25074,6 +25400,9 @@ msgstr "Chạy trong"
 msgid "Works in every agent"
 msgstr "Chạy trong mọi agent"
 
+msgid "Works in this folder and asks for the rest."
+msgstr "Làm việc trong thư mục này và hỏi về phần còn lại."
+
 msgid "Works on this machine and in cloud workspaces."
 msgstr "Hoạt động trên máy này và trong không gian làm việc đám mây."
 
@@ -25456,6 +25785,9 @@ msgstr "Bạn cần thuộc về một tổ chức để kết nối tài khoả
 msgid "You need to be part of an organization to use integrations."
 msgstr "Bạn cần thuộc một tổ chức để dùng tích hợp."
 
+msgid "You said there"
+msgstr "Bạn đã nói ở đó"
+
 msgid "You should be a member of at least one team"
 msgstr "Bạn phải là thành viên của ít nhất một nhóm"
 
@@ -25472,6 +25804,10 @@ msgstr "Bạn đã dừng phản hồi này"
 
 msgid "You stopped this response at a tool call"
 msgstr "Bạn đã dừng phản hồi này tại một lệnh gọi công cụ"
+
+#. placeholder {0}: said.asked
+msgid "You: {0}"
+msgstr "Bạn: {0}"
 
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total
@@ -25597,8 +25933,17 @@ msgstr "Tài khoản GitHub của bạn không thể đọc {repo}"
 msgid "Your GitHub link comes from the account you signed in with, so it shows as verified and cannot be edited here."
 msgstr "Liên kết GitHub của bạn lấy từ tài khoản bạn đã đăng nhập, nên nó hiển thị là đã xác minh và không sửa được ở đây."
 
+msgid "Your last change on this page wasn't saved"
+msgstr "Thay đổi gần nhất của bạn trên trang này chưa được lưu"
+
 msgid "Your last payment failed."
 msgstr "Lần thanh toán gần nhất không thành công."
+
+msgid "Your Mac: unknown"
+msgstr "Máy Mac của bạn: không rõ"
+
+msgid "Your message may be in the terminal's box, not sent."
+msgstr "Tin nhắn của bạn có thể đang nằm trong ô nhập của terminal, chưa được gửi."
 
 msgid "Your name"
 msgstr "Tên của bạn"

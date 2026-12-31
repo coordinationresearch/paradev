@@ -1,14 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Reasoning as ReasoningItem } from "@superset/chat/protocol";
 import { Shimmer } from "@superset/ui/ai-elements/shimmer";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@superset/ui/collapsible";
+import { Collapsible, CollapsibleTrigger } from "@superset/ui/collapsible";
 import { cn } from "@superset/ui/utils";
 import { useMemo, useState } from "react";
 import { MarkdownView } from "../../../MarkdownView";
+import { Fold } from "../Fold";
 import { thoughtSummary } from "./utils/thoughtSummary";
 
 const THINKING_SWEEP_SECONDS = 1.6;
@@ -54,12 +51,14 @@ export function ReasoningRow({
 					{summary || t({ message: "Thought for a few seconds" })}
 				</span>
 			</CollapsibleTrigger>
-			<CollapsibleContent className="pb-2">
-				<MarkdownView
-					className="text-foreground/50 [&_em]:text-foreground/60 [&_strong]:text-foreground/60"
-					text={text}
-				/>
-			</CollapsibleContent>
+			<Fold>
+				<div className="pb-2">
+					<MarkdownView
+						className="text-foreground/50 [&_em]:text-foreground/60 [&_strong]:text-foreground/60"
+						text={text}
+					/>
+				</div>
+			</Fold>
 		</Collapsible>
 	);
 }
