@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 // drops the patch while everything still builds — these assertions turn that
 // into a red test. If this fails after a bump, regenerate the patch per
 // patches/README.md; do NOT delete the test.
-describe("sonner dismissable loading toast patch", () => {
+describe("sonner patch", () => {
 	const distDir = dirname(
 		require.resolve("sonner", {
 			paths: [dirname(require.resolve("@superset/ui/sonner"))],
@@ -27,6 +27,12 @@ describe("sonner dismissable loading toast patch", () => {
 			const src = readFileSync(join(distDir, name), "utf8");
 			expect(src).toContain("const disabled = false;");
 			expect(src).not.toContain("const disabled = toastType === 'loading';");
+		});
+
+		test(`${name} takes a time and a hold for each toast`, () => {
+			const src = readFileSync(join(distDir, name), "utf8");
+			expect(src).toContain("props.durationFor.call(props, toast)");
+			expect(src).toContain("isDocumentHidden || isHeld)");
 		});
 	}
 });

@@ -19,6 +19,7 @@ export function OverflowFadeText({
 	...props
 }: OverflowFadeTextProps) {
 	const { ref, hasOverflowX } = useOverflowFade<HTMLSpanElement>({
+		observeChildren: true,
 		observeParent: true,
 	});
 
@@ -32,7 +33,9 @@ export function OverflowFadeText({
 			)}
 			{...props}
 		>
-			{children}
+			{/* Text that changes length leaves the outer box's size alone, so the
+			    observer watches this one: only a box, not inline text, reports one. */}
+			<span className="inline-block">{children}</span>
 		</span>
 	);
 }

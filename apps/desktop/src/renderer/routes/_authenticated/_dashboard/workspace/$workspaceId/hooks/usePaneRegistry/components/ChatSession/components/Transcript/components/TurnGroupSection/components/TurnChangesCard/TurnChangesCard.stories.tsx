@@ -190,6 +190,21 @@ export const FromToolCalls: Story = {
 
 export const OneFile: Story = { args: { files: FILES.slice(0, 1) } };
 
+/** Fleet: opened from a count, one file's lines show once, in its row. */
+export const OneFileUnderCount: Story = {
+	args: { files: FILES.slice(0, 1), isUnderCount: true },
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).getAllByText(/^\+\d/)).toHaveLength(1);
+	},
+};
+
+export const FilesUnderCount: Story = {
+	args: { files: FILES, isUnderCount: true },
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).getByText("+21")).toBeVisible();
+	},
+};
+
 /** Snapshots still loading: the tool-call files show. */
 export const SnapshotsLoading: Story = {
 	parameters: { turnChanges: source("pending") },

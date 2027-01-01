@@ -106,6 +106,19 @@ describe("reconcileAgentTabs", () => {
 		]);
 	});
 
+	it("names a terminal's tab by the label its host gives it", () => {
+		const result = reconcile({
+			terminals: [
+				{ terminalId: "setup", createdAt: 1, label: "Workspace Setup" },
+				{ terminalId: "shell", createdAt: 2 },
+			],
+		});
+		expect(result.main.tabs.map((tab) => tab.titleOverride)).toEqual([
+			"Workspace Setup",
+			undefined,
+		]);
+	});
+
 	it("opens a finished chat, and one with no terminal under its session id", () => {
 		const result = reconcile({
 			chats: [

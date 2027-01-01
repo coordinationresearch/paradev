@@ -1,0 +1,14 @@
+@keyframes fleet-tile-arrives {
+	from {
+		opacity: 0;
+		transform: translateX(28px);
+	}
+}
+.fleet-tile-arrives {
+	animation: fleet-tile-arrives 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+	.fleet-tile-arrives {
+		animation: none;
+	}
+}

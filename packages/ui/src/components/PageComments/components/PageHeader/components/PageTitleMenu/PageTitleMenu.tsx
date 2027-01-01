@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useRef } from "react";
 import { useNow } from "../../../../../../hooks/use-now";
+import { HEADER_PILL_ANCHOR_CLASS } from "../../../../../../lib/header-pill";
 import { cn } from "../../../../../../lib/utils";
 import { Button } from "../../../../../ui/button";
 import {
@@ -45,6 +46,8 @@ interface PageTitleMenuProps {
 	onRename: () => void;
 	onPreviewVersion: (version: number) => void;
 	compact?: boolean;
+	/** Another control opens it, and the button only holds the menu's place. */
+	isAnchor?: boolean;
 	now?: Date;
 }
 
@@ -61,6 +64,7 @@ export function PageTitleMenu({
 	onRename,
 	onPreviewVersion,
 	compact = false,
+	isAnchor = false,
 	now: fixedNow,
 }: PageTitleMenuProps) {
 	const now = useNow(60_000, fixedNow);
@@ -100,12 +104,17 @@ export function PageTitleMenu({
 				<Button
 					size="xs"
 					variant="ghost"
-					className={cn(
-						"min-w-0 shrink",
-						compact
-							? "-ml-1 h-5 gap-1 px-1 font-[inherit] text-xs"
-							: "gap-1.5 font-medium text-sm",
-					)}
+					data-pill-anchor={isAnchor ? "" : undefined}
+					className={
+						isAnchor
+							? HEADER_PILL_ANCHOR_CLASS
+							: cn(
+									"min-w-0 shrink",
+									compact
+										? "-ml-1 h-5 gap-1 px-1 font-[inherit] text-xs"
+										: "gap-1.5 font-medium text-sm",
+								)
+					}
 				>
 					<FileText
 						className={cn(

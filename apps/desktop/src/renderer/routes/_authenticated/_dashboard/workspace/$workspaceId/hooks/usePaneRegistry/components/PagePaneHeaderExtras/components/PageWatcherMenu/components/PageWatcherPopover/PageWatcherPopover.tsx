@@ -3,12 +3,13 @@ import type { HostAgentConfig } from "@superset/host-service/settings";
 import { errorMessage } from "@superset/i18n/errors";
 import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
+import { HEADER_PILL_ANCHOR_CLASS } from "@superset/ui/lib/header-pill";
 import { useFramePointerDown } from "@superset/ui/page-comments";
 import { Popover, PopoverContent, PopoverTrigger } from "@superset/ui/popover";
 import { toast } from "@superset/ui/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bot, LoaderCircle } from "lucide-react";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo } from "react";
 import { HiMiniXMark } from "react-icons/hi2";
 import { AgentIcon } from "renderer/components/AgentIcon";
 import type { PageWatcherRow } from "renderer/hooks/host-service/usePageWatchersForPage";
@@ -47,6 +48,10 @@ interface PageWatcherPopoverProps {
 	) => Pick<HostServiceClient, "pageWatch" | "terminalAgents">;
 	onOpenWatcher: (watcher: PageWatcherRow) => void;
 	renderAgentPicker: (props: AgentPickerSlotProps) => ReactNode;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	/** Another control opens it, and the button only holds the popover's place. */
+	isAnchor: boolean;
 }
 
 export function PageWatcherPopover({
@@ -61,6 +66,9 @@ export function PageWatcherPopover({
 	getHostClient,
 	onOpenWatcher,
 	renderAgentPicker,
+	open: menuOpen,
+	onOpenChange: setMenuOpen,
+	isAnchor,
 }: PageWatcherPopoverProps) {
 	const { t } = useLingui();
 	const availableAgents = useMemo(
@@ -83,7 +91,6 @@ export function PageWatcherPopover({
 	});
 	const queryClient = useQueryClient();
 	const cloudUtils = cloudTrpc.useUtils();
-	const [menuOpen, setMenuOpen] = useState(false);
 
 	const refreshWatchers = () => {
 		void queryClient.invalidateQueries({ queryKey: ["page-watchers-by-host"] });
@@ -103,7 +110,7 @@ export function PageWatcherPopover({
 			}),
 	});
 
-	useFramePointerDown(useCallback(() => setMenuOpen(false), []));
+	useFramePointerDown(useCallback(() => setMenuOpen(false), [setMenuOpen]));
 
 	// The page row's own flag is the org-wide answer, and the only thing that
 	// knows about a watcher on a host this machine cannot reach.
@@ -201,7 +208,12 @@ export function PageWatcherPopover({
 				<Button
 					variant="ghost"
 					size="sm"
-					className="relative h-6 min-w-6 gap-1 px-1 has-[>svg]:px-1 text-muted-foreground/60 hover:text-muted-foreground"
+					data-pill-anchor={isAnchor ? "" : undefined}
+					className={
+						isAnchor
+							? HEADER_PILL_ANCHOR_CLASS
+							: "relative h-6 min-w-6 gap-1 px-1 has-[>svg]:px-1 text-muted-foreground/60 hover:text-muted-foreground"
+					}
 					aria-label={t({
 						message: "Listening agents",
 					})}

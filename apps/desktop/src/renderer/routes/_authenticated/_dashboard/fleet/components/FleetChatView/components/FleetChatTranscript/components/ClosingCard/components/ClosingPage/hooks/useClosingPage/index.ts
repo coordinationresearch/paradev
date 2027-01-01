@@ -1,0 +1,1 @@
+export { useClosingPage } from "./useClosingPage";

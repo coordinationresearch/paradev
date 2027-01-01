@@ -35,7 +35,6 @@ export function LinearStatusMenu({
 						onSelect={() => {
 							if (state.id !== issue.state.id) onSelect(state.id);
 						}}
-						className="gap-3"
 					>
 						<StatusIcon type={statusIconType(state.type)} color={state.color} />
 						<span className="flex-1 truncate text-sm">{state.name}</span>

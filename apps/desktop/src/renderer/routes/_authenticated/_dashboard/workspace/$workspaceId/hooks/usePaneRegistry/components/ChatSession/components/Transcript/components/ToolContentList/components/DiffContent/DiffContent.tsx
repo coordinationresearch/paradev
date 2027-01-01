@@ -40,7 +40,7 @@ export function DiffContent({
 		<DetailScroll
 			className="mt-1"
 			contentKey={contentKey}
-			scrollClassName="rounded-lg border border-border/60 bg-background"
+			scrollClassName="rounded-chat border border-border/60 bg-background"
 			streaming={streaming}
 		>
 			<DiffCardHeader path={content.path} stats={stats} />
@@ -54,6 +54,8 @@ export function DiffContent({
 					themeType: activeTheme.type,
 					overflow: "wrap",
 					disableFileHeader: true,
+					// A Fleet session file's hunks alone, which don't start at line 1.
+					disableLineNumbers: content.isExcerpt === true,
 					unsafeCSS: SELECTABLE_CSS,
 				}}
 				style={getDiffViewerStyle(activeTheme, {

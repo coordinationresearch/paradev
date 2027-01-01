@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import type { ToolCall } from "@superset/chat/protocol";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { StepPicturesProvider } from "../../providers/StepPicturesProvider";
 import { TranscriptHarnessProvider } from "../../providers/TranscriptHarnessProvider";
 import { TranscriptPluginsProvider } from "../../providers/TranscriptPluginsProvider";
 import { ToolCallRow } from "./ToolCallRow";
@@ -160,4 +162,63 @@ test("an unlinked account reported by a tool cannot prompt the viewer to connect
 	);
 	expect(view.container.textContent).not.toContain("Ask the workspace owner");
 	expect(view.container.querySelector("a")).toBeNull();
+});
+
+test("a Core step shows and announces what it does", () => {
+	const view = render(
+		<ToolCallRow
+			item={{
+				id: "call-core",
+				kind: "tool_call",
+				title: "mcp__core__snapshot",
+				toolKind: "other",
+				toolName: "mcp__core__snapshot",
+				status: "completed",
+				startedAtMs: 1,
+				content: [{ type: "text", text: "Tab 12" }],
+			}}
+		/>,
+	);
+	expect(view.container.textContent).toContain("Core: read page");
+	expect(view.getByRole("button", { name: "Core: read page" })).toBeDefined();
+});
+
+test("a step that only looked at a picture opens where its pictures can be read", async () => {
+	const looked: ToolCall = {
+		...shellCall("Read after.png"),
+		toolKind: "read",
+		toolName: "Read",
+		rawInput: undefined,
+		attachments: [
+			{
+				type: "step_picture",
+				at: 4096,
+				index: 0,
+				name: "after.png",
+				mimeType: "image/png",
+			},
+		],
+	};
+	const asked: number[] = [];
+	const row = (
+		<QueryClientProvider client={new QueryClient()}>
+			<StepPicturesProvider
+				chatId="chat"
+				read={async ({ at }) => {
+					asked.push(at);
+					return null;
+				}}
+			>
+				<ToolCallRow item={looked} />
+			</StepPicturesProvider>
+		</QueryClientProvider>
+	);
+	const alone = render(<ToolCallRow item={looked} />);
+	expect(alone.getByRole("button").hasAttribute("disabled")).toBe(true);
+	alone.unmount();
+
+	const view = render(row);
+	expect(asked).toEqual([]);
+	fireEvent.pointerEnter(view.getByRole("button", { name: "Read after.png" }));
+	await waitFor(() => expect(asked).toEqual([4096]));
 });

@@ -51,6 +51,8 @@ export interface NewWorkspaceDraft {
 	branchNameFromProvider: boolean;
 	selectedAgentId: string | null;
 	promptAttachments: PromptInputAttachment[];
+	/** Fleet: the mark its workspace gets, from "/urgent" or "/important". */
+	fleetPriority: "urgent" | "high" | null;
 }
 
 interface NewWorkspaceDraftState extends NewWorkspaceDraft {
@@ -77,6 +79,7 @@ function buildInitialDraft(): NewWorkspaceDraft {
 		branchNameFromProvider: false,
 		selectedAgentId: null,
 		promptAttachments: [],
+		fleetPriority: null,
 	};
 }
 

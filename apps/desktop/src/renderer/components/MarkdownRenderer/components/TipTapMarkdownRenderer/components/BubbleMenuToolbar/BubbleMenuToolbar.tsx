@@ -1,4 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
+import { cn } from "@superset/ui/utils";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -135,7 +137,13 @@ function HeadingDropdown({ editor }: { editor: Editor }) {
 				</svg>
 			</button>
 			{open && (
-				<div className="absolute top-full left-0 mt-1 bg-popover text-popover-foreground border rounded-md shadow-md p-1 w-36 z-50">
+				<div
+					data-menu-panel=""
+					className={cn(
+						MENU_PANEL_CLASS,
+						"absolute top-full left-0 mt-1 p-1 w-36",
+					)}
+				>
 					{[
 						{
 							level: 0,
@@ -271,7 +279,13 @@ function ListDropdown({ editor }: { editor: Editor }) {
 				</svg>
 			</button>
 			{open && (
-				<div className="absolute top-full left-0 mt-1 bg-popover text-popover-foreground border rounded-md shadow-md p-1 w-40 z-50">
+				<div
+					data-menu-panel=""
+					className={cn(
+						MENU_PANEL_CLASS,
+						"absolute top-full left-0 mt-1 p-1 w-40",
+					)}
+				>
 					<button
 						type="button"
 						className={`flex items-center gap-2 w-full px-2 py-1.5 text-sm rounded-sm hover:bg-accent ${

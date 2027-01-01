@@ -77,7 +77,7 @@ export function ChatPreviewHoverCard({
 			</HoverCardTrigger>
 			<HoverCardContent
 				align="start"
-				className="w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border-foreground/[0.08] p-0 shadow-xl"
+				className="w-[360px] max-w-[calc(100vw-2rem)] p-0"
 				side="top"
 				sideOffset={6}
 			>

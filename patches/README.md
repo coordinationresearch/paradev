@@ -871,6 +871,12 @@ toast must be dismissable by the user.
 the close click), and the close button renders for every type. Loading toasts
 still do not auto-close.
 
+It also adds two `Toaster` props, here and in `dist/index.d.ts` and
+`dist/index.d.mts`, because sonner has one `duration` for every type and no way
+to pause a timer. `durationFor(toast)` sets the time of a toast that has none of
+its own. `isHeld(toast)` pauses its timer. The desktop `ThemedToaster` uses them
+to keep errors longer and to count only while the window is in front.
+
 **Guard test:** `apps/desktop/src/sonner-dismissable-loading-patch.test.ts`.
 
 **Regenerating after a version bump** (~2 min):
@@ -879,12 +885,14 @@ still do not auto-close.
 bun patch sonner@<new-version>
 # in node_modules/sonner/dist/index.{js,mjs}: set `const disabled = false;`
 # and drop `&& toastType !== 'loading'` from the close button condition
+# and add `durationFor` and `isHeld` as the old patch does
 bun patch --commit 'node_modules/sonner'
+# then delete the `.bun-tag-*` hunk from the patch: a clean install can fail on it
 bun test apps/desktop/src/sonner-dismissable-loading-patch.test.ts
 ```
 
 **Removing:** delete the patch, the `patchedDependencies` entry and the guard
-test once sonner lets loading toasts be dismissed.
+test once sonner lets loading toasts be dismissed, times each type and can pause.
 
 ## @vitest/browser (`@vitest%2Fbrowser@<version>.patch`)
 

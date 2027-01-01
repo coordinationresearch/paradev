@@ -396,9 +396,14 @@ export const createBrowserRouter = () => {
 		// Renderer-registered canonical chords the main process should suppress in
 		// the focused guest and forward for replay (override/layout-aware).
 		setForwardableChords: publicProcedure
-			.input(z.object({ chords: z.array(z.string()) }))
+			.input(
+				z.object({
+					chords: z.array(z.string()),
+					pageChords: z.array(z.string()).default([]),
+				}),
+			)
 			.mutation(({ input }) => {
-				browserManager.setForwardableChords(input.chords);
+				browserManager.setForwardableChords(input.chords, input.pageChords);
 				return { success: true };
 			}),
 

@@ -1,0 +1,1 @@
+export { splitLastWord } from "./splitLastWord";

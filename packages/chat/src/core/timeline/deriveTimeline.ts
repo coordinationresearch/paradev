@@ -13,7 +13,8 @@ import { type UserStop, userStopOf, userStopReply } from "../userStop/userStop";
 
 export type TimelineEntry =
 	| { kind: "item"; item: Item }
-	| { kind: "tool_run"; items: ToolCall[] }
+	/** Fleet: `steps` has the replies between the calls too, when a finished turn is one line. */
+	| { kind: "tool_run"; items: ToolCall[]; steps?: Item[] }
 	| { kind: "user_stop"; item: UserMessage; stop: UserStop };
 
 export type TurnGroup = {

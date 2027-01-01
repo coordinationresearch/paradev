@@ -1,5 +1,4 @@
 import { useLingui } from "@lingui/react/macro";
-import { draftText } from "@superset/chat-ui/PromptInput";
 import { errorMessage } from "@superset/i18n/errors";
 import { isCloudUsageRefusal } from "@superset/shared/billing";
 import { startableCloudEnvironments } from "@superset/shared/cloud-environments";
@@ -11,6 +10,9 @@ import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId"
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useResolveOpenAsChat } from "renderer/hooks/useResolveOpenAsChat";
 import { cloudTrpcClient } from "renderer/lib/cloud-trpc";
+import { useFleetMarkNew } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetMarkNew";
+import { useFleetStayPut } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useFleetStayPut";
+import { promptText } from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectMention";
 import { draftLinkedContext } from "renderer/routes/_authenticated/components/AgentComposer/utils/linkedContextChips";
 import { useCreateCloudWorkspace } from "renderer/routes/_authenticated/hooks/useCreateCloudWorkspace";
 import { useNewWorkspaceDraftStore } from "renderer/stores/new-workspace-draft";
@@ -56,7 +58,7 @@ export function useSubmitWorkspace(
 	const matchRoute = useMatchRoute();
 	const { closeAndResetDraft, closeModal, draft } =
 		useDashboardNewWorkspaceDraft();
-	const prompt = draftText(draft.promptDraft);
+	const prompt = promptText(draft.promptDraft);
 	const { issues: linkedIssues, pr: linkedPR } = useMemo(
 		() => draftLinkedContext(draft.promptDraft),
 		[draft.promptDraft],
@@ -75,6 +77,8 @@ export function useSubmitWorkspace(
 	// that failed validation or errored can be retried.
 	const inFlightRef = useRef(false);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const fleetStayPut = useFleetStayPut(isSubmitting);
+	const fleetMarkNew = useFleetMarkNew();
 
 	const submitWorkspaceInner = useCallback(
 		async (overrides?: Overrides): Promise<boolean> => {
@@ -192,6 +196,7 @@ export function useSubmitWorkspace(
 					// 20,000-character cap.
 					const launchPrompt =
 						(cloudPrompt ?? userPrompt).trim().slice(0, 20_000) || undefined;
+					if (fleetStayPut?.abandoned()) return false;
 					await createCloudWorkspace(
 						{
 							organizationId: activeOrganizationId,
@@ -246,6 +251,10 @@ export function useSubmitWorkspace(
 								before.resetDraft();
 							}
 							closeModal();
+							if (fleetStayPut) {
+								fleetStayPut.cloudStarted(activeOrganizationId, workspaceId);
+								return;
+							}
 							void navigate({
 								to: "/workspace/$workspaceId",
 								params: { workspaceId },
@@ -257,9 +266,12 @@ export function useSubmitWorkspace(
 							});
 						},
 					);
+					if (startedId) fleetStayPut?.cloudReady(startedId);
 					return true;
 				} catch (error) {
 					restoreDraft();
+					if (startedId)
+						fleetStayPut?.cloudFailed(activeOrganizationId, startedId);
 					if (
 						startedId &&
 						router.state.location.pathname === `/workspace/${startedId}`
@@ -332,6 +344,8 @@ export function useSubmitWorkspace(
 					]
 				: undefined;
 
+			if (fleetStayPut?.abandoned()) return false;
+
 			// PR path supplies a name (PR title) so the in-flight UI has
 			// something to show immediately. Branch path leaves both `name`
 			// and `branch` undefined when the user didn't type — a typed name
@@ -394,12 +408,14 @@ export function useSubmitWorkspace(
 
 			closeAndResetDraft();
 			const { completed } = submit({ hostId, snapshot });
-			void navigate({
-				to: "/workspace/$workspaceId",
-				params: { workspaceId },
-			}).catch((error) => {
-				console.error("[useSubmitWorkspace] failed to open workspace", error);
-			});
+			if (!fleetStayPut) {
+				void navigate({
+					to: "/workspace/$workspaceId",
+					params: { workspaceId },
+				}).catch((error) => {
+					console.error("[useSubmitWorkspace] failed to open workspace", error);
+				});
+			}
 
 			const isViewingOptimisticWorkspace = () => {
 				const workspaceMatch = matchRoute({
@@ -410,8 +426,18 @@ export function useSubmitWorkspace(
 				);
 			};
 
+			fleetStayPut?.started(isSession ? null : projectId, {
+				hostId,
+				workspaceId,
+				prompt: trimmedPrompt,
+				completed,
+				isViewing: isViewingOptimisticWorkspace,
+			});
+
 			void completed.then((outcome) => {
 				if (!outcome.ok) return;
+				if (draft.fleetPriority)
+					void fleetMarkNew(outcome.workspaceId, draft.fleetPriority);
 
 				// The server can resolve the optimistic workspace to a different
 				// canonical id; follow it only if we're still on the optimistic route.
@@ -443,6 +469,8 @@ export function useSubmitWorkspace(
 			linkedPR,
 			isSession,
 			matchRoute,
+			fleetStayPut,
+			fleetMarkNew,
 			hostId,
 			navigate,
 			router,

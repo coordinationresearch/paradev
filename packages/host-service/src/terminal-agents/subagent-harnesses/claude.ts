@@ -106,6 +106,42 @@ export function parseClaudeSubagentTranscript(
 	return entries;
 }
 
+const LAST_LINES_BYTES = 262_144;
+
+/** What Claude writes last in a child that was stopped partway, alone in its message. */
+const INTERRUPTED = new Set([
+	"[Request interrupted by user]",
+	"[Request interrupted by user for tool use]",
+]);
+
+/** The last lines of a transcript, which can be many megabytes. */
+function readLastLines(file: string): string[] {
+	// O_NONBLOCK: opening a pipe would wait for its writer.
+	const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+	try {
+		const stat = fs.fstatSync(fd);
+		if (!stat.isFile()) return [];
+		const buffer = Buffer.alloc(Math.min(stat.size, LAST_LINES_BYTES));
+		fs.readSync(fd, buffer, 0, buffer.length, stat.size - buffer.length);
+		return buffer.toString("utf8").split("\n");
+	} finally {
+		fs.closeSync(fd);
+	}
+}
+
+/** A transcript line that holds a message, or null for Claude's own bookkeeping. */
+function messageLine(
+	line: string,
+): { type?: unknown; timestamp?: unknown; content: unknown } | null {
+	try {
+		const record: unknown = JSON.parse(line);
+		if (!isRecord(record) || !isRecord(record.message)) return null;
+		return { ...record, content: record.message.content };
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Claude Code. Hooks inside a child run against the parent session file
  * (`<dir>/<sessionId>.jsonl`, same session id as the parent) while the child
@@ -131,6 +167,20 @@ export const claudeSubagentHarness = defineSubagentHarness({
 		return transcriptPath;
 	},
 	parseTranscript: (text) => ({ entries: parseClaudeSubagentTranscript(text) }),
+	interruptedAt(transcriptPath) {
+		try {
+			for (const line of readLastLines(transcriptPath).reverse()) {
+				const last = messageLine(line);
+				if (!last) continue;
+				if (last.type !== "user") return undefined;
+				if (!INTERRUPTED.has(blocksText(last.content).trim())) return undefined;
+				return Date.parse(String(last.timestamp)) || undefined;
+			}
+		} catch {
+			// No transcript to read.
+		}
+		return undefined;
+	},
 	readDescription(transcriptPath) {
 		const metaPath = transcriptPath.replace(/\.jsonl$/, ".meta.json");
 		try {

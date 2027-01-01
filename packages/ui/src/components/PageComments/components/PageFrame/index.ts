@@ -1,1 +1,1 @@
-export { PageFrame } from "./PageFrame";
+export { PageFrame, type PageGlass } from "./PageFrame";

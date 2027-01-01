@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { formatDateTime } from "@superset/i18n/format";
+import { formatRelativeOrDate } from "@superset/i18n/format";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
 	freezeStoryTime,
@@ -25,12 +25,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Sent today: the time of day. */
+/** Sent within a week: how long ago. */
 export const Today: Story = {
+	args: { atMs: STORY_NOW_MS - 5 * 60_000 },
 	play: async ({ canvasElement }) => {
-		const time = timeOf(canvasElement);
-		await expect(time.textContent).toBe(
-			formatDateTime(STORY_TIME_MS, { hour: "numeric", minute: "2-digit" }),
+		await expect(timeOf(canvasElement).textContent).toBe(
+			formatRelativeOrDate(STORY_NOW_MS - 5 * 60_000, STORY_NOW_MS),
 		);
 	},
 };

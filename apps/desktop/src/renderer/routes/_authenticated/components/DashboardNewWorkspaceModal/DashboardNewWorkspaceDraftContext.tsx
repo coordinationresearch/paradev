@@ -64,6 +64,7 @@ export function useDashboardNewWorkspaceDraft() {
 			branchNameFromProvider: store.branchNameFromProvider,
 			selectedAgentId: store.selectedAgentId,
 			promptAttachments: store.promptAttachments,
+			fleetPriority: store.fleetPriority,
 		})),
 	);
 	const updateDraft = useNewWorkspaceDraftStore((store) => store.updateDraft);

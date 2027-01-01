@@ -1,22 +1,11 @@
-import { Kbd, KbdGroup } from "@superset/ui/kbd";
+import { FleetKeys } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetKeys";
 
 interface KeyCapsProps {
 	keys: string[];
 	className?: string;
 }
 
+/** Fleet: the same caps as the rows' own ⌘ numbers. */
 export function KeyCaps({ keys, className }: KeyCapsProps) {
-	return (
-		<KbdGroup className={className}>
-			{keys.map((key, index) => (
-				<Kbd
-					// Chords never repeat a key, but a cap has no identity beyond its position.
-					key={`${index}-${key}`}
-					className="h-[18px] min-w-[18px] text-[11px]"
-				>
-					{key}
-				</Kbd>
-			))}
-		</KbdGroup>
-	);
+	return <FleetKeys keys={keys.join("")} className={className} />;
 }

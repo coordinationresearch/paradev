@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { zoomablePageFrames } from "renderer/routes/_authenticated/_dashboard/fleet/utils/pageFrameZoom";
 import { resolveZoomTarget } from "./resolveZoomTarget";
 
 const el = (className = "") =>
@@ -16,6 +17,13 @@ describe("resolveZoomTarget", () => {
 			kind: "browser",
 			paneId: "pane-1",
 		});
+	});
+
+	it("targets the private page whose frame has focus", () => {
+		const frame = el();
+		const zoom = () => {};
+		zoomablePageFrames.set(frame, zoom);
+		expect(resolveZoomTarget(frame, null)).toEqual({ kind: "page", zoom });
 	});
 
 	it("falls back to the app for any other focus, or none", () => {

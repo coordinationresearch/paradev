@@ -1,4 +1,6 @@
 import { Trans } from "@lingui/react/macro";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
+import { cn } from "@superset/ui/utils";
 import type { EmojiItem } from "@tiptap/extension-emoji";
 import type {
 	SuggestionKeyDownProps,
@@ -57,7 +59,7 @@ export const EmojiSuggestionList = forwardRef<
 
 	if (items.length === 0) {
 		return (
-			<div className="bg-popover text-popover-foreground rounded-md border p-1 shadow-md">
+			<div data-menu-panel="" className={cn(MENU_PANEL_CLASS, "p-1")}>
 				<div className="px-2 py-1.5 text-sm text-muted-foreground">
 					<Trans>No emoji found</Trans>
 				</div>
@@ -68,7 +70,11 @@ export const EmojiSuggestionList = forwardRef<
 	return (
 		<div
 			ref={containerRef}
-			className="bg-popover text-popover-foreground rounded-md border p-1 shadow-md overflow-hidden max-h-72 overflow-y-auto w-64"
+			data-menu-panel=""
+			className={cn(
+				MENU_PANEL_CLASS,
+				"p-1 overflow-hidden max-h-72 overflow-y-auto w-64",
+			)}
 		>
 			{items.map((item, index) => {
 				const shortcode = item.shortcodes[0] ?? item.name;
@@ -78,7 +84,7 @@ export const EmojiSuggestionList = forwardRef<
 						key={item.name}
 						data-index={index}
 						onClick={() => command(item)}
-						className={`relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none w-full ${
+						className={`relative flex cursor-default items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-[13px]/[18px] outline-hidden select-none w-full ${
 							index === selectedIndex ? "bg-accent text-accent-foreground" : ""
 						}`}
 					>

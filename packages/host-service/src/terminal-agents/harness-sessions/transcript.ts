@@ -2,10 +2,17 @@ import type { AgentIdentityId } from "@superset/shared/agent-catalog";
 import { isTrustedTranscriptPath } from "../transcript-path";
 import { claudeSessionFiles } from "./claude";
 import { codexSessionFiles } from "./codex";
+import { conversationText, isConversation } from "./conversation";
 import { fileHeadIncludes } from "./file-head";
+import {
+	type HandoffSource,
+	hasHandoffMaterial,
+	selectHandoffText,
+} from "./handoff-selection";
 import { isFile } from "./is-file";
 import { toSessionQuery } from "./query";
 import { readTurnsFromTail } from "./tail";
+import { resolveOutcomes } from "./tool-calls";
 import type { HarnessSessionFiles, HarnessSessionRef } from "./types";
 
 /**
@@ -73,6 +80,16 @@ export interface HarnessTranscript {
 	harness: string;
 }
 
+/** How far into a session file its first request is looked for. */
+const FIRST_REQUEST_WINDOW_BYTES = 4 * 1024 * 1024;
+
+/**
+ * How far back the last command and an edited file are looked for once the
+ * conversation is enough. A session can have none, and each would then read
+ * the whole file.
+ */
+const OUTCOME_SEARCH_BYTES = 16 * 1024 * 1024;
+
 /**
  * The harness's own transcript for a session, oldest turns dropped first
  * when it exceeds `maxChars`. Null when the harness keeps none, the session
@@ -82,11 +99,64 @@ export function readHarnessTranscript(
 	ref: HarnessSessionRef,
 	maxChars: number,
 ): HarnessTranscript | null {
+	const session = openHarnessSession(ref);
+	if (!session) return null;
+	const tail = readTurnsFromTail(
+		session.path,
+		session.parse,
+		(records) => conversationText(records).length >= maxChars,
+	);
+	const text = tail && conversationText(tail.turns);
+	return text ? { text, harness: ref.agentId ?? "" } : null;
+}
+
+/**
+ * The parts of a session another agent needs to continue it, within
+ * `maxChars`. Null in the same cases as {@link readHarnessTranscript}.
+ */
+export function readHarnessHandoff(
+	ref: HarnessSessionRef,
+	maxChars: number,
+	outcomeSearchBytes = OUTCOME_SEARCH_BYTES,
+): HarnessTranscript | null {
+	const session = openHarnessSession(ref);
+	if (!session) return null;
+	const tail = readTurnsFromTail(
+		session.path,
+		session.parse,
+		(records, bytesRead) => {
+			if (!hasHandoffMaterial(records, maxChars)) return false;
+			if (bytesRead >= outcomeSearchBytes) return true;
+			const { turns, commandSettled } = resolveOutcomes(records);
+			return commandSettled && turns.some((turn) => turn.kind === "edit");
+		},
+		FIRST_REQUEST_WINDOW_BYTES,
+	);
+	if (!tail) return null;
+	const { turns } = resolveOutcomes(tail.turns);
+	const source: HandoffSource = tail.reachedStart
+		? { turns, reachedStart: true }
+		: {
+				turns,
+				reachedStart: false,
+				firstRequest: session
+					.parse(tail.head)
+					.filter(isConversation)
+					.find((turn) => turn.kind === "user"),
+			};
+	const text = selectHandoffText(source, maxChars);
+	return text ? { text, harness: ref.agentId ?? "" } : null;
+}
+
+function openHarnessSession(ref: HarnessSessionRef): {
+	path: string;
+	parse: NonNullable<HarnessSessionFiles["parse"]>;
+} | null {
 	const resolved = toSessionQuery(ref);
 	const files =
 		resolved && HARNESS_SESSION_FILES[resolved.agentId as AgentIdentityId];
-	const parseTurns = files?.parseTurns;
-	if (!resolved || !files || !parseTurns) return null;
+	const parse = files?.parse;
+	if (!resolved || !files || !parse) return null;
 	const { query } = resolved;
 
 	let reported: string | null;
@@ -115,6 +185,5 @@ export function readHarnessTranscript(
 			`[harness-sessions] ${ref.agentId} session ${query.sessionId} found without a reported path`,
 		);
 	}
-	const text = readTurnsFromTail(path, maxChars, parseTurns);
-	return text ? { text, harness: ref.agentId ?? "" } : null;
+	return { path, parse };
 }

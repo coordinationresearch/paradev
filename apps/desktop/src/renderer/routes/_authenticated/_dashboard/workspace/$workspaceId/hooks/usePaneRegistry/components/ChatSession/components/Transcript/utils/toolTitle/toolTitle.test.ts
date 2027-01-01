@@ -147,3 +147,29 @@ test("unknown and malformed app names retain their full label", () => {
 		expect(displayed.pluginName).toBeUndefined();
 	}
 });
+
+test("a Core tool reads as what it does, from Claude or Codex", () => {
+	const call = (name: string, title = `mcp__core__${name}`): ToolCall => ({
+		...tool,
+		toolKind: "other",
+		content: [],
+		title,
+		toolName: `mcp__core__${name}`,
+	});
+	expect(toolTitleText(call("open"))).toBe("Core: open");
+	expect(toolTitleText(call("snapshot"))).toBe("Core: read page");
+	expect(toolTitleText(call("snapshot", "core: snapshot"))).toBe(
+		"Core: read page",
+	);
+	expect(toolTitleText(call("new_tool"))).toBe("Core: new tool");
+	expect(toolTitleText(call("open", "Open the Cosign page"))).toBe(
+		"Open the Cosign page",
+	);
+	expect(
+		toolTitleText({
+			...call("open"),
+			title: "mcp__github__open",
+			toolName: "mcp__github__open",
+		}),
+	).toBe("mcp__github__open");
+});

@@ -7,6 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useState } from "react";
 import { decodeBase64 } from "../../../../../../../../state/fileDocumentStore";
 import { useChatPaneActions } from "../../../../providers/ChatPaneActionsProvider";
+import { useStepPictureBlob } from "../../providers/StepPicturesProvider";
+import type { StepPicture } from "../../utils/stepPictures";
 
 export type ChatImageSource =
 	| { status: "loading" }
@@ -14,13 +16,23 @@ export type ChatImageSource =
 	| { status: "too-large" }
 	| { status: "ready"; src: string };
 
+type ImageRead = {
+	workspaceId: string;
+	absolutePath: string;
+	maxBytes: number;
+};
+
+export function chatImageKey(input: ImageRead, mimeType: string) {
+	return ["chat-image", input, mimeType] as const;
+}
+
 function useImageBlob(
-	input: { workspaceId: string; absolutePath: string; maxBytes: number },
+	input: ImageRead,
 	{ mimeType, enabled }: { mimeType: string; enabled: boolean },
 ) {
 	const { client } = workspaceTrpc.useUtils();
 	return useQuery({
-		queryKey: ["chat-image", input, mimeType],
+		queryKey: chatImageKey(input, mimeType),
 		queryFn: async ({ signal }) => {
 			const file = await client.filesystem.readFile.query(input, { signal });
 			if (file.kind !== "bytes") throw new Error("Expected image bytes");
@@ -43,17 +55,23 @@ function useImageBlob(
 export { MAX_THUMBNAIL_BYTES };
 
 export function useChatImageSource(
-	image: { path: string; mimeType: string } | null,
+	image: {
+		path: string;
+		mimeType: string;
+		step?: StepPicture | undefined;
+	} | null,
 	{ full }: { full: boolean },
 ): ChatImageSource {
 	const { workspaceId } = useChatPaneActions();
+	const step = image?.step;
+	const stepPicture = useStepPictureBlob(step);
 	const workspaceQuery = workspaceTrpc.workspace.get.useQuery(
 		{ id: workspaceId ?? "" },
 		{ enabled: Boolean(workspaceId) },
 	);
 	const worktreePath = workspaceQuery.data?.worktreePath;
 	const absolutePath = `${worktreePath}/${image?.path}`;
-	const located = Boolean(workspaceId && worktreePath && image);
+	const located = Boolean(workspaceId && worktreePath && image && !step);
 	const mimeType = image?.mimeType ?? "";
 	const thumbnail = useImageBlob(
 		{
@@ -72,7 +90,7 @@ export function useChatImageSource(
 		},
 		{ mimeType, enabled: located && readsPreview },
 	);
-	const read = readsPreview ? preview : thumbnail;
+	const read = step ? stepPicture : readsPreview ? preview : thumbnail;
 	const blob = read.data instanceof Blob ? read.data : null;
 	const [shown, setShown] = useState<{ blob: Blob; url: string }>();
 	useLayoutEffect(() => {
@@ -85,9 +103,14 @@ export function useChatImageSource(
 		};
 	}, [blob]);
 
-	if (!workspaceId || !image) return { status: "error" };
-	if (workspaceQuery.isError) return { status: "error" };
-	if (workspaceQuery.isSuccess && !worktreePath) return { status: "error" };
+	if (!image) return { status: "error" };
+	if (step) {
+		if (stepPicture.data === null) return { status: "error" };
+	} else {
+		if (!workspaceId) return { status: "error" };
+		if (workspaceQuery.isError) return { status: "error" };
+		if (workspaceQuery.isSuccess && !worktreePath) return { status: "error" };
+	}
 	if (read.isError) return { status: "error" };
 	if (read.data === "too-large")
 		return { status: full ? "error" : "too-large" };

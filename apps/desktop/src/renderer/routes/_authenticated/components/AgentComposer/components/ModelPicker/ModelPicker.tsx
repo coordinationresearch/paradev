@@ -24,12 +24,7 @@ import {
 	getPresetIcon,
 	useIsDarkTheme,
 } from "renderer/assets/app-icons/preset-icons";
-import {
-	MENU_PANEL_CLASS,
-	MENU_ROW_CLASS,
-	PILL_CHEVRON_CLASS,
-	PILL_TRIGGER_CLASS,
-} from "../../constants";
+import { PILL_CHEVRON_CLASS, PILL_TRIGGER_CLASS } from "../../constants";
 import { useOptimisticSelections } from "../../hooks/useOptimisticSelections";
 import { currentLabel } from "../../utils/configOptionLabels";
 import { thinkingOption } from "../../utils/toggleOption";
@@ -50,10 +45,8 @@ export type ModelPickerProps = {
 
 const CARD_SPEED_TIERS = new Set([SPEED_OFF, SPEED_FAST, SPEED_ULTRAFAST]);
 
-const TRAIT_ROW_CLASS = cn(
-	MENU_ROW_CLASS,
-	"[&>svg:last-child]:size-3 [&>svg:last-child]:text-muted-foreground/70",
-);
+const TRAIT_ROW_CLASS =
+	"[&>svg:last-child]:size-3 [&>svg:last-child]:text-muted-foreground/70";
 
 export function ModelPicker({
 	agentSwitcher,
@@ -244,10 +237,7 @@ export function ModelPicker({
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align="end"
-				className={cn(
-					MENU_PANEL_CLASS,
-					"flex w-[296px] flex-col overflow-hidden p-0",
-				)}
+				className="flex w-[296px] flex-col overflow-hidden p-0"
 				side="top"
 			>
 				{showsModels ? (
@@ -298,12 +288,9 @@ export function ModelPicker({
 								</DropdownMenuSubTrigger>
 								{/* Portaled: the panel's backdrop-blur would otherwise contain and clip it. */}
 								<DropdownMenuPortal>
-									<DropdownMenuSubContent
-										className={cn(MENU_PANEL_CLASS, "w-[200px]")}
-									>
+									<DropdownMenuSubContent className="w-[200px]">
 										{option.options.map((entry) => (
 											<DropdownMenuItem
-												className={MENU_ROW_CLASS}
 												key={entry.id}
 												onSelect={() => pick(option, entry.id)}
 												title={entry.description}

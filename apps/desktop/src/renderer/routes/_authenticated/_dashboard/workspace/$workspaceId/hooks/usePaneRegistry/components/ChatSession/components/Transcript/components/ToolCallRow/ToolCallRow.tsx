@@ -2,30 +2,31 @@ import { useLingui } from "@lingui/react/macro";
 import type { ToolCall } from "@superset/chat/protocol";
 import { ShimmerLabel } from "@superset/ui/ai-elements/shimmer-label";
 import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@superset/ui/collapsible";
+import { Collapsible, CollapsibleTrigger } from "@superset/ui/collapsible";
 import { cn } from "@superset/ui/utils";
 import { ChevronRight, CircleDashed } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { PluginIcon } from "renderer/components/PluginIcon";
+import { useStepPictures } from "../../providers/StepPicturesProvider";
 import { useTranscriptHarness } from "../../providers/TranscriptHarnessProvider";
 import { useTranscriptPlugins } from "../../providers/TranscriptPluginsProvider";
+import { coveToolLabel } from "../../utils/coveToolLabel";
 import {
 	paradevToolChips,
 	paradevToolLabel,
 } from "../../utils/paradevToolDisplay";
 import { toolCallCommand, unwrapShellCommand } from "../../utils/shellIntent";
+import { stepPictures } from "../../utils/stepPictures";
 import { toolTitle } from "../../utils/toolTitle";
+import { Fold } from "../Fold";
 import { PluginRecoveryCards } from "../PluginRecoveryCards";
 import { ToolContentList } from "../ToolContentList";
 import { FileChangeTitle } from "./components/FileChangeTitle";
 import { RunningTime } from "./components/RunningTime";
 import { ShellIntentTitle } from "./components/ShellIntentTitle";
 import { StatusWord } from "./components/StatusWord";
+import { StepPictureImage } from "./components/StepPictureImage";
 
 const TITLE_SWEEP_SECONDS = 1.6;
 
@@ -56,12 +57,16 @@ export function ToolCallRow({
 		harness,
 	);
 	const chips = paradevToolChips(item);
-	const triggerLabel = paradevToolLabel(item) ? label : item.title || label;
+	const triggerLabel =
+		paradevToolLabel(item) || coveToolLabel(item) ? label : item.title || label;
 	const intentCommand =
 		intent && !item.content.some((content) => content.type === "terminal")
 			? toolCallCommand(item)
 			: null;
-	const hasBody = item.content.length > 0 || intentCommand !== null;
+	const pictureReads = useStepPictures();
+	const pictures = pictureReads ? stepPictures(item) : [];
+	const hasBody =
+		item.content.length > 0 || intentCommand !== null || pictures.length > 0;
 	const toggle = hasBody ? () => setOpen((value) => !value) : undefined;
 	let title: ReactNode;
 	if (change) {
@@ -111,6 +116,8 @@ export function ToolCallRow({
 				)}
 			>
 				<CollapsibleTrigger
+					onFocus={() => pictureReads?.prefetch(pictures)}
+					onPointerEnter={() => pictureReads?.prefetch(pictures)}
 					aria-label={triggerLabel}
 					className="absolute inset-0 rounded focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-1px]"
 					disabled={!hasBody}
@@ -158,7 +165,7 @@ export function ToolCallRow({
 				</div>
 			</div>
 			{hasBody && (
-				<CollapsibleContent>
+				<Fold>
 					<div className="mt-1 mb-2 ml-[7px] flex flex-col gap-2 border-border/60 border-l pl-3">
 						{intentCommand && (
 							<div className="whitespace-pre-wrap break-words font-mono text-muted-foreground text-xs">
@@ -170,8 +177,15 @@ export function ToolCallRow({
 							items={item.content}
 							streaming={running}
 						/>
+						{pictures.map((picture) => (
+							<StepPictureImage
+								key={`${picture.at}:${picture.index}`}
+								owner={item.id}
+								picture={picture}
+							/>
+						))}
 					</div>
-				</CollapsibleContent>
+				</Fold>
 			)}
 			{!grouped && item.status === "failed" && (
 				<PluginRecoveryCards items={[item]} />

@@ -1,3 +1,4 @@
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
 import { cn } from "@superset/ui/utils";
 import type {
 	SuggestionKeyDownProps,
@@ -61,7 +62,11 @@ export const PluginMentionList = forwardRef<
 		<div
 			ref={containerRef}
 			role="listbox"
-			className="max-h-80 w-[28rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+			data-menu-panel=""
+			className={cn(
+				MENU_PANEL_CLASS,
+				"max-h-80 w-[28rem] max-w-[calc(100vw-2rem)] overflow-y-auto p-1",
+			)}
 		>
 			{items.map((item, index) => (
 				<button
@@ -75,7 +80,7 @@ export const PluginMentionList = forwardRef<
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => command(item)}
 					className={cn(
-						"flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-hidden select-none",
+						"flex w-full cursor-default items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-left text-[13px]/[18px] outline-hidden select-none",
 						index === selectedIndex && "bg-accent text-accent-foreground",
 					)}
 				>

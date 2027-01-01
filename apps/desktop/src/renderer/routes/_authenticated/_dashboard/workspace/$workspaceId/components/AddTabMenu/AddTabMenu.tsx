@@ -39,10 +39,7 @@ export function AddTabMenu({
 	const { i18n } = useLingui();
 	return (
 		<>
-			<DropdownMenuItem
-				className="gap-2"
-				onClick={() => runAfterClose(onAddTerminal)}
-			>
+			<DropdownMenuItem onClick={() => runAfterClose(onAddTerminal)}>
 				<BsTerminalPlus className="size-4" />
 				<span>
 					<Trans>Terminal</Trans>
@@ -50,7 +47,7 @@ export function AddTabMenu({
 				<HotkeyMenuShortcut hotkeyId="NEW_GROUP" />
 			</DropdownMenuItem>
 			{onAddChat && (
-				<DropdownMenuItem className="gap-2" onClick={onAddChat}>
+				<DropdownMenuItem onClick={onAddChat}>
 					<LuMessageSquare className="size-4" />
 					<span>
 						<Trans>Chat</Trans>
@@ -59,7 +56,7 @@ export function AddTabMenu({
 				</DropdownMenuItem>
 			)}
 			{onAddBrowser && (
-				<DropdownMenuItem className="gap-2" onClick={onAddBrowser}>
+				<DropdownMenuItem onClick={onAddBrowser}>
 					<TbWorld className="size-4" />
 					<span>
 						<Trans>Browser</Trans>
@@ -68,7 +65,7 @@ export function AddTabMenu({
 				</DropdownMenuItem>
 			)}
 			{onAddChanges && (
-				<DropdownMenuItem className="gap-2" onClick={onAddChanges}>
+				<DropdownMenuItem onClick={onAddChanges}>
 					<LuGitCompareArrows className="size-4" />
 					<span>
 						<Trans>Changes</Trans>
@@ -77,7 +74,7 @@ export function AddTabMenu({
 				</DropdownMenuItem>
 			)}
 			{onAddDesktop && (
-				<DropdownMenuItem className="gap-2" onClick={onAddDesktop}>
+				<DropdownMenuItem onClick={onAddDesktop}>
 					<TbDeviceDesktop className="size-4" />
 					<span>
 						<Trans>Desktop</Trans>
@@ -94,7 +91,6 @@ export function AddTabMenu({
 					{rightPaneOptions.map((option) => (
 						<DropdownMenuItem
 							key={option.kind}
-							className="gap-2"
 							onClick={() => onOpenInRightPane(option.kind)}
 						>
 							<option.Icon className="size-4" />

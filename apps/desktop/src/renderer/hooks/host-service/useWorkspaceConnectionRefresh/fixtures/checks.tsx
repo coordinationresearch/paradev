@@ -41,6 +41,10 @@ function makeHost() {
 		},
 	};
 }
+const sidebarClient = new QueryClient();
+mock.module("renderer/providers/ElectronTRPCProvider", () => ({
+	electronQueryClient: sidebarClient,
+}));
 mock.module("renderer/lib/host-event-bus", () => ({
 	getHostEventBus: (url: string) => hosts.get(url),
 }));
@@ -110,6 +114,7 @@ function client() {
 afterEach(() => {
 	cleanup();
 	for (const next of clients.splice(0)) next.clear();
+	sidebarClient.clear();
 	for (const host of hosts.values()) {
 		expect(host.retained).toBe(0);
 		expect(host.subscribers).toBe(0);
@@ -152,6 +157,21 @@ test("tab indicators share one connection and refresh their own statuses on reco
 	);
 	expect(view.container.querySelector(".first")).toBeNull();
 	expect(host.reads).toBe(1);
+});
+test("a pane has the sidebar's agents until its own Mac answers", async () => {
+	const host = makeHost();
+	hosts.set(hostUrl, host);
+	const answer = Promise.withResolvers<void>();
+	host.gate = answer.promise;
+	host.bindings = [{ terminalId: "from-mac" }];
+	sidebarClient.setQueryData(
+		["terminal-agent-bindings", "workspace"],
+		[{ terminalId: "from-sidebar" }],
+	);
+	const view = render(windowTree(client()));
+	expect(view.container.textContent).toBe("from-sidebar");
+	await act(async () => answer.resolve());
+	await waitFor(() => expect(view.container.textContent).toBe("from-mac"));
 });
 test("both windows recover watcher and agent changes missed during disconnect", async () => {
 	const host = makeHost();

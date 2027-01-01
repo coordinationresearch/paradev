@@ -223,7 +223,7 @@ export function McpServerPicker({
 										);
 									} else if (row.kind === "action") onAction(row);
 								}}
-								className="h-11 cursor-pointer gap-2.5 rounded-[10px] px-2"
+								className="h-11 cursor-pointer px-2"
 							>
 								{row.plugin ? (
 									<PluginIcon

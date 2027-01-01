@@ -1,6 +1,8 @@
 "use client";
 
 import { useLingui } from "@lingui/react/macro";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
+import { cn } from "@superset/ui/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -17,7 +19,13 @@ export function ComposerPanel({
 }: ComposerPanelProps) {
 	const { t } = useLingui();
 	return (
-		<div className="absolute bottom-full left-0 z-30 mb-2 w-full rounded-2xl bg-popover/95 p-4 shadow-xl ring-1 ring-border backdrop-blur-sm">
+		<div
+			data-menu-panel=""
+			className={cn(
+				MENU_PANEL_CLASS,
+				"absolute bottom-full left-0 z-30 mb-2 w-full p-4",
+			)}
+		>
 			<div className="mb-3 flex items-center justify-between">
 				<p className="text-sm text-muted-foreground">{title}</p>
 				<button

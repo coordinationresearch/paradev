@@ -357,6 +357,15 @@ export class EventBus {
 		this.broadcast({ type: "chat:sessions-changed", ...message });
 	}
 
+	broadcastTerminalChatWritten(
+		message: Omit<
+			Extract<ServerMessage, { type: "terminal-chat:written" }>,
+			"type"
+		>,
+	): void {
+		this.broadcast({ type: "terminal-chat:written", ...message });
+	}
+
 	broadcastPageWatchChanged(
 		message: Omit<
 			Extract<ServerMessage, { type: "page-watch:changed" }>,

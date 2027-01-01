@@ -118,7 +118,7 @@ export function RailUsageRing({
 				side="right"
 				align="end"
 				sideOffset={10}
-				className="max-h-[70vh] w-80 overflow-y-auto rounded-lg p-0 duration-100"
+				className="max-h-[70vh] w-80 overflow-y-auto p-0"
 			>
 				<div className="flex items-center gap-2 border-b px-3 py-2.5">
 					{icon && <img src={icon} alt="" className="size-4 object-contain" />}

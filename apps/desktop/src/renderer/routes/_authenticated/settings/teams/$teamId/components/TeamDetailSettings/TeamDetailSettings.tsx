@@ -1,6 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { errorMessage } from "@superset/i18n/errors";
-import { useFormat } from "@superset/i18n/react";
 import { Avatar } from "@superset/ui/atoms/Avatar";
 import { Badge } from "@superset/ui/badge";
 import { Button } from "@superset/ui/button";
@@ -27,6 +26,7 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { HiArrowLeft } from "react-icons/hi2";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { apiTrpcClient } from "renderer/lib/api-trpc-client";
 import { authClient } from "renderer/lib/auth-client";
@@ -49,8 +49,6 @@ interface TeamMemberRow {
 type OpenDialog = "delete" | "leaveTeam" | null;
 
 export function TeamDetailSettings({ teamId }: TeamDetailSettingsProps) {
-	const { formatDate: formatLocaleDate } = useFormat();
-
 	const { t } = useLingui();
 	const { data: session } = authClient.useSession();
 	const navigate = useNavigate();
@@ -114,9 +112,6 @@ export function TeamDetailSettings({ teamId }: TeamDetailSettingsProps) {
 		setSlugValue(team.slug);
 		setTaskKeyValue(team.taskKey ?? "");
 	}, [team?.id]);
-
-	const formatDate = (date: Date) =>
-		formatLocaleDate(date, { month: "short", day: "numeric" });
 
 	const trimmedName = nameValue.trim();
 	const trimmedSlug = slugValue.trim();
@@ -406,7 +401,7 @@ export function TeamDetailSettings({ teamId }: TeamDetailSettingsProps) {
 														{member.email}
 													</TableCell>
 													<TableCell className="text-muted-foreground">
-														{formatDate(member.createdAt)}
+														<TimeAgo at={member.createdAt} />
 													</TableCell>
 												</TableRow>
 											);

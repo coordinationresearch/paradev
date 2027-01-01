@@ -49,7 +49,7 @@ function ContextMenuItems<TData>({
 
 					return (
 						<ContextMenuSub key={action.key}>
-							<ContextMenuSubTrigger className="gap-2">
+							<ContextMenuSubTrigger>
 								{action.icon}
 								{action.label}
 							</ContextMenuSubTrigger>

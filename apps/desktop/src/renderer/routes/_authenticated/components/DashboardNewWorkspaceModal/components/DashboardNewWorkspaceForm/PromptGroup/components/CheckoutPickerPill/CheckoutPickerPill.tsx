@@ -64,7 +64,7 @@ export function CheckoutPickerPill({
 			>
 				<DropdownMenuItem
 					onSelect={() => onSelectCheckout("worktree")}
-					className="items-start gap-2"
+					className="items-start"
 				>
 					<LuGitFork className="mt-0.5 size-4 shrink-0" />
 					<span className="flex min-w-0 flex-1 flex-col">
@@ -81,7 +81,7 @@ export function CheckoutPickerPill({
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					onSelect={() => onSelectCheckout("local")}
-					className="items-start gap-2"
+					className="items-start"
 				>
 					<CgLaptop className="mt-0.5 size-4 shrink-0" />
 					<span className="flex min-w-0 flex-1 flex-col">

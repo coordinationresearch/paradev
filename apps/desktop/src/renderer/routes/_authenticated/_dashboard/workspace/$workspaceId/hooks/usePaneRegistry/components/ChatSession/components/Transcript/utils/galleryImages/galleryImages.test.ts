@@ -136,6 +136,31 @@ describe("galleryImages", () => {
 		]);
 	});
 
+	test("a picture a step gave its agent is stepped through with the rest", () => {
+		const step = {
+			type: "step_picture" as const,
+			at: 4096,
+			index: 0,
+			name: "after.png",
+			mimeType: "image/png",
+		};
+		const row: TranscriptRow = {
+			kind: "tool_run",
+			key: "tools:t1:c1",
+			groupStart: false,
+			defaultCollapsed: true,
+			steps: [],
+			items: [
+				{ ...tool("c1", []), attachments: [step] },
+				{ ...tool("c2", []), attachments: [{ ...step, at: 9000 }] },
+			],
+		};
+		expect(galleryImages([row])).toMatchObject([
+			{ id: galleryImageId("c1", "step:4096:0"), filename: "after.png", step },
+			{ id: galleryImageId("c2", "step:9000:0"), step: { at: 9000 } },
+		]);
+	});
+
 	test("skips rows without images and attachments that are not images", () => {
 		const rows: TranscriptRow[] = [
 			{

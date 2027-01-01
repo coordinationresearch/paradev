@@ -7,6 +7,7 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { codexWindowLabel } from "./codexWindowLabel";
 import { type CodexHome, discoverCodexHomes } from "./profiles";
 import type {
 	UsageAccount,
@@ -47,15 +48,6 @@ interface CodexUsageResponse {
 	credits?: { balance?: string };
 }
 
-function windowLabel(limitWindowSeconds: number | undefined): string {
-	if (limitWindowSeconds === undefined) return "Limit";
-	const hours = Math.round(limitWindowSeconds / 3600);
-	if (hours <= 5) return `Session (${hours}h)`;
-	if (hours === 168) return "Weekly";
-	if (hours % 24 === 0) return `${hours / 24}d`;
-	return `${hours}h`;
-}
-
 function toWindow(
 	id: string,
 	labelPrefix: string,
@@ -63,8 +55,8 @@ function toWindow(
 ): UsageQuotaWindow | null {
 	if (!window || typeof window.used_percent !== "number") return null;
 	const label = labelPrefix
-		? `${windowLabel(window.limit_window_seconds)} · ${labelPrefix}`
-		: windowLabel(window.limit_window_seconds);
+		? `${codexWindowLabel(window.limit_window_seconds)} · ${labelPrefix}`
+		: codexWindowLabel(window.limit_window_seconds);
 	const resetsAt =
 		typeof window.reset_at === "number"
 			? new Date(window.reset_at * 1000)

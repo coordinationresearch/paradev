@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useFormat } from "@superset/i18n/react";
 import { Button } from "@superset/ui/button";
 import { Skeleton } from "@superset/ui/skeleton";
 import {
@@ -12,6 +11,7 @@ import {
 } from "@superset/ui/table";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { HighlightText } from "renderer/routes/_authenticated/settings/components/HighlightText";
@@ -19,8 +19,6 @@ import { useSettingsSearchQuery } from "renderer/stores/settings-state";
 import { CreateTeamButton } from "./components/CreateTeamButton";
 
 export function TeamsSettings() {
-	const { formatDate: formatLocaleDate } = useFormat();
-
 	const { t } = useLingui();
 	const searchQuery = useSettingsSearchQuery();
 	const navigate = useNavigate();
@@ -44,11 +42,6 @@ export function TeamsSettings() {
 			),
 		[teamsData],
 	);
-
-	const formatDate = (date: Date | string) => {
-		const d = date instanceof Date ? date : new Date(date);
-		return formatLocaleDate(d, { month: "short", day: "numeric" });
-	};
 
 	if (!activeOrganizationId) {
 		return null;
@@ -130,7 +123,7 @@ export function TeamsSettings() {
 													{team.name}
 												</TableCell>
 												<TableCell className="text-muted-foreground">
-													{formatDate(team.createdAt)}
+													<TimeAgo at={team.createdAt} />
 												</TableCell>
 											</TableRow>
 										))}

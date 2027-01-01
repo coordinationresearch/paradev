@@ -9,7 +9,8 @@ import { useCallback, useMemo } from "react";
 import { apiTrpcClient } from "renderer/lib/api-trpc-client";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
-import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
+import { movedByHand } from "renderer/routes/_authenticated/_dashboard/fleet/utils/handMoves";
+import { useHostWorkspacesReader } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
 import {
 	type TrackableWorkspaceTransactionState,
@@ -200,8 +201,8 @@ function useTaskCachePatcher() {
 
 export function useOptimisticActions() {
 	const queryClient = useQueryClient();
-	const { workspaces: hostWorkspaces, cache: hostWorkspacesCache } =
-		useHostWorkspaces();
+	// Fleet: read at click time, so a row doesn't re-render on every list change.
+	const readHostWorkspaces = useHostWorkspacesReader();
 	const { t } = useLingui();
 	const runMutation = useOptimisticMutationRunner();
 	const patchTaskCaches = useTaskCachePatcher();
@@ -314,6 +315,8 @@ export function useOptimisticActions() {
 			patch: WorkspacePatch,
 		) => {
 			const transaction = runWorkspaceMutation(failureTitle, () => {
+				const { workspaces: hostWorkspaces, cache: hostWorkspacesCache } =
+					readHostWorkspaces();
 				const workspace = hostWorkspaces.find(
 					(item) => item.id === workspaceId,
 				);
@@ -326,13 +329,15 @@ export function useOptimisticActions() {
 						"The workspace's host is offline. Try again when it reconnects.",
 					);
 				}
-				hostWorkspacesCache.upsertWorkspace({
-					...workspace,
-					...patch,
-					worktreePath: workspace.worktreePath ?? "",
-					worktreeExists: workspace.worktreeExists ?? true,
-					updatedAt: new Date(),
-				});
+				const release = hostWorkspacesCache.holdWorkspace(
+					{
+						...workspace,
+						worktreePath: workspace.worktreePath ?? "",
+						worktreeExists: workspace.worktreeExists ?? true,
+						updatedAt: new Date(),
+					},
+					patch,
+				);
 				const promise = getHostServiceClientByUrl(hostUrl)
 					.workspace.update.mutate({
 						id: workspaceId,
@@ -341,6 +346,7 @@ export function useOptimisticActions() {
 						taskId: patch.taskId,
 						tags: patch.tags,
 					})
+					.finally(release)
 					.catch((error: unknown) => {
 						hostWorkspacesCache.invalidateHost(workspace.hostId);
 						throw error;
@@ -431,33 +437,38 @@ export function useOptimisticActions() {
 				// Workspace records are host-owned: the write goes to the owning
 				// host, the cache is patched optimistically, and the host's
 				// workspace:changed broadcast (or a rollback refetch) converges it.
-				updateWorkspace: (workspaceId: string, patch: WorkspacePatch) =>
-					trackedWorkspaceWrite(
+				updateWorkspace: (workspaceId: string, patch: WorkspacePatch) => {
+					const write = trackedWorkspaceWrite(
 						"Failed to update workspace",
 						workspaceId,
 						patch,
-					),
+					);
+					return patch.tags ? movedByHand(workspaceId, write) : write;
+				},
 				// A cloud row's tags live on the API, like its name. Its sandbox
 				// may answer as a host under the same id and must not take the
 				// write, so the caller picks this action by the row's kind.
 				setCloudWorkspaceTags: (workspaceId: string, tags: string[]) =>
-					runWorkspaceMutation(
-						t({ message: "Failed to update workspace" }),
-						() => {
-							const rollback = patchCloudWorkspaceRow(workspaceId, { tags });
-							return makeTransaction(
-								"update",
-								apiTrpcClient.cloudWorkspace.setTags
-									.mutate({ id: workspaceId, tags })
-									.catch((error) => {
-										rollback();
-										throw error;
-									})
-									.finally(() => {
-										void utils.cloudWorkspace.list.invalidate();
-									}),
-							);
-						},
+					movedByHand(
+						workspaceId,
+						runWorkspaceMutation(
+							t({ message: "Failed to update workspace" }),
+							() => {
+								const rollback = patchCloudWorkspaceRow(workspaceId, { tags });
+								return makeTransaction(
+									"update",
+									apiTrpcClient.cloudWorkspace.setTags
+										.mutate({ id: workspaceId, tags })
+										.catch((error) => {
+											rollback();
+											throw error;
+										})
+										.finally(() => {
+											void utils.cloudWorkspace.list.invalidate();
+										}),
+								);
+							},
+						),
 					),
 				// A cloud workspace is named by the API that created it, not by the
 				// sandbox underneath it — the sandbox's own row exists only to give
@@ -570,8 +581,7 @@ export function useOptimisticActions() {
 			},
 		};
 	}, [
-		hostWorkspaces,
-		hostWorkspacesCache,
+		readHostWorkspaces,
 		patchTaskCaches,
 		queryClient,
 		runMutation,

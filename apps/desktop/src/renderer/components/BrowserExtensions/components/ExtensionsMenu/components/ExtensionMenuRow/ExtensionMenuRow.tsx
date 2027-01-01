@@ -44,7 +44,7 @@ export function ExtensionMenuRow({
 					onRemove();
 				}
 			}}
-			className="justify-between gap-2"
+			className="justify-between"
 		>
 			<span className="flex min-w-0 items-center gap-2">
 				<ExtensionIcon

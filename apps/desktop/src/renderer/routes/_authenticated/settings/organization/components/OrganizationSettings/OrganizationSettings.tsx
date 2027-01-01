@@ -1,7 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { TaskTracker } from "@superset/db/enums";
 import { errorMessage } from "@superset/i18n/errors";
-import { useFormat } from "@superset/i18n/react";
 import {
 	canRemoveMember,
 	getRoleSortPriority,
@@ -47,6 +46,7 @@ import {
 	HiOutlineClipboardDocument,
 	HiOutlineClipboardDocumentCheck,
 } from "react-icons/hi2";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { env } from "renderer/env.renderer";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
@@ -109,8 +109,6 @@ function SettingsRow({ label, hint, htmlFor, children }: SettingsRowProps) {
 export function OrganizationSettings({
 	visibleItems,
 }: OrganizationSettingsProps) {
-	const { formatDate: formatLocaleDate } = useFormat();
-
 	const { t } = useLingui();
 	const { data: session, refetch: refetchSession } = authClient.useSession();
 	// Per-window org, not the shared session: the session holds one org for
@@ -210,14 +208,6 @@ export function OrganizationSettings({
 	const ownerCount = members.filter((m) => m.role === "owner").length;
 	const currentMemberFromData = members.find((m) => m.userId === currentUserId);
 	const currentUserRole = currentMemberFromData?.role;
-
-	const formatDate = (date: Date | string) => {
-		const d = date instanceof Date ? date : new Date(date);
-		return formatLocaleDate(d, {
-			month: "short",
-			day: "numeric",
-		});
-	};
 
 	useEffect(() => {
 		if (!organization) return;
@@ -765,7 +755,7 @@ export function OrganizationSettings({
 																	</Badge>
 																</TableCell>
 																<TableCell className="text-muted-foreground">
-																	{formatDate(member.createdAt)}
+																	<TimeAgo at={member.createdAt} />
 																</TableCell>
 																<TableCell>
 																	{currentUserRole && (

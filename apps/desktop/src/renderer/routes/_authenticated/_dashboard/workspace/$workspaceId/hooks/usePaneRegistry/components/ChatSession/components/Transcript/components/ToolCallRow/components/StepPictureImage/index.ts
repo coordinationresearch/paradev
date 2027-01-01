@@ -1,0 +1,1 @@
+export { StepPictureImage } from "./StepPictureImage";

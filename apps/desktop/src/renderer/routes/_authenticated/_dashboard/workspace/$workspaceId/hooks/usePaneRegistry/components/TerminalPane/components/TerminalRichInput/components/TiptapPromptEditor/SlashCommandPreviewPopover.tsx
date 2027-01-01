@@ -124,6 +124,7 @@ export function SlashCommandPreviewPopover({
 				/>
 			</PopoverAnchor>
 			<PopoverContent
+				pointer={false}
 				side="top"
 				align="start"
 				sideOffset={8}

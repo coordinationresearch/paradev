@@ -58,6 +58,7 @@ export function PromptInput({
 	steerByDefault = false,
 	onEmptyModifierSubmit,
 	allowEmptySubmit = false,
+	keysOnly,
 	disabled = false,
 	pending = false,
 	uploading,
@@ -101,6 +102,7 @@ export function PromptInput({
 						steerByDefault={steerByDefault}
 						onEmptyModifierSubmit={onEmptyModifierSubmit}
 						allowEmptySubmit={allowEmptySubmit}
+						keysOnly={keysOnly}
 						disabled={disabled}
 						pending={pending}
 						uploading={uploading}

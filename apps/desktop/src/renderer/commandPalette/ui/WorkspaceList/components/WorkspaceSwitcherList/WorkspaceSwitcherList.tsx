@@ -4,9 +4,15 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useFormat } from "@superset/i18n/react";
 import { CommandEmpty, CommandGroup, CommandList } from "@superset/ui/command";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+	FleetMessageNote,
+	READING_MESSAGES,
+} from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetMessageNote";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
+import { useFirstRowStaysPicked } from "../../../hooks/useFirstRowStaysPicked";
 import { useSwitcherGroups } from "../../hooks/useSwitcherGroups";
 import { useSwitchToWorkspace } from "../../hooks/useSwitchToWorkspace";
+import { addMessageHits } from "../../utils/addMessageHits";
 import {
 	rankSwitcherRows,
 	type SwitcherBucket,
@@ -36,12 +42,21 @@ export function WorkspaceSwitcherList({
 }: WorkspaceSwitcherListProps) {
 	const { i18n, t } = useLingui();
 	const { formatNumber } = useFormat();
-	const { groups: allGroups, query: parsed } = useSwitcherGroups(query);
+	const {
+		groups: allGroups,
+		query: parsed,
+		messages,
+	} = useSwitcherGroups(query);
 	const trimmed = parsed.text;
 
 	const { results, groups, hiddenCount } = useMemo(() => {
 		if (trimmed) {
-			const ranked = rankSwitcherRows(allGroups, trimmed);
+			const ranked = addMessageHits(
+				rankSwitcherRows(allGroups, trimmed),
+				allGroups,
+				trimmed,
+				messages.byWorkspace,
+			);
 			return {
 				results: ranked.slice(0, MAX_ROWS),
 				groups: [],
@@ -63,7 +78,7 @@ export function WorkspaceSwitcherList({
 			groups: shown,
 			hiddenCount: Math.max(0, total - MAX_ROWS),
 		};
-	}, [allGroups, trimmed]);
+	}, [allGroups, trimmed, messages]);
 	const ordered = useMemo(
 		() => results ?? groups.flatMap((group) => group.rows),
 		[results, groups],
@@ -81,6 +96,7 @@ export function WorkspaceSwitcherList({
 	);
 
 	useSwitcherCycle(cycle, ordered, trimmed, select);
+	useFirstRowStaysPicked(cycle, ordered[0]?.workspace.id, trimmed);
 
 	const listRef = useRef<HTMLDivElement>(null);
 	const listKey = `${parsed.scope}|${parsed.creator ?? ""}|${trimmed}`;
@@ -109,6 +125,7 @@ export function WorkspaceSwitcherList({
 				workspace={row.workspace}
 				isCurrent={row.isCurrent}
 				query={trimmed}
+				said={row.said}
 				onSelect={() => select(row, offset + index, false)}
 			/>
 		));
@@ -117,7 +134,11 @@ export function WorkspaceSwitcherList({
 	return (
 		<CommandList ref={listRef}>
 			<CommandEmpty>
-				<Trans>No workspaces found.</Trans>
+				{messages.reading ? (
+					READING_MESSAGES
+				) : (
+					<Trans>No workspaces found.</Trans>
+				)}
 			</CommandEmpty>
 			{results ? (
 				<CommandGroup>{renderRows(results, 0)}</CommandGroup>
@@ -140,6 +161,7 @@ export function WorkspaceSwitcherList({
 					{t({ message: `${hiddenLabel} more. Type to narrow the list.` })}
 				</p>
 			) : null}
+			<FleetMessageNote messages={messages} />
 		</CommandList>
 	);
 }

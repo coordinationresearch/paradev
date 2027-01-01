@@ -1,6 +1,6 @@
 .default-markdown {
 	color: var(--foreground);
-	background: var(--background);
+	background: var(--fleet-inner-ground);
 	font-size: 0.875rem;
 }
 

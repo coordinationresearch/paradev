@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useFormat } from "@superset/i18n/react";
 import type { ChartConfig } from "@superset/ui/chart";
 import {
 	ChartContainer,
@@ -11,6 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { LuArrowLeft, LuCheck, LuCopy } from "react-icons/lu";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { useHostUsageHistory } from "../../hooks/useHostUsageHistory";
 import type { HistoryMetric } from "../UsageHistorySection/constants";
 import {
@@ -39,8 +39,6 @@ export function UsageDrilldownPage({
 	kind: DrilldownKind;
 	entityKey: string;
 }) {
-	const { formatDate } = useFormat();
-
 	const { t } = useLingui();
 	const [days, setDays] = useState<number>(30);
 	const [metric, setMetric] = useState<HistoryMetric>("usd");
@@ -383,10 +381,7 @@ export function UsageDrilldownPage({
 															})}
 													</span>
 													<span className="shrink-0 text-muted-foreground">
-														{formatDate(new Date(session.lastMs), {
-															month: "short",
-															day: "numeric",
-														})}
+														<TimeAgo at={session.lastMs} />
 													</span>
 													{copied ? (
 														<span className="flex shrink-0 items-center gap-1 text-[10px] text-emerald-500">

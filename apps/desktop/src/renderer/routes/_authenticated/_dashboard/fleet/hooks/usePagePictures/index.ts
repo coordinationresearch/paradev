@@ -1,0 +1,1 @@
+export { usePagePictures } from "./usePagePictures";

@@ -81,7 +81,6 @@ export function LinearAssigneeFilter({
 									key={user.id}
 									value={`${user.displayName} ${user.name} ${user.email ?? ""}`}
 									onSelect={() => select(user.id)}
-									className="gap-2"
 								>
 									<Avatar
 										size="xs"

@@ -18,7 +18,6 @@ import { LuCheck, LuChevronDown } from "react-icons/lu";
 import { isUnrestrictedMode } from "renderer/routes/_authenticated/utils/isUnrestrictedMode";
 import {
 	MENU_DESCRIPTION_CLASS,
-	MENU_PANEL_CLASS,
 	PILL_CHEVRON_CLASS,
 	PILL_TRIGGER_CLASS,
 } from "../../constants";
@@ -114,7 +113,7 @@ export function ModePicker({
 				aria-label={t({
 					message: "How should the agent's actions be approved?",
 				})}
-				className={cn(MENU_PANEL_CLASS, "w-[300px] p-1.5")}
+				className="w-[300px]"
 				side="top"
 			>
 				{offeredModes.map((mode) => {
@@ -124,16 +123,14 @@ export function ModePicker({
 					return (
 						<DropdownMenuItem
 							aria-current={selected ? "true" : undefined}
-							className={cn(
-								"items-start gap-3 rounded-[0.625rem] px-2.5 py-2 text-[13px]",
-							)}
+							className={cn("items-start")}
 							key={mode.id}
 							onSelect={() => {
 								if (mode.id === shownModeId) return;
 								select("mode", mode.id, () => onSelect(mode.id));
 							}}
 						>
-							<span className="flex h-5 w-4 shrink-0 items-center justify-center">
+							<span className="flex h-[18px] w-4 shrink-0 items-center justify-center">
 								<Icon
 									{...iconProps(
 										copy,
@@ -142,9 +139,7 @@ export function ModePicker({
 								/>
 							</span>
 							<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-								<span className="truncate font-medium leading-5">
-									{copy.title}
-								</span>
+								<span className="truncate font-medium">{copy.title}</span>
 								{copy.description ? (
 									<span
 										className={cn(

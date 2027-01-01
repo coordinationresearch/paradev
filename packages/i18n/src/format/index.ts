@@ -202,6 +202,27 @@ export function formatCompactRelativeTime(
 		: narrow;
 }
 
+// "5m ago" and "in 2h" within a week, and a date past that.
+export function formatRelativeOrDate(
+	date: Date | number,
+	now: Date | number = Date.now(),
+	locale = getActiveLocale(),
+): string {
+	const at = new Date(date);
+	const from = new Date(now);
+	if (Math.abs(at.getTime() - from.getTime()) < WEEK_MS)
+		return formatCompactRelativeTime(at, from, locale);
+	return formatDate(
+		at,
+		{
+			month: "short",
+			day: "numeric",
+			year: at.getFullYear() === from.getFullYear() ? undefined : "numeric",
+		},
+		locale,
+	);
+}
+
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const WEEK_MS = 7 * DAY_MS;
@@ -229,6 +250,22 @@ const formatUnit = (
 	new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay }).format(
 		count,
 	);
+
+// One number of hours, never "1h 15m": 75 -> "1.2h", and whole hours from 10.
+// A countdown rounds up and an age rounds down.
+export function formatHours(
+	minutes: number,
+	round: "up" | "down" = "down",
+	locale = getActiveLocale(),
+): string {
+	const whole = round === "up" ? Math.ceil : Math.floor;
+	const tenths = whole(minutes / 6) / 10;
+	return formatNarrowUnit(
+		locale,
+		"hour",
+		tenths < 10 ? tenths : whole(minutes / 60),
+	);
+}
 
 // Days hand over to weeks at two weeks, so English never needs a third digit.
 export function formatAge(

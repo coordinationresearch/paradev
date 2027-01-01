@@ -1,0 +1,1 @@
+export { useHadTab } from "./useHadTab";

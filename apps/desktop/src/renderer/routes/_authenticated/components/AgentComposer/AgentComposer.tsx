@@ -35,11 +35,16 @@ export type AgentComposerProps = Omit<
 > & {
 	mentionProviders?: ComposerMentionProvider[];
 	commands?: PromptInputCommand[];
+	/** Fleet: rewrites the final provider list (the new-session "@" picks a project). */
+	fleetMentions?: (
+		providers: ComposerMentionProvider[],
+	) => ComposerMentionProvider[];
 };
 
 export function AgentComposer({
 	commands = NO_COMMANDS,
 	mentionProviders = NO_PROVIDERS,
+	fleetMentions,
 	dictation,
 	onSubmit,
 	...props
@@ -49,15 +54,21 @@ export function AgentComposer({
 	const trackerProvider = useTrackerMentionProvider();
 	const composerDictation = useComposerDictation();
 	const attachmentPreview = useAttachmentPreview();
-	const providers = useMemo(
-		() => [
+	const providers = useMemo(() => {
+		const all = [
 			pluginProvider,
 			pageProvider,
 			...(trackerProvider ? [trackerProvider] : []),
 			...mentionProviders,
-		],
-		[pluginProvider, pageProvider, trackerProvider, mentionProviders],
-	);
+		];
+		return fleetMentions ? fleetMentions(all) : all;
+	}, [
+		pluginProvider,
+		pageProvider,
+		trackerProvider,
+		mentionProviders,
+		fleetMentions,
+	]);
 	const submit = useCallback<NonNullable<PromptInputProps["onSubmit"]>>(
 		(payload) => {
 			const result = onSubmit?.(payload);

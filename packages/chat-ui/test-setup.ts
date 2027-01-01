@@ -1,4 +1,8 @@
 import { mock } from "bun:test";
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+
+// Lexical reads whether there is a DOM once, when the first test file loads it.
+if (!GlobalRegistrator.isRegistered) GlobalRegistrator.register();
 
 type MessageDescriptor = {
 	id?: string;

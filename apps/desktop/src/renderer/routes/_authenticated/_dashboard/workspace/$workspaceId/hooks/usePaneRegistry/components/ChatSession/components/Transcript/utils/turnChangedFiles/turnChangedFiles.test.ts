@@ -48,6 +48,17 @@ describe("turnChangedFiles", () => {
 		]);
 	});
 
+	test("leaves out a file that isn't work, and keeps one known by name alone", () => {
+		const named = { ...diff("/repo/b.ts", "", ""), isExcerpt: true };
+		const files = turnChangedFiles([
+			call({
+				content: [{ ...diff("/repo/a.png", null, "x"), isAside: true }, named],
+			}),
+		]);
+
+		expect(files.map((file) => file.path)).toEqual(["/repo/b.ts"]);
+	});
+
 	test("marks files the turn created or deleted, and drops one it did both to", () => {
 		const files = turnChangedFiles([
 			call({ content: [diff("/repo/new.ts", null, "a\n")] }),

@@ -1,9 +1,15 @@
 import type { EventBusHandle } from "@superset/workspace-client";
 
 const noop = () => {};
-const status = { state: "closed", since: 0, probe: null } as const;
+const status = {
+	state: "closed",
+	since: 0,
+	downSince: 0,
+	probe: null,
+} as const;
 const offline: EventBusHandle = {
 	on: () => noop,
+	watchHost: () => noop,
 	watchFs: noop,
 	unwatchFs: noop,
 	watchFsFile: noop,

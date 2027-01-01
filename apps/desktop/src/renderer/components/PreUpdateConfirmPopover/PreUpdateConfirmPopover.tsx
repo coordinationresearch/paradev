@@ -58,7 +58,7 @@ export function PreUpdateConfirmPopover({
 					<PopoverContent
 						side={side}
 						align="start"
-						className="relative w-72 overflow-hidden rounded-none p-0"
+						className="w-72 overflow-hidden p-0"
 					>
 						<div className="p-3.5">
 							{body}

@@ -36,6 +36,8 @@ export interface TerminalPaneData {
 
 export interface BrowserPaneData {
 	url: string;
+	/** Fleet: the address as a reply linked it, which the site may have moved on from. */
+	linkedAs?: string;
 	pageTitle?: string;
 	faviconUrl?: string | null;
 }
@@ -86,6 +88,22 @@ export interface PagePaneData {
 	slug: string;
 	pageId?: string;
 	title?: string;
+}
+
+/** Fleet: a kind of its own, so no build ever looks one up as a cloud page. */
+export const FLEET_PAGE_PANE_KIND = "fleet-page";
+
+/** Saved with the layout, so it never holds a title or an address. */
+export interface FleetPagePaneData {
+	page: string;
+	/** The version last read here. Unset: the newest. */
+	revision?: number;
+	/** In `revision`'s place while the version last read here has no number. */
+	publish?: string;
+	/** A newer version takes its place. Unset, the user picked an old one. */
+	follows?: true;
+	/** The page's own zoom. Unset: 100%. */
+	zoom?: number;
 }
 
 /** Persisted in saved layouts; the value predates terminal launches. */
@@ -151,6 +169,14 @@ export interface PagesListPaneData {
 	page?: PagePaneData;
 }
 
+export const AGENTS_PANE_KIND = "agents";
+
+export interface AgentsPaneData {
+	kind: typeof AGENTS_PANE_KIND;
+	/** The key of the agent tree's row that is open. */
+	selected?: string;
+}
+
 export const NEW_TAB_PANE_KIND = "new-tab";
 
 export interface NewTabPaneData {
@@ -206,11 +232,13 @@ export type PaneViewerData =
 	| CommentPaneData
 	| PullRequestPaneData
 	| PagePaneData
+	| FleetPagePaneData
 	| DesktopPaneData
 	| MobilePaneData
 	| FilesPaneData
 	| ChangesListPaneData
 	| ReviewPaneData
+	| AgentsPaneData
 	| PagesListPaneData
 	| NewTabPaneData
 	| SubagentPaneData;

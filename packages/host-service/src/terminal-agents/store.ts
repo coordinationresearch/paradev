@@ -81,6 +81,9 @@ const END_STRAGGLER_WINDOW_MS = 30_000;
  */
 const SUBAGENT_STALE_MS = 10 * 60_000;
 
+/** Fleet: the stopped tool's own hook can land just after the interruption. */
+const INTERRUPTED_STRAGGLER_MS = 5_000;
+
 /**
  * Finished children stay addressable (their transcript pane may still be
  * open) for this long after their stop, then drop out of memory.
@@ -92,6 +95,8 @@ const SUBAGENT_ENDED_RETENTION_MS = 60 * 60_000;
  * can hold; the oldest entry makes room for a new child.
  */
 const MAX_SUBAGENTS_PER_TERMINAL = 64;
+
+const MAX_DESCRIPTION_CHARS = 200;
 
 export interface TerminalAgentBindingPersistence {
 	load(): TerminalAgentBinding[];
@@ -149,7 +154,11 @@ export class TerminalAgentStore extends EventEmitter {
 		}
 	}
 
-	recordEvent(input: RecordEventInput): void {
+	/**
+	 * Returns false when the event was another session's goodbye, which says
+	 * nothing about this terminal's agent and must not be fanned out either.
+	 */
+	recordEvent(input: RecordEventInput): boolean {
 		const {
 			terminalId,
 			workspaceId,
@@ -162,13 +171,24 @@ export class TerminalAgentStore extends EventEmitter {
 
 		const endReason = END_EVENT_REASONS.get(eventType);
 		if (endReason) {
+			// A `claude mcp list` an agent runs inherits the terminal's env and
+			// sends a SessionEnd with an id of its own, with no SessionStart.
+			const bound = this.byTerminal.get(terminalId)?.agentSessionId;
+			if (
+				endReason === "detached" &&
+				agentSessionId !== undefined &&
+				bound !== undefined &&
+				agentSessionId !== bound
+			) {
+				return false;
+			}
 			this.endBinding(terminalId, endReason, occurredAt);
-			return;
+			return true;
 		}
 
 		const ended = this.persistence?.getEnded?.(terminalId);
 		const existing = ended ? undefined : this.byTerminal.get(terminalId);
-		if (!agentId && !existing) return;
+		if (!agentId && !existing) return true;
 
 		// A late event for a dead terminal must not resurrect its ended row
 		// (the upsert would clear the resume state). Revive only on a fresh
@@ -181,11 +201,11 @@ export class TerminalAgentStore extends EventEmitter {
 				agentSessionId === ended.agentSessionId) &&
 			occurredAt - ended.endedAt <= END_STRAGGLER_WINDOW_MS
 		) {
-			return;
+			return true;
 		}
 
 		const nextAgentId = agentId ?? existing?.agentId;
-		if (!nextAgentId) return;
+		if (!nextAgentId) return true;
 
 		// Only inherit identity metadata when agentId hasn't changed; otherwise
 		// a swap event that omits agentSessionId/definitionId would inherit the
@@ -238,8 +258,25 @@ export class TerminalAgentStore extends EventEmitter {
 		};
 
 		this.byTerminal.set(terminalId, next);
+		this.endInterruptedSubagents(next);
 		this.persistence?.upsert(next);
 		this.emit("change", workspaceId);
+		return true;
+	}
+
+	/** Fleet: a child stopped partway fires no hook, so its parent's next event ends it. */
+	private endInterruptedSubagents(parent: TerminalAgentBinding): void {
+		const roster = this.subagentsByTerminal.get(parent.terminalId);
+		if (!roster) return;
+		const harness = getSubagentHarness(parent.agentId);
+		for (const [id, subagent] of roster) {
+			if (subagent.endedAt !== undefined || !subagent.transcriptPath) continue;
+			const endedAt = harness.interruptedAt(subagent.transcriptPath);
+			if (endedAt === undefined) continue;
+			// An older one is from before the child was resumed.
+			if (endedAt < subagent.lastEventAt - INTERRUPTED_STRAGGLER_MS) continue;
+			roster.set(id, { ...subagent, endedAt });
+		}
 	}
 
 	recordChatEvent(
@@ -352,9 +389,15 @@ export class TerminalAgentStore extends EventEmitter {
 
 		const nextType = agentType ?? existing?.agentType;
 		const nextPath = transcriptPath ?? existing?.transcriptPath;
+		const description =
+			existing?.description ??
+			(nextPath ? harness.readDescription(nextPath)?.trim() : undefined);
 		const next: TerminalSubagent = {
 			id: subagentId,
 			...(nextType ? { agentType: nextType } : {}),
+			...(description
+				? { description: description.slice(0, MAX_DESCRIPTION_CHARS) }
+				: {}),
 			...(nextPath ? { transcriptPath: nextPath } : {}),
 			// A stopped child that speaks again (Codex send_input) is live again.
 			startedAt:
@@ -624,6 +667,26 @@ export class TerminalAgentStore extends EventEmitter {
 	}
 
 	/**
+	 * Fleet: Claude writes a child's name just after its start hook, and the
+	 * child's next hook waits for its first tool to finish.
+	 */
+	private nameSubagents(
+		terminalId: string,
+		roster: Map<string, TerminalSubagent>,
+	): void {
+		const harness = getSubagentHarness(
+			this.byTerminal.get(terminalId)?.agentId,
+		);
+		for (const [id, subagent] of roster) {
+			if (subagent.description || !subagent.transcriptPath) continue;
+			const name = harness.readDescription(subagent.transcriptPath)?.trim();
+			if (!name) continue;
+			const description = name.slice(0, MAX_DESCRIPTION_CHARS);
+			roster.set(id, { ...subagent, description });
+		}
+	}
+
+	/**
 	 * Drop children that went quiet without a stop, and ended children past
 	 * their retention. Runs on read rather than on a timer so the store stays
 	 * passive.
@@ -646,6 +709,7 @@ export class TerminalAgentStore extends EventEmitter {
 			this.subagentsByTerminal.delete(terminalId);
 			return undefined;
 		}
+		this.nameSubagents(terminalId, roster);
 		return roster;
 	}
 

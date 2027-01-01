@@ -13,6 +13,7 @@ import {
 	isPositiveInteger,
 	signalProcessTreeAndGroups,
 } from "@superset/pty-daemon/process-tree";
+import { HOST_HOME_DIR, SUPERSET_HOME_DIR } from "./app-environment";
 import { isProcessAlive, readManifest } from "./host-service-manifest";
 
 /** The coordinator SIGKILLs a host-service 5 s after SIGTERM. */
@@ -37,7 +38,10 @@ export interface StopPtyDaemonsDeps {
 }
 
 const defaultDeps: StopPtyDaemonsDeps = {
-	listManifests: listPtyDaemonManifests,
+	// Fleet: a named build shares the official app's pty-daemon, whose host may restart at any moment, so it
+	// never stops it. Its own home holds only an old copy of that daemon's record.
+	listManifests: () =>
+		HOST_HOME_DIR === SUPERSET_HOME_DIR ? listPtyDaemonManifests() : [],
 	isHostServiceRunning: (organizationId) => {
 		const manifest = readManifest(organizationId);
 		return manifest !== null && isProcessAlive(manifest.pid);

@@ -36,6 +36,74 @@ const noopEvents = {
 	removeEventListener: () => {},
 };
 
+// Fleet: the right panel stays open until the user hides it.
+it("the right panel opens again once in sessions saved shut, and stays hidden when the user hides it after that", async () => {
+	const { store, api: storage } = makeMapStorage();
+	const storageKey = "test-right-panel";
+	const makeCollection = (id: string) =>
+		createCollection(
+			localStorageCollectionOptions(
+				withReadHeal(
+					{
+						id,
+						storageKey,
+						schema: workspaceLocalStateSchema,
+						getKey: (item: WorkspaceLocalStateRow) => item.workspaceId,
+						storage,
+						storageEventApi: noopEvents,
+					},
+					healWorkspaceLocalState,
+				),
+			),
+		);
+	const emptyLayout = { version: 1 as const, tabs: [], activeTabId: null };
+	const savedShut = "11111111-1111-4111-8111-111111111111";
+	const savedBlank = "22222222-2222-4222-8222-222222222222";
+	const made = "33333333-3333-4333-8333-333333333333";
+	const savedRow = (workspaceId: string, rest: object) => ({
+		versionKey: workspaceId,
+		data: {
+			workspaceId,
+			createdAt: "2026-12-27T04:00:20.774Z",
+			sidebarState: { projectId: null },
+			paneLayout: emptyLayout,
+			...rest,
+		},
+	});
+	store.set(
+		storageKey,
+		JSON.stringify({
+			[`s:${savedShut}`]: savedRow(savedShut, { rightSidebarOpen: false }),
+			[`s:${savedBlank}`]: savedRow(savedBlank, {}),
+		}),
+	);
+
+	const first = makeCollection("right-panel-first");
+	await first.preload();
+	expect(first.get(savedShut)?.rightSidebarOpen).toBe(true);
+	expect(first.get(savedBlank)?.rightSidebarOpen).toBe(true);
+	await first.insert({
+		workspaceId: made,
+		createdAt: new Date(),
+		sidebarState: { projectId: null },
+		paneLayout: emptyLayout,
+	}).isPersisted.promise;
+	expect(first.get(made)?.rightSidebarOpen).toBe(true);
+	for (const workspaceId of [savedShut, made]) {
+		await first.update(workspaceId, (draft) => {
+			draft.rightSidebarOpen = false;
+		}).isPersisted.promise;
+	}
+	await first.cleanup();
+
+	const second = makeCollection("right-panel-second");
+	await second.preload();
+	expect(second.get(savedShut)?.rightSidebarOpen).toBe(false);
+	expect(second.get(made)?.rightSidebarOpen).toBe(false);
+	expect(second.get(savedBlank)?.rightSidebarOpen).toBe(true);
+	await second.cleanup();
+});
+
 it("workspace activity choices survive saving and reopening the workspace collection", async () => {
 	const { api: storage } = makeMapStorage();
 	const makeCollection = (id: string) =>

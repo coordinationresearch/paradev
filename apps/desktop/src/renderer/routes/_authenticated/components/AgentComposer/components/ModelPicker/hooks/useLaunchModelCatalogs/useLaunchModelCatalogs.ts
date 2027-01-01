@@ -68,5 +68,5 @@ export function useLaunchModelCatalogs({
 			],
 		};
 	});
-	return { catalog, choices };
+	return { catalog, catalogs, choices };
 }

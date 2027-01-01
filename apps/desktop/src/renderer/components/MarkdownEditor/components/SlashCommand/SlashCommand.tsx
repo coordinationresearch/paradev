@@ -2,6 +2,8 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { i18n } from "@superset/i18n";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
+import { cn } from "@superset/ui/utils";
 import { Extension } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import { type Editor, ReactRenderer } from "@tiptap/react";
@@ -160,7 +162,7 @@ const SlashCommandList = forwardRef<SlashCommandListRef, SlashCommandListProps>(
 
 		if (items.length === 0) {
 			return (
-				<div className="bg-popover text-popover-foreground rounded-md border p-1 shadow-md">
+				<div data-menu-panel="" className={cn(MENU_PANEL_CLASS, "p-1")}>
 					<div className="px-2 py-1.5 text-sm text-muted-foreground">
 						<Trans>No results</Trans>
 					</div>
@@ -188,11 +190,15 @@ const SlashCommandList = forwardRef<SlashCommandListRef, SlashCommandListProps>(
 		return (
 			<div
 				ref={containerRef}
-				className="bg-popover text-popover-foreground rounded-md border p-1 shadow-md overflow-hidden max-h-80 overflow-y-auto w-48"
+				data-menu-panel=""
+				className={cn(
+					MENU_PANEL_CLASS,
+					"p-1 overflow-hidden max-h-80 overflow-y-auto w-48",
+				)}
 			>
 				{groups.map((group, groupIndex) => (
 					<div key={group.key}>
-						{groupIndex > 0 && <div className="bg-border -mx-1 my-1 h-px" />}
+						{groupIndex > 0 && <div className="bg-border my-1 h-px" />}
 						{group.items.map((item) => {
 							const itemWithIndex = itemsWithIndex.find(
 								(i) => i.title.id === item.title.id,
@@ -204,7 +210,7 @@ const SlashCommandList = forwardRef<SlashCommandListRef, SlashCommandListProps>(
 									key={item.title.id}
 									data-index={index}
 									onClick={() => command(item)}
-									className={`relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none w-full ${
+									className={`relative flex cursor-default items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-[13px]/[18px] outline-hidden select-none w-full ${
 										index === selectedIndex
 											? "bg-accent text-accent-foreground"
 											: ""

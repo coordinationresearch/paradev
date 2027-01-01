@@ -16,7 +16,7 @@ export function LargeImageTile({
 		<button
 			type="button"
 			aria-label={t({ message: `Preview ${filename}` })}
-			className="flex size-40 cursor-zoom-in flex-col items-center justify-center gap-2 rounded-2xl bg-foreground/10 px-3 text-muted-foreground transition-colors hover:bg-foreground/15"
+			className="flex size-40 cursor-zoom-in flex-col items-center justify-center gap-2 rounded-chat bg-foreground/10 px-3 text-muted-foreground transition-colors hover:bg-foreground/15"
 			onClick={onClick}
 			ref={ref}
 		>

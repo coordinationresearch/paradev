@@ -17,6 +17,9 @@ interface PageWatcherMenuProps {
 	pageId: string | undefined;
 	canManage: boolean;
 	onCreateNewAgentSession: CreateNewAgentSession;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	isAnchor: boolean;
 }
 
 export function PageWatcherMenu({
@@ -24,6 +27,9 @@ export function PageWatcherMenu({
 	pageId,
 	canManage,
 	onCreateNewAgentSession,
+	open,
+	onOpenChange,
+	isAnchor,
 }: PageWatcherMenuProps) {
 	const navigate = useNavigate();
 	const watchers = usePageWatchersForPage({ pageId, workspaceId });
@@ -46,6 +52,9 @@ export function PageWatcherMenu({
 			pageId={pageId}
 			canManage={canManage}
 			onCreateNewAgentSession={onCreateNewAgentSession}
+			open={open}
+			onOpenChange={onOpenChange}
+			isAnchor={isAnchor}
 			watchers={watchers}
 			hostUrl={hostUrl}
 			configs={configs}

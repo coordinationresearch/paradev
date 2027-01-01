@@ -273,6 +273,7 @@ function SlashCommandChip({
 				</PopoverAnchor>
 				{argumentOptions.length > 0 && (
 					<PopoverContent
+						pointer={false}
 						className="w-56 p-0"
 						side="top"
 						align="start"

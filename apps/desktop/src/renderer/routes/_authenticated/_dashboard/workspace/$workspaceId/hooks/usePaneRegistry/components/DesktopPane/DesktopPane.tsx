@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import RFB from "@novnc/novnc";
 import { Button } from "@superset/ui/button";
+import { cn } from "@superset/ui/utils";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { HiOutlineCursorArrowRays } from "react-icons/hi2";
 import { getHostEventBus } from "renderer/lib/host-event-bus";
@@ -129,8 +130,12 @@ export function DesktopPane({ desktopUrl }: DesktopPaneProps) {
 	};
 
 	return (
-		<div className="relative size-full" style={{ backgroundColor: background }}>
-			<div ref={containerRef} className="size-full" />
+		<div className="relative size-full">
+			<div
+				ref={containerRef}
+				className={cn("size-full", status !== "connected" && "invisible")}
+				style={{ backgroundColor: background }}
+			/>
 			{status === "connected" && !controlling && (
 				<div className="absolute inset-0 flex items-center justify-center">
 					<Button
@@ -153,7 +158,7 @@ export function DesktopPane({ desktopUrl }: DesktopPaneProps) {
 				</Button>
 			)}
 			{status !== "connected" && (
-				<div className="absolute inset-0 flex items-center justify-center bg-background/95">
+				<div className="absolute inset-0 flex items-center justify-center">
 					<div className="max-w-sm px-6 text-center text-sm text-muted-foreground">
 						{shown === "connecting" && (
 							<Trans>Connecting to the desktop…</Trans>

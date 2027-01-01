@@ -82,7 +82,6 @@ export function ColorSelector({
 							key={color.value}
 							disabled={disabled}
 							onSelect={() => onSelectColor(color.value)}
-							className="flex items-center gap-2"
 						>
 							{renderColorSwatch(color.value, variant)}
 							<span>{color.name}</span>

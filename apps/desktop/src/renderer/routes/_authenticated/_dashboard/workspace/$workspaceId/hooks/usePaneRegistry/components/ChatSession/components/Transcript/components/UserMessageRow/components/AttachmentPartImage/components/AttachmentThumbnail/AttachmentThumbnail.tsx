@@ -17,7 +17,7 @@ export function AttachmentThumbnail({
 	const [unrenderable, setUnrenderable] = useState(false);
 	if (isLoading)
 		return (
-			<div className="size-40 animate-pulse rounded-2xl bg-foreground/10" />
+			<div className="size-40 animate-pulse rounded-chat bg-foreground/10" />
 		);
 	if (!src || unrenderable)
 		return (
@@ -28,10 +28,10 @@ export function AttachmentThumbnail({
 			/>
 		);
 	return (
-		<div className="size-40 overflow-hidden rounded-2xl">
+		<div className="size-40 overflow-hidden rounded-chat">
 			<img
 				alt={part.name}
-				className="size-full object-cover"
+				className="-outline-offset-1 size-full rounded-chat object-cover outline outline-foreground/15"
 				draggable={false}
 				onError={() => setUnrenderable(true)}
 				src={src}

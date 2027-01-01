@@ -5,6 +5,7 @@ import type {
 	PaneLayoutOpResult,
 } from "@superset/shared/pane-layout-ops";
 import { markTerminalForBackground } from "renderer/lib/terminal/terminal-background-intents";
+import { isNewTab } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/components/RightPaneNewTab/constants";
 import type {
 	ChatPaneData,
 	PaneViewerData,
@@ -156,10 +157,12 @@ export function runPaneLayoutOp(
 				area === "sidebar" &&
 				next.tabs.length === 0 &&
 				previous.sidebar.tabs.length > 0;
+			const closedTools =
+				emptiedSidebar && previous.sidebar.tabs.every(isNewTab);
 			if (emptiedSidebar) forgetAgentSidebar(workspaceId);
 			collections.workspaceLocalState.update(workspaceId, (draft) => {
 				draft[SLOTS[area]] = next;
-				if (emptiedSidebar) draft.rightSidebarOpen = false;
+				if (closedTools) draft.rightSidebarOpen = false;
 			});
 			rememberPaneSelection(selectionKey(workspaceId, area), next);
 		}
@@ -178,6 +181,10 @@ export function runPaneLayoutOp(
 		useRightPaneFullScreen.getState().fullScreen?.workspaceId === workspaceId;
 
 	const main = describePaneLayout(outcome.areas.main);
+	// An open panel fills itself with a New Tab as soon as it is emptied.
+	const sidebar = getV2PaneLayoutStore(workspaceId, SLOTS.sidebar)
+		? readArea(row, workspaceId, "sidebar")
+		: outcome.areas.sidebar;
 	return {
 		paneId: outcome.paneId,
 		tabId: outcome.tabId,
@@ -186,7 +193,7 @@ export function runPaneLayoutOp(
 			sidebar: {
 				open,
 				fullScreen,
-				...describePaneLayout(outcome.areas.sidebar),
+				...describePaneLayout(sidebar),
 			},
 		},
 	};

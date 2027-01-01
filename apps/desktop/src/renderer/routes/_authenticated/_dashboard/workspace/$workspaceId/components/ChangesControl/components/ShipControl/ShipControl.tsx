@@ -135,7 +135,6 @@ export function ShipControl({
 							>
 								{needsCommit && (
 									<DropdownMenuItem
-										className="text-xs"
 										disabled={actions.isCommitting}
 										onClick={() => {
 											pendingViewRef.current = "commit";
@@ -147,7 +146,6 @@ export function ShipControl({
 								)}
 								{needsPush && (
 									<DropdownMenuItem
-										className="text-xs"
 										disabled={actions.isPushing}
 										onClick={actions.push}
 									>
@@ -163,8 +161,8 @@ export function ShipControl({
 									<DropdownMenuItem
 										className={
 											hasCommitsAhead
-												? "text-xs"
-												: "text-xs text-muted-foreground focus:text-muted-foreground"
+												? undefined
+												: "text-muted-foreground focus:text-muted-foreground"
 										}
 										disabled={isShipping}
 										onClick={() => {
@@ -244,7 +242,6 @@ export function ShipControl({
 										</DropdownMenuTrigger>
 										<DropdownMenuContent align="end" className="w-40">
 											<DropdownMenuItem
-												className="text-xs"
 												disabled={actions.isPushing}
 												onClick={actions.push}
 											>

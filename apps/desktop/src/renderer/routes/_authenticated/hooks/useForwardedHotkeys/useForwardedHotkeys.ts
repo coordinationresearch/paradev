@@ -1,12 +1,14 @@
 import { useEffect } from "react";
 import {
 	getForwardableChords,
+	getPageChords,
 	replayForwardedKey,
 	useHotkeyOverridesStore,
 	useKeyboardPreferencesStore,
 } from "renderer/hotkeys";
 import { useKeyboardLayoutStore } from "renderer/hotkeys/stores/keyboardLayoutStore";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { useGridShownStore } from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridShortcuts";
 
 /**
  * Keeps hotkeys working while an embedded document has keyboard focus.
@@ -23,7 +25,10 @@ export function useForwardedHotkeys() {
 	useEffect(() => {
 		const push = () => {
 			electronTrpcClient.browser.setForwardableChords
-				.mutate({ chords: getForwardableChords() })
+				.mutate({
+					chords: getForwardableChords(),
+					pageChords: getPageChords(),
+				})
 				.catch((error) => {
 					// Stale main-process suppression means embedded-focus hotkeys
 					// silently stop working — leave a trace.
@@ -35,6 +40,7 @@ export function useForwardedHotkeys() {
 			useHotkeyOverridesStore.subscribe(push),
 			useKeyboardLayoutStore.subscribe(push),
 			useKeyboardPreferencesStore.subscribe(push),
+			useGridShownStore.subscribe(push),
 		];
 		return () => {
 			for (const unsub of unsubs) unsub();

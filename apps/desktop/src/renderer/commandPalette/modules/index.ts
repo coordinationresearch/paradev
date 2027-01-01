@@ -1,3 +1,4 @@
+import { fleetProvider } from "renderer/routes/_authenticated/_dashboard/fleet/utils/fleetCommands";
 import { registerProvider } from "../core/registry";
 import { actionsProvider } from "./actions/commands";
 import { addProjectProvider } from "./addProject/commands";
@@ -9,6 +10,7 @@ export function registerAllModules(): () => void {
 	const unregisters = [
 		registerProvider(workspaceProvider),
 		registerProvider(actionsProvider),
+		registerProvider(fleetProvider),
 		registerProvider(openInProvider),
 		registerProvider(navigationProvider),
 		registerProvider(addProjectProvider),

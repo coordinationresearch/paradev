@@ -20,7 +20,7 @@ import { useJoinPresence } from "../../../Presence";
 import { usePageStorageConnect } from "../../hooks/usePageStorageConnect";
 import { type PageToolHost, usePageTools } from "../../hooks/usePageTools";
 import { useComments } from "../../providers/CommentProvider";
-import { PageFrame } from "../PageFrame";
+import { PageFrame, type PageGlass } from "../PageFrame";
 import { PageToolConsentDialog } from "../PageToolConsentDialog";
 import { CommentBubble, pinClassName } from "./components/CommentBubble";
 import { CommentPopover } from "./components/CommentPopover";
@@ -53,6 +53,8 @@ interface PageCommentsViewProps {
 	toolHost?: PageToolHost;
 	/** Opt in to the find bar; a browser host leaves it to its own find. */
 	find?: PageFindOptions;
+	/** Glass behind the page, for a host that has some. */
+	glass?: PageGlass;
 }
 
 export function PageCommentsView({
@@ -69,6 +71,7 @@ export function PageCommentsView({
 	onPublished,
 	toolHost,
 	find: findOptions,
+	glass,
 }: PageCommentsViewProps) {
 	const onLinkClickRef = useRef(onLinkClick);
 	onLinkClickRef.current = onLinkClick;
@@ -366,6 +369,7 @@ export function PageCommentsView({
 				src={src}
 				title={title}
 				ready={readySrc === src}
+				glass={glass}
 				onLoad={() => setFrameEpoch((epoch) => epoch + 1)}
 			/>
 

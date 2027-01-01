@@ -34,7 +34,6 @@ function DeviceItems({
 		<DropdownMenuItem
 			key={`${device.platform}:${device.name}`}
 			onSelect={() => onSelect(device)}
-			className="gap-2"
 		>
 			<span
 				className={`size-1.5 shrink-0 rounded-full ${device.booted ? "bg-green-500" : "bg-muted-foreground/30"}`}

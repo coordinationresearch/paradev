@@ -147,7 +147,7 @@ export function FileChangePreview({
 			</HoverCardTrigger>
 			<HoverCardContent
 				align="start"
-				className="w-[460px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-foreground/[0.08] p-0 shadow-xl"
+				className="w-[460px] max-w-[calc(100vw-2rem)] overflow-hidden p-0"
 				sideOffset={6}
 			>
 				<div className="border-border/60 border-b px-2.5 py-1.5 font-sans text-[11px] text-foreground/50">

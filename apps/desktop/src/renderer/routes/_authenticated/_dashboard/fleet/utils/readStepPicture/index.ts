@@ -1,0 +1,1 @@
+export { readStepPicture } from "./readStepPicture";

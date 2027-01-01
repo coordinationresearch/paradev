@@ -270,10 +270,13 @@ class BrowserManager extends EventEmitter {
 	// Canonical chords to suppress in the focused guest and forward for the
 	// renderer to replay. Kept override/layout-aware by the renderer.
 	private forwardableChords = new Set<string>();
+	/** Fleet: the same, for a private page's frame alone. */
+	private pageChords = new Set<string>();
 	private designMode = new DesignModeController();
 
-	setForwardableChords(chords: string[]): void {
+	setForwardableChords(chords: string[], pageChords: string[] = []): void {
 		this.forwardableChords = new Set(chords);
+		this.pageChords = new Set(pageChords);
 	}
 
 	register(paneId: string, webContentsId: number, workspaceId?: string): void {
@@ -409,11 +412,21 @@ class BrowserManager extends EventEmitter {
 	 * there too and hand them to that window's renderer to replay. Focus in the
 	 * top frame is left alone so the renderer handles the real event.
 	 */
-	registerHostWindow(wc: Electron.WebContents): void {
+	registerHostWindow(
+		wc: Electron.WebContents,
+		isPrivatePage: (url: string) => boolean = () => false,
+	): void {
 		wc.on("before-input-event", (event, input) => {
+			const frame = wc.focusedFrame;
+			if (!frame?.parent) return;
+			const command = this.commandKey(input);
+			if (command) this.emit(`host-key-forward:${wc.id}`, command);
 			if (input.type !== "keyDown") return;
-			if (!wc.focusedFrame?.parent) return;
-			const key = this.forwardableKey(input);
+			const key =
+				this.forwardableKey(input) ??
+				(isPrivatePage(frame.url)
+					? this.forwardableKey(input, this.pageChords)
+					: null);
 			if (!key) return;
 			event.preventDefault();
 			this.emit(`host-key-forward:${wc.id}`, key);
@@ -1273,10 +1286,36 @@ class BrowserManager extends EventEmitter {
 		menu.popup(window ? { window } : undefined);
 	}
 
+	/**
+	 * Fleet: ⌘ going down or up by itself, or null for any other key. A shortcut
+	 * the page keeps counts as ⌘ going up. The page gets the key either way.
+	 */
+	private commandKey(input: Electron.Input): ForwardedKey | null {
+		const isDown = input.type === "keyDown";
+		const isCommand = input.key === "Meta" && !input.isAutoRepeat;
+		const isPageShortcut =
+			isDown &&
+			input.meta &&
+			input.key !== "Meta" &&
+			!this.forwardableKey(input);
+		if (!isCommand && !isPageShortcut) return null;
+		return {
+			key: "Meta",
+			code: "MetaLeft",
+			meta: isCommand && isDown,
+			control: false,
+			alt: false,
+			shift: false,
+		};
+	}
+
 	/** The keystroke as a forwardable chord, or null when it is not one. */
-	private forwardableKey(input: Electron.Input): ForwardedKey | null {
+	private forwardableKey(
+		input: Electron.Input,
+		chords = this.forwardableChords,
+	): ForwardedKey | null {
 		const chord = chordFromInput(input);
-		if (!chord || !this.forwardableChords.has(chord)) return null;
+		if (!chord || !chords.has(chord)) return null;
 		return {
 			key: input.key,
 			code: input.code,
@@ -1284,6 +1323,7 @@ class BrowserManager extends EventEmitter {
 			control: input.control,
 			alt: input.alt,
 			shift: input.shift,
+			...(input.isAutoRepeat && { repeat: true as const }),
 		};
 	}
 
@@ -1295,6 +1335,8 @@ class BrowserManager extends EventEmitter {
 	// untouched, keeping in-page shortcuts (copy/paste/find/…) working.
 	private setupBeforeInput(paneId: string, wc: Electron.WebContents): void {
 		const handler = (event: Electron.Event, input: Electron.Input): void => {
+			const command = this.commandKey(input);
+			if (command) this.emit(`key-forward:${paneId}`, command);
 			if (input.type !== "keyDown") return;
 
 			if ((input.meta || input.control) && !input.shift && !input.alt) {

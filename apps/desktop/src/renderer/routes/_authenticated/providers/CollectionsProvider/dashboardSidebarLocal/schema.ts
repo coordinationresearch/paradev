@@ -219,7 +219,10 @@ export const workspaceLocalStateSchema = z.object({
 	}),
 	paneLayout: paneWorkspaceStateSchema,
 	rightPaneLayout: paneWorkspaceStateSchema.optional(),
-	rightSidebarOpen: z.boolean().optional(),
+	// Fleet: open until the user hides it.
+	rightSidebarOpen: z.boolean().default(true),
+	// Fleet: an older build could save a row shut by itself, so a row without this opens once.
+	rightSidebarReopened: z.boolean().default(true),
 	activityPanelHidden: z.boolean().optional(),
 	// TODO(2027-01-31): delete with useRestoreExpandedPaneArea / restoreExpandedPaneArea once builds that wrote it are gone.
 	rightPaneAreaExpansion: z
@@ -606,6 +609,10 @@ export function healWorkspaceLocalState(raw: unknown): WorkspaceLocalStateRow {
 			r.rightPaneLayout === undefined
 				? undefined
 				: sanitizePaneLayout(r.rightPaneLayout),
+		rightSidebarOpen: r.rightSidebarReopened
+			? (r.rightSidebarOpen ?? true)
+			: true,
+		rightSidebarReopened: true,
 		viewedFiles:
 			r.viewedFiles ?? WORKSPACE_LOCAL_STATE_OPTIONAL_DEFAULTS.viewedFiles,
 		recentlyViewedFiles:

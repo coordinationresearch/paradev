@@ -1,1 +1,0 @@
-export { WorkspaceLinkLabel } from "./WorkspaceLinkLabel";

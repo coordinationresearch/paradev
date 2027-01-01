@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,12 +24,19 @@ export async function createGitFixture(): Promise<GitFixture> {
 	const repoPath = realpathSync(
 		mkdtempSync(join(tmpdir(), "host-service-test-repo-")),
 	);
-	const git = createUserSimpleGit(repoPath);
+	// Bun can miss the exit of a process started early in a test file, and
+	// simple-git then waits forever. A synchronous call has no exit to miss.
+	const run = (...args: string[]) =>
+		execFileSync("git", args, { cwd: repoPath, stdio: "pipe" });
+	run("init", "--initial-branch=main");
+	run("config", "user.email", "test@superset.local");
+	run("config", "user.name", "Test Runner");
+	run("config", "commit.gpgsign", "false");
+	writeFileSync(join(repoPath, "README.md"), "initial commit");
+	run("add", "README.md");
+	run("commit", "-m", "initial commit");
 
-	await git.init(["--initial-branch=main"]);
-	await git.addConfig("user.email", "test@superset.local");
-	await git.addConfig("user.name", "Test Runner");
-	await git.addConfig("commit.gpgsign", "false");
+	const git = createUserSimpleGit(repoPath);
 
 	const commit = async (
 		message: string,
@@ -43,8 +51,6 @@ export async function createGitFixture(): Promise<GitFixture> {
 		});
 		return result.commit;
 	};
-
-	await commit("initial commit");
 
 	const dispose = (): void => {
 		rmSync(repoPath, { recursive: true, force: true });

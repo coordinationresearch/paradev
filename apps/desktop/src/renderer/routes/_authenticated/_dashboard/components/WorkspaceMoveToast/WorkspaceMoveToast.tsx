@@ -4,7 +4,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@superset/ui/button";
 import { Progress } from "@superset/ui/progress";
 import { toast } from "@superset/ui/sonner";
-import { X } from "lucide-react";
+import { CircleCheck, OctagonX, TriangleAlert, X } from "lucide-react";
+import type { ReactNode } from "react";
 import {
 	progressPercent,
 	useWorkspaceMoveProgressStore,
@@ -20,6 +21,13 @@ const ENDED = new Set([
 	"unverified",
 ]);
 const CANCELLABLE = new Set(["saving"]);
+const STAGE_ICONS: Partial<Record<WorkspaceMoveProgress["stage"], ReactNode>> =
+	{
+		ready: <CircleCheck className="size-4 text-success" />,
+		partial: <TriangleAlert className="size-4 text-warning" />,
+		unverified: <TriangleAlert className="size-4 text-warning" />,
+		failed: <OctagonX className="size-4 text-destructive" />,
+	};
 
 export function WorkspaceMoveToast({ moveId }: { moveId: string }) {
 	const { t, i18n } = useLingui();
@@ -47,83 +55,100 @@ export function WorkspaceMoveToast({ moveId }: { moveId: string }) {
 						? t({ message: `Moved ${name} to ${destination}` })
 						: t({ message: `Moving ${name} to ${destination}` });
 
+	const icon = STAGE_ICONS[move.stage];
+
 	const dismiss = () => {
 		toast.dismiss(moveId);
 		remove(moveId);
 	};
 
 	return (
-		<div className="group/move-toast w-[356px] rounded-lg border border-border bg-popover p-4 shadow-lg select-text">
-			<div className="flex items-start justify-between gap-2">
-				<p className="min-w-0 truncate text-sm font-semibold text-popover-foreground">
-					{title}
-				</p>
-				<button
-					type="button"
-					onClick={dismiss}
-					aria-label={t({ message: "Dismiss" })}
-					className="text-muted-foreground transition-colors hover:text-foreground"
-				>
-					<X className="size-3.5" />
-				</button>
-			</div>
-			<p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
-				{failure ? failure.reason : describe(move, i18n)}
-			</p>
-			{failure && (
-				<p className="mt-1 text-xs text-muted-foreground">
-					{describeOutcome(move, i18n)}
-				</p>
-			)}
-			{failure?.details && (
-				<details className="mt-2 text-[11px] text-muted-foreground/70">
-					<summary className="cursor-pointer select-none">
-						<Trans>Details</Trans>
-					</summary>
-					<p className="mt-1 font-mono break-words">{failure.details}</p>
-				</details>
-			)}
-			{ended && !failure && move.stayed.length > 0 && (
-				<p className="mt-1 truncate text-xs text-muted-foreground/70">
-					{move.stage === "ready"
-						? move.stayed.join(", ")
-						: `${stayedSentence(move.stayed.length, i18n)} ${move.stayed.join(", ")}`}
-				</p>
-			)}
-			{ended && !failure && move.stayedTerminals.length > 0 && (
-				<p className="mt-1 truncate text-xs text-muted-foreground/70">
-					{move.stage === "ready"
-						? move.stayedTerminals.join(", ")
-						: `${stayedTerminalsSentence(move.stayedTerminals.length, i18n)} ${move.stayedTerminals.join(", ")}`}
-				</p>
-			)}
-			{ended && !failure && move.notRestartedTerminals.length > 0 && (
-				<p className="mt-1 truncate text-xs text-muted-foreground/70">
-					{move.notRestartedTerminals.join(", ")}
-				</p>
-			)}
-			{!ended && (
-				<Progress className="mt-3 h-1.5" value={progressPercent(move)} />
-			)}
-			{((move.cancel && CANCELLABLE.has(move.stage)) || retry || openable) && (
-				<div className="mt-3 flex justify-end gap-2">
-					{move.cancel && CANCELLABLE.has(move.stage) && (
-						<Button size="sm" variant="outline" onClick={move.cancel}>
-							<Trans>Cancel move</Trans>
-						</Button>
-					)}
-					{retry && (
-						<Button size="sm" onClick={retry}>
-							<Trans>Try again</Trans>
-						</Button>
-					)}
-					{openable && move.open && (
-						<Button size="sm" onClick={move.open}>
-							<Trans>Open</Trans>
-						</Button>
-					)}
+		<div className="group/move-toast flex w-[356px] gap-2.5 border toast-card bg-popover p-3 select-text">
+			{icon && <span className="mt-0.5 shrink-0">{icon}</span>}
+			<div className="min-w-0 flex-1">
+				<div className="flex items-start justify-between gap-2">
+					<p className="min-w-0 truncate text-[13px] font-medium leading-5 text-popover-foreground">
+						{title}
+					</p>
+					<button
+						type="button"
+						onClick={dismiss}
+						aria-label={t({ message: "Dismiss" })}
+						className="text-muted-foreground transition-colors hover:text-foreground"
+					>
+						<X className="size-3.5" />
+					</button>
 				</div>
-			)}
+				<p className="mt-px text-xs text-muted-foreground" aria-live="polite">
+					{failure ? failure.reason : describe(move, i18n)}
+				</p>
+				{failure && (
+					<p className="mt-px text-xs text-muted-foreground">
+						{describeOutcome(move, i18n)}
+					</p>
+				)}
+				{failure?.details && (
+					<details className="mt-2 text-[11px] text-muted-foreground/70">
+						<summary className="cursor-pointer select-none">
+							<Trans>Details</Trans>
+						</summary>
+						<p className="mt-1 font-mono break-words">{failure.details}</p>
+					</details>
+				)}
+				{ended && !failure && move.stayed.length > 0 && (
+					<p className="mt-1 truncate text-xs text-muted-foreground/70">
+						{move.stage === "ready"
+							? move.stayed.join(", ")
+							: `${stayedSentence(move.stayed.length, i18n)} ${move.stayed.join(", ")}`}
+					</p>
+				)}
+				{ended && !failure && move.stayedTerminals.length > 0 && (
+					<p className="mt-1 truncate text-xs text-muted-foreground/70">
+						{move.stage === "ready"
+							? move.stayedTerminals.join(", ")
+							: `${stayedTerminalsSentence(move.stayedTerminals.length, i18n)} ${move.stayedTerminals.join(", ")}`}
+					</p>
+				)}
+				{ended && !failure && move.notRestartedTerminals.length > 0 && (
+					<p className="mt-1 truncate text-xs text-muted-foreground/70">
+						{move.notRestartedTerminals.join(", ")}
+					</p>
+				)}
+				{!ended && (
+					<Progress className="mt-3 h-1.5" value={progressPercent(move)} />
+				)}
+				{((move.cancel && CANCELLABLE.has(move.stage)) ||
+					retry ||
+					openable) && (
+					<div className="mt-3 flex justify-end gap-2">
+						{move.cancel && CANCELLABLE.has(move.stage) && (
+							<Button size="xs" variant="ghost" onClick={move.cancel}>
+								<Trans>Cancel move</Trans>
+							</Button>
+						)}
+						{retry && (
+							<Button
+								size="xs"
+								variant="secondary"
+								className="bg-popover-foreground/10 text-popover-foreground hover:bg-popover-foreground/17"
+								onClick={retry}
+							>
+								<Trans>Try again</Trans>
+							</Button>
+						)}
+						{openable && move.open && (
+							<Button
+								size="xs"
+								variant="secondary"
+								className="bg-popover-foreground/10 text-popover-foreground hover:bg-popover-foreground/17"
+								onClick={move.open}
+							>
+								<Trans>Open</Trans>
+							</Button>
+						)}
+					</div>
+				)}
+			</div>
 		</div>
 	);
 }

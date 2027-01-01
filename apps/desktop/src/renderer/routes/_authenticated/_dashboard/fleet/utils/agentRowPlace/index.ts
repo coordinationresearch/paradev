@@ -1,0 +1,1 @@
+export { agentRowPlace } from "./agentRowPlace";

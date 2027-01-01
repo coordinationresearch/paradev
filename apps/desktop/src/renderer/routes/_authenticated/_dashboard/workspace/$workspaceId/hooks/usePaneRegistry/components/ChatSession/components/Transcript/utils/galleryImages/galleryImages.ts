@@ -11,6 +11,11 @@ import {
 	attachmentDisplayName,
 	parseAttachmentTags,
 } from "../../../../utils/attachmentTags";
+import {
+	type StepPicture,
+	stepPictureKey,
+	stepPictures,
+} from "../stepPictures";
 import type { TranscriptRow } from "../transcriptRows";
 
 export type GalleryImage = {
@@ -20,6 +25,8 @@ export type GalleryImage = {
 	mimeType: string;
 	filename: string;
 	alt?: string | undefined;
+	/** Fleet: read from the session's file, and `path` only tells it apart. */
+	step?: StepPicture | undefined;
 };
 
 type ItemImage = {
@@ -27,6 +34,7 @@ type ItemImage = {
 	mimeType: string;
 	alt?: string | undefined;
 	name?: string | undefined;
+	step?: StepPicture | undefined;
 };
 
 /** `owner` is the transcript key of the item that shows the image. */
@@ -50,13 +58,21 @@ function itemImages(item: Item): ItemImage[] {
 			return userImages((item as UserMessage).content);
 		case "agent_message":
 		case "tool_call":
-			return ((item as AgentMessage | ToolCall).attachments ?? [])
-				.filter(isImageAttachment)
-				.map((image) => ({
-					path: image.path,
-					mimeType: image.mimeType,
-					alt: image.alt,
-				}));
+			return [
+				...((item as AgentMessage | ToolCall).attachments ?? [])
+					.filter(isImageAttachment)
+					.map((image) => ({
+						path: image.path,
+						mimeType: image.mimeType,
+						alt: image.alt,
+					})),
+				...stepPictures(item as AgentMessage | ToolCall).map((step) => ({
+					path: stepPictureKey(step),
+					mimeType: step.mimeType,
+					name: step.name,
+					step,
+				})),
+			];
 		default:
 			return [];
 	}
@@ -103,6 +119,7 @@ export function galleryImages(rows: readonly TranscriptRow[]): GalleryImage[] {
 					mimeType: image.mimeType,
 					filename: image.name ?? image.path.split("/").pop() ?? image.path,
 					alt: image.alt,
+					...(image.step && { step: image.step }),
 				});
 			}
 		}

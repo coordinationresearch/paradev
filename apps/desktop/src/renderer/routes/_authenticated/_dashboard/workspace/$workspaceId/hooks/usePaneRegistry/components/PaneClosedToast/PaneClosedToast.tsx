@@ -59,20 +59,22 @@ export function PaneClosedToast({
 	}, [durationMs]);
 
 	return (
-		<div className="relative flex w-[356px] items-center gap-3 overflow-hidden rounded-lg border border-border bg-popover py-2.5 pr-2.5 pl-3 shadow-lg">
+		<div className="relative flex w-[356px] items-center gap-3 overflow-hidden border toast-card bg-popover py-2.5 pr-2.5 pl-3">
 			<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
 				{icon}
 			</div>
 			<div className="min-w-0 flex-1">
-				<p className="text-sm font-medium text-popover-foreground">{heading}</p>
+				<p className="text-[13px] font-medium leading-5 text-popover-foreground">
+					{heading}
+				</p>
 				<p className="truncate text-xs text-muted-foreground">
 					{titles.join(", ")}
 				</p>
 			</div>
 			<Button
-				className="h-7 shrink-0 gap-2 px-2"
+				className="shrink-0 gap-2 bg-popover-foreground/10 text-popover-foreground hover:bg-popover-foreground/17"
 				onClick={onUndo}
-				size="sm"
+				size="xs"
 				variant="secondary"
 			>
 				<Trans>Undo</Trans>

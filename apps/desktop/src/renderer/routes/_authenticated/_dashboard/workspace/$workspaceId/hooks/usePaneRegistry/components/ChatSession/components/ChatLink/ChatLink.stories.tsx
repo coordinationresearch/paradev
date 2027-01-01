@@ -28,8 +28,10 @@ const LONG_URL = `https://docs.example.com/relay/backoff/${"exponential-backoff-
 const LONG_PATH =
 	"packages/host-service/src/terminal/session/reconnect/strategies/exponentialBackoffWithJitterAndCeiling.ts:128";
 
+const RELAY = { id: "ws-relay", name: "fix-relay-reconnect-loop" };
 const hostWorkspaces = {
-	workspaces: [{ id: "ws-relay", name: "fix-relay-reconnect-loop" }],
+	workspaces: [RELAY],
+	findWorkspace: (id: string) => (id === RELAY.id ? RELAY : undefined),
 	isReady: true,
 } as unknown as NonNullable<ContextType<typeof HostWorkspacesContext>>;
 

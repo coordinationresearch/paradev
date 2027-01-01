@@ -325,7 +325,6 @@ export function PRStatusGroup({
 								<>
 									{canCommit && (
 										<DropdownMenuItem
-											className="text-xs"
 											onClick={() => {
 												commitRequestedRef.current = true;
 											}}
@@ -335,10 +334,7 @@ export function PRStatusGroup({
 										</DropdownMenuItem>
 									)}
 									{canPush && (
-										<DropdownMenuItem
-											className="text-xs"
-											onClick={shipActions.push}
-										>
+										<DropdownMenuItem onClick={shipActions.push}>
 											<VscRepoPush className="size-3.5" />
 											<Trans>Push</Trans>
 										</DropdownMenuItem>
@@ -349,7 +345,6 @@ export function PRStatusGroup({
 							{canMarkReady && (
 								<>
 									<DropdownMenuItem
-										className="text-xs"
 										disabled={prActions.isMarkingReady}
 										onClick={prActions.markReady}
 									>
@@ -375,7 +370,6 @@ export function PRStatusGroup({
 							)}
 							{!isSession && (
 								<DropdownMenuItem
-									className="text-xs"
 									onClick={(event) =>
 										openPullRequestLink(
 											pr.url,
@@ -388,7 +382,7 @@ export function PRStatusGroup({
 									<Trans>Open pull request</Trans>
 								</DropdownMenuItem>
 							)}
-							<DropdownMenuItem asChild className="text-xs">
+							<DropdownMenuItem asChild>
 								<a href={pr.url} target="_blank" rel="noopener noreferrer">
 									<LuArrowUpRight className="size-3.5" />
 									<Trans>View on GitHub</Trans>

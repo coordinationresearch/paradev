@@ -1,6 +1,6 @@
 .comment-pane-markdown {
 	color: var(--foreground);
-	background: var(--background);
+	background: var(--fleet-inner-ground);
 	font-size: 0.875rem;
 	line-height: 1.625;
 	-webkit-font-smoothing: antialiased;

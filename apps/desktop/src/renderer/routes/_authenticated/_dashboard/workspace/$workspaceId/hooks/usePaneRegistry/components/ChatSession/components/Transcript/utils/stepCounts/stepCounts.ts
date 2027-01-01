@@ -34,6 +34,8 @@ export function stepCounts(items: readonly ToolCall[]): StepCounts {
 		switch (effectiveToolKind(item)) {
 			case "execute":
 				counts.commands += 1;
+				// Fleet: a command's result can carry the files it changed.
+				for (const path of changedPaths(item)) editedPaths.add(path);
 				break;
 			case "edit":
 			case "delete":

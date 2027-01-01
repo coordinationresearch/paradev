@@ -22,7 +22,6 @@ import {
 	getPresetIcon,
 	useIsDarkTheme,
 } from "renderer/assets/app-icons/preset-icons";
-import { MENU_ROW_CLASS } from "../../../../constants";
 import {
 	type FavoriteModel,
 	useFavoriteModels,
@@ -277,7 +276,7 @@ export function ModelPanel({
 		return (
 			<DropdownMenuItem
 				aria-current={selected ? "true" : undefined}
-				className={cn(MENU_ROW_CLASS, "pr-1")}
+				className="pr-1"
 				key={rowKey(row)}
 				onSelect={() => pickRow(row)}
 				title={row.description}
@@ -460,10 +459,7 @@ export function ModelPanel({
 				)}
 				{hasHiddenModels ? (
 					<DropdownMenuItem
-						className={cn(
-							MENU_ROW_CLASS,
-							"justify-center text-muted-foreground",
-						)}
+						className="justify-center text-muted-foreground"
 						onSelect={(event) => {
 							event.preventDefault();
 							setShowAllModels(true);

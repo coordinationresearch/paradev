@@ -96,7 +96,7 @@ export function AgentsSettingsSidebar({
 				</button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="w-56">
-				<DropdownMenuItem className="gap-2" onSelect={onCreateCustomAgent}>
+				<DropdownMenuItem onSelect={onCreateCustomAgent}>
 					<Wrench className="size-4 shrink-0 text-muted-foreground" />
 					<Trans>Custom agent…</Trans>
 				</DropdownMenuItem>
@@ -105,7 +105,6 @@ export function AgentsSettingsSidebar({
 					<DropdownMenuItem
 						key={preset.presetId}
 						onSelect={() => onAddAgent(preset)}
-						className="gap-2"
 					>
 						<AgentIcon presetId={preset.presetId} className="size-4" />
 						{preset.label}

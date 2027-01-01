@@ -99,16 +99,14 @@ export function useUnarchiveWorkspace(): (
 					)
 				: undefined;
 			const captured = toHostWorkspaceRow(row);
-			cache.upsertWorkspace({
-				...captured,
+			const release = cache.holdWorkspace(captured, {
 				archivedAt: null,
 				archiveReason: null,
 			});
 			try {
-				await getHostServiceClientByUrl(hostUrl).workspace.unarchive.mutate({
-					workspaceId,
-					source,
-				});
+				await getHostServiceClientByUrl(hostUrl)
+					.workspace.unarchive.mutate({ workspaceId, source })
+					.finally(release);
 			} catch (error) {
 				clearTimeout(progressTimer);
 				cache.upsertWorkspace(captured);
@@ -141,11 +139,6 @@ export function useUnarchiveWorkspace(): (
 				toast.success(t({ message: `Restored "${name}"` }), {
 					id: toastId,
 					duration: RESTORED_TOAST_DURATION_MS,
-					classNames: {
-						cancelButton:
-							"bg-secondary! text-secondary-foreground! hover:bg-secondary/80!",
-						actionButton: "ms-1.5!",
-					},
 					cancel: {
 						label: t({ message: "Undo" }),
 						onClick: () => void archiveAgain(workspaceId),

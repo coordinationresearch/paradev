@@ -91,13 +91,14 @@ export function ParadevAnywhereButton({
 			{/* After the trigger: it also registers as the anchor on mount, and the last one wins. */}
 			{anchorRef && <PopoverAnchor virtualRef={anchorRef as AnchorRef} />}
 			<PopoverContent
+				pointer={!anchorRef}
 				side={side}
 				align={side === "top" ? "start" : "end"}
 				alignOffset={anchorRef ? 8 : 0}
 				sideOffset={8}
 				collisionPadding={8}
 				onCloseAutoFocus={(event) => event.preventDefault()}
-				className="@container max-h-[var(--radix-popover-content-available-height)] w-[332px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl p-3.5 shadow-lg"
+				className="@container max-h-[var(--radix-popover-content-available-height)] w-[332px] max-w-[calc(100vw-1rem)] overflow-y-auto p-3.5"
 			>
 				<ParadevAnywherePanel onClose={() => setIsOpen(false)} onHide={hide} />
 			</PopoverContent>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLingui } from "@lingui/react/macro";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
 import { cn } from "@superset/ui/utils";
 import { type ReactNode, useId } from "react";
 import { useActiveDescendant } from "../../hooks/useActiveDescendant";
@@ -50,10 +51,8 @@ export function MentionMenu({
 			{isOpen && (
 				<div
 					{...(header ? { role: "dialog", "aria-label": label } : {})}
-					className={cn(
-						"relative z-50 w-full rounded-2xl bg-popover/95 p-1.5 shadow-xl ring-1 ring-border backdrop-blur-sm",
-						className,
-					)}
+					data-menu-panel=""
+					className={cn(MENU_PANEL_CLASS, "relative w-full p-1", className)}
 				>
 					{header}
 					<div

@@ -509,16 +509,21 @@ describe("host window key forwarding", () => {
 		input: Record<string, unknown>,
 	) => void;
 
-	function makeHostWindow(focusedFrame: { parent: object | null } | null) {
+	function makeHostWindow(
+		focusedFrame: { parent: object | null; url?: string } | null,
+	) {
 		let handler: BeforeInput | null = null;
 		const wc = {
 			id: 4242,
-			focusedFrame,
+			focusedFrame: focusedFrame && { url: "", ...focusedFrame },
 			on: (event: string, listener: BeforeInput) => {
 				if (event === "before-input-event") handler = listener;
 			},
 		};
-		browserManager.registerHostWindow(wc as unknown as Electron.WebContents);
+		browserManager.registerHostWindow(
+			wc as unknown as Electron.WebContents,
+			(url) => url.startsWith("private:"),
+		);
 		const press = (input: Record<string, unknown>) => {
 			const event = { preventDefault: mock(() => {}) };
 			handler?.(event, { type: "keyDown", ...input });
@@ -547,10 +552,46 @@ describe("host window key forwarding", () => {
 			expect(forwarded).toEqual([cmdW]);
 			// Not a forwardable chord: the page keeps it.
 			expect(press({ ...cmdW, key: "c", code: "KeyC" })).toBe(false);
-			expect(forwarded).toHaveLength(1);
+			expect(forwarded.slice(1)).toMatchObject([{ key: "Meta", meta: false }]);
 		} finally {
 			browserManager.off(`host-key-forward:${wc.id}`, listener);
 			browserManager.setForwardableChords([]);
+		}
+	});
+
+	test("takes Send's chord from a private page, and no other frame loses it", () => {
+		browserManager.setForwardableChords(["meta+w"], ["meta+enter"]);
+		const send = { ...cmdW, key: "Enter", code: "Enter" };
+		try {
+			const inFrame = (url: string) => makeHostWindow({ parent: {}, url });
+			expect(inFrame("private:page").press(send)).toBe(true);
+			expect(inFrame("private:page").press(cmdW)).toBe(true);
+			expect(inFrame("private:page").press({ ...send, meta: false })).toBe(
+				false,
+			);
+			expect(inFrame("https://example.com/").press(send)).toBe(false);
+		} finally {
+			browserManager.setForwardableChords([]);
+		}
+	});
+
+	test("reports ⌘ going down and up in a subframe, which still gets it", () => {
+		const { wc, press } = makeHostWindow({ parent: {} });
+		const forwarded: { key: string; meta: boolean }[] = [];
+		const listener = (key: { key: string; meta: boolean }) =>
+			forwarded.push(key);
+		browserManager.on(`host-key-forward:${wc.id}`, listener);
+		try {
+			const command = { ...cmdW, key: "Meta", code: "MetaLeft" };
+			expect(press(command)).toBe(false);
+			expect(press({ ...command, isAutoRepeat: true })).toBe(false);
+			expect(press({ ...command, type: "keyUp" })).toBe(false);
+			expect(forwarded.map(({ key, meta }) => [key, meta])).toEqual([
+				["Meta", true],
+				["Meta", false],
+			]);
+		} finally {
+			browserManager.off(`host-key-forward:${wc.id}`, listener);
 		}
 	});
 

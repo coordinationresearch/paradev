@@ -1,0 +1,28 @@
+import { expect, test } from "bun:test";
+import { tabsThatFit } from "./tabsThatFit";
+
+const FOUR = [100, 100, 100, 100];
+
+test("everything shows when it fits, with no room kept for a menu", () => {
+	expect(tabsThatFit(FOUR, 0, 400, 80)).toEqual([0, 1, 2, 3]);
+});
+
+test("the last tabs show beside the menu", () => {
+	expect(tabsThatFit(FOUR, 3, 399, 80)).toEqual([1, 2, 3]);
+	expect(tabsThatFit(FOUR, 2, 290, 80)).toEqual([2, 3]);
+});
+
+test("an older open tab takes the first place", () => {
+	expect(tabsThatFit(FOUR, 0, 390, 80)).toEqual([0, 2, 3]);
+	expect(tabsThatFit([200, 100, 60], 0, 350, 80)).toEqual([0, 2]);
+});
+
+test("the open tab shows however narrow the row is", () => {
+	expect(tabsThatFit(FOUR, 1, 90, 80)).toEqual([1]);
+	expect(tabsThatFit(FOUR, 3, 90, 80)).toEqual([3]);
+});
+
+test("with no open tab the last one shows", () => {
+	expect(tabsThatFit(FOUR, -1, 90, 80)).toEqual([3]);
+	expect(tabsThatFit([], -1, 90, 80)).toEqual([]);
+});

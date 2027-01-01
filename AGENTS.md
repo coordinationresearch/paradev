@@ -213,8 +213,8 @@ the optional onboarding step, and what `lingui.config.ts` must list. Every enabl
 must be **fully translated**: `compile --strict` fails the build on a missing message, so
 finish a translation before adding its locale. Native language names live in `LOCALE_LABELS`
 and are never translated — someone stuck in the wrong language has to recognize their own.
-Relative times use `formatRelativeTime`/`formatCompactRelativeTime`, not hand-rolled
-"3d ago" helpers; `Intl` already knows every locale's wording.
+Past times count from now (`TimeAgo`, `formatRelativeTime`). Logs, billing and
+charts keep clock times.
 
 Three traps worth knowing before you touch catalogs:
 

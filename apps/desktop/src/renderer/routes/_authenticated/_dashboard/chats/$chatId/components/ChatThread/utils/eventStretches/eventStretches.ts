@@ -11,9 +11,8 @@ export interface EventCounts {
 	failed: number;
 	/** Still being worked on. */
 	working: number;
-	/** ISO times of the first and the last event. */
-	from: string;
-	to: string;
+	/** ISO time of the last event. */
+	lastAt: string;
 }
 
 /** A run of event messages from one Dev with no other message between them, shown as one summary. */
@@ -55,8 +54,7 @@ export function eventCounts(events: Message[]): EventCounts {
 			.map(([source, count]) => ({ source, count }))
 			.sort((a, b) => b.count - a.count),
 		...counts,
-		from: events[0]?.at ?? "",
-		to: events.at(-1)?.at ?? "",
+		lastAt: events.at(-1)?.at ?? "",
 	};
 }
 

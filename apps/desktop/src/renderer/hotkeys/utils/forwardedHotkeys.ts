@@ -1,10 +1,13 @@
+import { noteCommand } from "renderer/routes/_authenticated/_dashboard/fleet/utils/commandHeld";
+import { gridForwardedChords } from "renderer/routes/_authenticated/_dashboard/fleet/utils/gridShortcuts";
+import { zoomablePageFrames } from "renderer/routes/_authenticated/_dashboard/fleet/utils/pageFrameZoom";
 import {
 	canonicalizeChord,
 	chordFromInput,
 	type ForwardedKey,
 } from "shared/hotkey-chord";
 import { getDispatchChord } from "../hooks/useBinding/useBinding";
-import type { HotkeyId } from "../registry";
+import { type HotkeyId, PLATFORM } from "../registry";
 
 /**
  * Hotkeys the host replays when an embedded document (a guest webview, a
@@ -15,6 +18,12 @@ import type { HotkeyId } from "../registry";
  * reload, …) keep their existing handling instead of being replayed here.
  */
 export const FORWARDED_HOTKEYS: ReadonlySet<HotkeyId> = new Set<HotkeyId>([
+	"FLEET_URGENT",
+	"FLEET_HIGH",
+	"FLEET_PINNED",
+	"FLEET_RENAME",
+	"FLEET_CLEAN",
+	"FLEET_CLEAN_REST",
 	"ZOOM_IN",
 	"ZOOM_OUT",
 	"ZOOM_RESET",
@@ -25,6 +34,17 @@ export const FORWARDED_HOTKEYS: ReadonlySet<HotkeyId> = new Set<HotkeyId>([
 	"PREV_RIGHT_SIDEBAR_TAB",
 	"NEXT_RIGHT_SIDEBAR_TAB",
 	"TOGGLE_RIGHT_SIDEBAR_FOCUS",
+	"PREV_WORKSPACE",
+	"NEXT_WORKSPACE",
+	"JUMP_TO_WORKSPACE_1",
+	"JUMP_TO_WORKSPACE_2",
+	"JUMP_TO_WORKSPACE_3",
+	"JUMP_TO_WORKSPACE_4",
+	"JUMP_TO_WORKSPACE_5",
+	"JUMP_TO_WORKSPACE_6",
+	"JUMP_TO_WORKSPACE_7",
+	"JUMP_TO_WORKSPACE_8",
+	"JUMP_TO_WORKSPACE_9",
 	"JUMP_TO_TAB_1",
 	"JUMP_TO_TAB_2",
 	"JUMP_TO_TAB_3",
@@ -64,9 +84,14 @@ export const FORWARDED_HOTKEYS: ReadonlySet<HotkeyId> = new Set<HotkeyId>([
 	"OPEN_IN_APP",
 ]);
 
+/** Cmd/Ctrl with "+", which zooms in beside the ZOOM_IN binding. */
+const PLUS_KEY_CHORDS = ["shift+equal", "numpadadd", "shift+numpadadd"].map(
+	(key) => canonicalizeChord(`${PLATFORM === "mac" ? "meta" : "ctrl"}+${key}`),
+);
+
 /** Canonical chords of {@link FORWARDED_HOTKEYS} under the current bindings. */
 export function getForwardableChords(): string[] {
-	const chords: string[] = [];
+	const chords: string[] = [...PLUS_KEY_CHORDS, ...gridForwardedChords()];
 	for (const id of FORWARDED_HOTKEYS) {
 		const chord = getDispatchChord(id);
 		if (chord) chords.push(canonicalizeChord(chord));
@@ -75,13 +100,36 @@ export function getForwardableChords(): string[] {
 }
 
 /**
+ * Fleet: chords that come back from a private page alone. A website's own Send
+ * and a comment box use ⌘Return too, and keep it.
+ */
+export function getPageChords(): string[] {
+	const chord = getDispatchChord("FLEET_SEND_PAGE");
+	return chord ? [canonicalizeChord(chord)] : [];
+}
+
+const isInPrivatePage = () => {
+	const { activeElement } = document;
+	return activeElement !== null && zoomablePageFrames.has(activeElement);
+};
+
+/**
  * Replay a forwarded keystroke onto the host document so `react-hotkeys-hook`
  * picks it up. Re-gated against the current bindings in case the main
  * process's chord set lags a remap. Returns whether it was replayed.
  */
 export function replayForwardedKey(key: ForwardedKey): boolean {
+	// Fleet: ⌘ alone, so the projects' numbers show from an embedded page too.
+	if (key.key === "Meta") {
+		noteCommand(key.meta);
+		return true;
+	}
 	const chord = chordFromInput(key);
-	if (!chord || !getForwardableChords().includes(chord)) return false;
+	if (!chord) return false;
+	const isKnown =
+		getForwardableChords().includes(chord) ||
+		(isInPrivatePage() && getPageChords().includes(chord));
+	if (!isKnown) return false;
 	const init: KeyboardEventInit = {
 		key: key.key,
 		code: key.code,
@@ -89,6 +137,7 @@ export function replayForwardedKey(key: ForwardedKey): boolean {
 		ctrlKey: key.control,
 		altKey: key.alt,
 		shiftKey: key.shift,
+		repeat: key.repeat ?? false,
 		bubbles: true,
 		cancelable: true,
 	};

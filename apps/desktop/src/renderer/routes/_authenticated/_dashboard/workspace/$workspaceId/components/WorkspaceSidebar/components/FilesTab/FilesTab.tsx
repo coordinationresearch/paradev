@@ -374,7 +374,7 @@ export function FilesTab({
 					header={
 						<div
 							data-file-tree-header="true"
-							className="group @container/file-tree-header flex h-10 items-center gap-1 bg-background px-2"
+							className="group @container/file-tree-header flex h-10 items-center gap-1 bg-[var(--fleet-inner-ground)] px-2"
 						>
 							{onSearch && (
 								<button
@@ -384,7 +384,7 @@ export function FilesTab({
 									className={cn(
 										"flex min-w-0 items-center gap-1.5 @min-[150px]/file-tree-header:flex-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
 										variant === "fileView"
-											? "h-7 rounded-full border border-border/60 bg-background px-2.5 shadow-sm"
+											? "h-7 rounded-full border border-border/60 bg-[var(--fleet-cover-ground)] px-2.5 shadow-sm"
 											: "h-8 rounded-md px-1.5",
 									)}
 								>

@@ -82,7 +82,6 @@ export function AgentIconPicker({
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="w-48">
 				<DropdownMenuItem
-					className="gap-2"
 					disabled={isProcessing}
 					onSelect={(e) => {
 						e.preventDefault();
@@ -96,7 +95,7 @@ export function AgentIconPicker({
 					{uploaded ? <Check className="size-3.5 shrink-0" /> : null}
 				</DropdownMenuItem>
 				<DropdownMenuSeparator />
-				<DropdownMenuItem className="gap-2" onSelect={() => onChange(null)}>
+				<DropdownMenuItem onSelect={() => onChange(null)}>
 					<AgentIcon iconId={null} presetId="custom" className="size-4" />
 					<span className="flex-1">
 						<Trans>No icon</Trans>
@@ -107,7 +106,6 @@ export function AgentIconPicker({
 				{AGENT_ICON_OPTIONS.map((option) => (
 					<DropdownMenuItem
 						key={option.id}
-						className="gap-2"
 						onSelect={() => onChange(option.id)}
 					>
 						<AgentIcon

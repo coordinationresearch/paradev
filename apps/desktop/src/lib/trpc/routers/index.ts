@@ -12,6 +12,7 @@ import { createDeviceRouter } from "./device";
 import { createDictationRouter } from "./dictation";
 import { createDownloadsRouter } from "./downloads";
 import { createExternalRouter } from "./external";
+import { createFleetPagesRouter } from "./fleet-pages";
 import { createGithubStarRouter } from "./github-star";
 import { createHostServiceCoordinatorRouter } from "./host-service-coordinator";
 import { createKeyboardLayoutRouter } from "./keyboardLayout";
@@ -25,6 +26,7 @@ import { createPortForwardsRouter } from "./port-forwards";
 import { createPostOnboardingSetupRouter } from "./post-onboarding-setup";
 import { createResourceMetricsRouter } from "./resource-metrics";
 import { createRingtoneRouter } from "./ringtone";
+import { createSavedCopiesRouter } from "./saved-copies";
 import { createScreenshotsRouter } from "./screenshots";
 import { createSettingsRouter } from "./settings";
 import { createSystemRouter } from "./system";
@@ -57,6 +59,8 @@ export const createAppRouter = (getWindow: () => BrowserWindow | null) => {
 		resourceMetrics: createResourceMetricsRouter(),
 		menu: createMenuRouter(),
 		external: createExternalRouter(),
+		fleetPages: createFleetPagesRouter(),
+		savedCopies: createSavedCopiesRouter(),
 		githubStar: createGithubStarRouter(),
 		settings: createSettingsRouter(),
 		system: createSystemRouter(),

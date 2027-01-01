@@ -48,6 +48,14 @@ function visuallyHidden(element: Element): boolean {
 	return width <= 1 && height <= 1;
 }
 
+/** A menu's pointer, or Radix's wrapper around it: it sits past the panel's edge on purpose. */
+function menuPointer(element: Element): boolean {
+	return (
+		element.matches("[data-menu-pointer]") ||
+		element.querySelector(":scope > [data-menu-pointer]:only-child") !== null
+	);
+}
+
 /** An animation, running or paused, moves it: its box now is not where it rests. */
 function moving(element: Element): boolean {
 	return element
@@ -132,6 +140,7 @@ export function findOutsideBox(
 	const escaped: string[] = [];
 	const walk = (element: Element, box: DOMRect) => {
 		for (const child of visibleChildren(element)) {
+			if (menuPointer(child)) continue;
 			const rect = child.getBoundingClientRect();
 			const fixed = getComputedStyle(child).position === "fixed";
 			if (fixed && fullyOutside(viewport, rect)) continue;

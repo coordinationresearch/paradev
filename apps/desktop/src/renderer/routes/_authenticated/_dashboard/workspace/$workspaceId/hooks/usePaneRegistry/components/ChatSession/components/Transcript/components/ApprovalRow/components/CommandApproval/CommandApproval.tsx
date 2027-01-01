@@ -68,6 +68,7 @@ export function CommandApproval({
 				<DetailScroll
 					className="rounded has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
 					contentKey={description}
+					fades
 					focusable
 					scrollClassName="max-h-16"
 				>
@@ -94,6 +95,7 @@ export function CommandApproval({
 					<DetailScroll
 						className="overflow-hidden rounded-lg has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
 						contentKey={command}
+						fades
 						focusable
 						scrollClassName="bg-background"
 						size="summary"

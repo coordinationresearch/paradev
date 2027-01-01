@@ -9,6 +9,8 @@ import {
 export interface TerminalAppearance {
 	theme: ITheme;
 	background: string;
+	/** What its pane draws under it when it has no ground of its own. */
+	veil?: string;
 	fontFamily: string;
 	fontSize: number;
 	lineHeight: number;
@@ -298,6 +300,38 @@ export function resolveTerminalAppearance(
 			fontSettings.terminalCursorStyle ?? DEFAULT_TERMINAL_CURSOR_STYLE,
 		cursorBlink:
 			fontSettings.terminalCursorBlink ?? DEFAULT_TERMINAL_CURSOR_BLINK,
+	};
+}
+
+/**
+ * The same terminal over a veil of its own background color, for its pane to
+ * draw. One of the other theme stays solid: that glass would hide its words.
+ */
+export function clearTerminalAppearance(
+	appearance: TerminalAppearance,
+	glassTheme: "dark" | "light",
+): TerminalAppearance {
+	const { theme } = appearance;
+	const hex = appearance.background.replace(
+		/^#([\da-f])([\da-f])([\da-f])$/i,
+		"#$1$1$2$2$3$3",
+	);
+	if (!/^#[\da-f]{6}$/i.test(hex)) return appearance;
+	const [red = 0, green = 0, blue = 0] = [1, 3, 5].map(
+		(at) => (Number.parseInt(hex.slice(at, at + 2), 16) / 255) ** 2.2,
+	);
+	// Black words read better than white ones above this WCAG luminance.
+	const isLight = 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.179;
+	if (isLight !== (glassTheme === "light")) return appearance;
+	return {
+		...appearance,
+		theme: {
+			...theme,
+			background: `${hex}00`,
+			cursorAccent: theme.cursorAccent ?? hex,
+		},
+		background: "transparent",
+		veil: `color-mix(in srgb, ${hex} 55%, transparent)`,
 	};
 }
 

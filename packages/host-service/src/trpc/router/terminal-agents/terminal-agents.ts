@@ -5,9 +5,24 @@ import {
 } from "@superset/shared/agent-catalog";
 import { boundTranscriptText } from "@superset/shared/session-handoff";
 import { TRPCError } from "@trpc/server";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { HostDb } from "../../../db";
+import { workspaces } from "../../../db/schema";
 import type { EventBus } from "../../../events";
+import { chatWatches } from "../../../fleet-chat-watch";
+import { launchPrompts } from "../../../fleet-launch-prompts";
+import {
+	listRestorableSessions,
+	runningConversations,
+} from "../../../fleet-restore-session";
+import {
+	changeSessionSettings,
+	changeSessionSettingsSchema,
+} from "../../../fleet-session-change";
+import { sessionChatRequestSchema } from "../../../fleet-terminal-chat/sessionChatRequest";
+import { stepPicturePlaceSchema } from "../../../fleet-terminal-chat/stepPicture";
+import { turnWhere } from "../../../fleet-terminal-chat/turnWhere";
 import { reconcileMissingTerminalSessions } from "../../../terminal/reaper/reaper";
 import { disposeSessionAndWait } from "../../../terminal/terminal";
 import type {
@@ -30,6 +45,12 @@ import {
 	unclaimResumeCandidateBinding,
 } from "../../../terminal-agents/persistence";
 import type { HostServiceContext } from "../../../types";
+import { getHostWorkerPool } from "../../../workers/host-worker-pool";
+import {
+	harnessChatTask,
+	harnessPictureTask,
+	harnessSettingsTask,
+} from "../../../workers/tasks/harness";
 import { protectedProcedure, router } from "../../index";
 import { type AgentRunResult, runAgentInWorkspace } from "../agents/agents";
 
@@ -127,9 +148,13 @@ export async function resumeTerminalAgentSession(
 			deps.db,
 			claimed.definitionId ?? claimed.agentId,
 		);
-		if (!config || config.resumeArgs.length === 0) {
-			// Config gone or resume unsupported — leave the candidate intact
-			// rather than silently destroying the session id.
+		if (
+			!config ||
+			config.resumeArgs.length === 0 ||
+			runningConversations(deps.terminalAgentStore).has(claimed.agentSessionId)
+		) {
+			// Config gone, resume unsupported, or already running elsewhere — leave
+			// the candidate intact rather than silently destroying the session id.
 			unclaimResumeCandidateBinding(deps.db, terminalId);
 			return { resumed: false };
 		}
@@ -472,7 +497,11 @@ export const terminalAgentsRouter = router({
 				input.workspaceId,
 				input.terminalId,
 			);
-			if (!binding?.agentSessionId) return null;
+			if (
+				!binding?.agentSessionId ||
+				runningConversations(ctx.terminalAgentStore).has(binding.agentSessionId)
+			)
+				return null;
 
 			const config = resolveHostAgentConfig(
 				ctx.db,
@@ -489,6 +518,17 @@ export const terminalAgentsRouter = router({
 				resumeSupported: (config?.resumeArgs.length ?? 0) > 0,
 			};
 		}),
+
+	/** Fleet: what an empty workspace can bring back. See {@link listRestorableSessions}. */
+	restorable: protectedProcedure
+		.input(z.object({ workspaceId: z.string() }))
+		.query(({ ctx, input }) =>
+			listRestorableSessions(
+				ctx.db,
+				input.workspaceId,
+				runningConversations(ctx.terminalAgentStore),
+			),
+		),
 
 	/**
 	 * The harness's own transcript for a bound session. A terminal snapshot is
@@ -518,6 +558,115 @@ export const terminalAgentsRouter = router({
 					}
 				: null;
 		}),
+
+	/**
+	 * Fleet: a page of the chat its agent keeps on disk, for the chat view over
+	 * the terminal. Null until the agent has written one, or when it keeps none.
+	 */
+	sessionChat: protectedProcedure
+		.input(
+			z.object({
+				workspaceId: z.string(),
+				terminalId: z.string(),
+				request: sessionChatRequestSchema,
+				/** Sends `terminal-chat:written` when the agent writes more soon. */
+				watch: z.boolean().optional(),
+			}),
+		)
+		.query(async ({ ctx, input }) => {
+			const { workspaceId, terminalId, request, watch } = input;
+			const binding = getTerminalAgentBinding(ctx.db, terminalId);
+			if (binding?.workspaceId !== workspaceId) return null;
+			const bound = terminalHarnessSession(ctx.db, terminalId);
+			if (!bound) return null;
+			const read = await getHostWorkerPool().run(harnessChatTask, {
+				ref: bound.ref,
+				request,
+			});
+			if (!read) return null;
+			const { chat, path, size } = read;
+			if (watch) {
+				void chatWatches.keep({ terminalId, file: chat.file, path, size }, () =>
+					ctx.eventBus.broadcastTerminalChatWritten({
+						workspaceId,
+						terminalId,
+					}),
+				);
+			}
+			return chat;
+		}),
+
+	/** Fleet: one picture from that chat, read when its step is opened. Null once it's gone. */
+	sessionPicture: protectedProcedure
+		.input(
+			z.object({
+				workspaceId: z.string(),
+				terminalId: z.string(),
+				place: stepPicturePlaceSchema,
+			}),
+		)
+		.query(async ({ ctx, input: { workspaceId, terminalId, place } }) => {
+			const binding = getTerminalAgentBinding(ctx.db, terminalId);
+			if (binding?.workspaceId !== workspaceId) return null;
+			const bound = terminalHarnessSession(ctx.db, terminalId);
+			if (!bound) return null;
+			return getHostWorkerPool().run(harnessPictureTask, {
+				ref: bound.ref,
+				place,
+			});
+		}),
+
+	/** Fleet: what this terminal's agent runs with, and how full its context is. */
+	sessionSettings: protectedProcedure
+		.input(z.object({ workspaceId: z.string(), terminalId: z.string() }))
+		.query(async ({ ctx, input: { workspaceId, terminalId } }) => {
+			const binding = getTerminalAgentBinding(ctx.db, terminalId);
+			if (binding?.workspaceId !== workspaceId) return null;
+			const bound = terminalHarnessSession(ctx.db, terminalId);
+			if (!bound) return null;
+			return getHostWorkerPool().run(harnessSettingsTask, { ref: bound.ref });
+		}),
+
+	/** Fleet: changes them for this session alone, and says why when it can't. */
+	changeSessionSettings: protectedProcedure
+		.input(changeSessionSettingsSchema)
+		.mutation(({ ctx, input }) => changeSessionSettings(input, ctx)),
+
+	/** Fleet: where a finished turn's files are now, for its closing card. */
+	turnWhere: protectedProcedure
+		.input(
+			z.object({
+				workspaceId: z.string(),
+				files: z.array(z.string()),
+				/** When the turn began. */
+				since: z.number(),
+			}),
+		)
+		.query(({ ctx, input: { workspaceId, files, since } }) => {
+			const cwd = ctx.db
+				.select({ path: workspaces.worktreePath })
+				.from(workspaces)
+				.where(eq(workspaces.id, workspaceId))
+				.get()?.path;
+			return cwd ? turnWhere({ files, cwd, since }) : {};
+		}),
+
+	/**
+	 * Fleet: what this terminal's agent was started with, for the chat view to
+	 * show until the agent's file has it. Null once that turn is over.
+	 */
+	launchPrompt: protectedProcedure
+		.input(z.object({ workspaceId: z.string(), terminalId: z.string() }))
+		.query(({ input }) =>
+			launchPrompts.get(input.terminalId, input.workspaceId),
+		),
+
+	/** Fleet: the agent just started in this terminal, for the chat view to open before it reports. */
+	starting: protectedProcedure
+		.input(z.object({ workspaceId: z.string(), terminalId: z.string() }))
+		.query(({ input }) =>
+			launchPrompts.starting(input.terminalId, input.workspaceId),
+		),
 
 	/**
 	 * The terminal's agent binding, ended ones included, so a caller can tell

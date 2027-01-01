@@ -90,7 +90,7 @@ export function FeatureHeader({
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end" sideOffset={6} className="w-64">
 								<DropdownMenuItem
-									className="items-start gap-2.5 p-2.5"
+									className="items-start p-2.5"
 									disabled={isCreating}
 									onSelect={onCreate}
 								>

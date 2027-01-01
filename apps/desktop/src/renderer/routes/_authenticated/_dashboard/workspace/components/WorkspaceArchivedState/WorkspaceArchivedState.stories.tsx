@@ -22,3 +22,9 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
+
+export const LongName: StoryObj<typeof meta> = {
+	args: {
+		name: "Keep the archived workspace screen centered when its name is too long to fit",
+	},
+};

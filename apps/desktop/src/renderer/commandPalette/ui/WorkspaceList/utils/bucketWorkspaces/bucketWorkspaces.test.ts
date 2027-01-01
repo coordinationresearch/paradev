@@ -118,4 +118,19 @@ describe("rankSwitcherRows", () => {
 			rankSwitcherRows(groups, "#9296").map((row) => row.workspace.id),
 		).toEqual(["review"]);
 	});
+
+	test("a session's time and finish are not part of its name", () => {
+		const timed = bucketWorkspaces(
+			[
+				workspace("box", { name: "🪄 One message box 🟢 40m · done ~7:15" }),
+				workspace("mark", { name: "✅ Mark as done" }),
+			],
+			null,
+		);
+		const find = (query: string) =>
+			rankSwitcherRows(timed, query).map((row) => row.workspace.id);
+		expect(find("done")).toEqual(["mark"]);
+		expect(find("40m")).toEqual([]);
+		expect(find("message box")).toEqual(["box"]);
+	});
 });

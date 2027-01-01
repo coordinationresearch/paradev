@@ -113,7 +113,7 @@ function ThemeRow({
 						)}
 					</SelectValue>
 				</SelectTrigger>
-				<SelectContent className="max-h-[320px]">
+				<SelectContent>
 					{includeSystem && (
 						<>
 							<SelectItem value={SYSTEM_THEME_ID}>

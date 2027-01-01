@@ -37,5 +37,6 @@ export {
 export {
 	FORWARDED_HOTKEYS,
 	getForwardableChords,
+	getPageChords,
 	replayForwardedKey,
 } from "./utils/forwardedHotkeys";

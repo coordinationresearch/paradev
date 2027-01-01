@@ -197,7 +197,7 @@ export function ProjectsHeader({
 								<>
 									<DropdownMenuSeparator />
 									<DropdownMenuItem
-										className="justify-center text-xs text-muted-foreground"
+										className="justify-center text-muted-foreground"
 										onSelect={onClearFilters}
 									>
 										<Trans>Clear filters</Trans>

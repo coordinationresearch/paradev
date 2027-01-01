@@ -1,0 +1,1 @@
+export { lastRows } from "./lastRows";

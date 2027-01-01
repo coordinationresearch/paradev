@@ -28,3 +28,9 @@ describe("app setup debug port", () => {
 		);
 	});
 });
+
+test("no page can look up a name by asking for a DNS prefetch", () => {
+	expect(setupSource).toMatch(
+		/appendSwitch\("blink-settings", "dnsPrefetchingEnabled=false"\)/,
+	);
+});

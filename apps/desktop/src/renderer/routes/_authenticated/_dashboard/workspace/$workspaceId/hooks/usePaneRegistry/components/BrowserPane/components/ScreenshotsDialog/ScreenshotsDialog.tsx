@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useFormat } from "@superset/i18n/react";
 import type { SelectScreenshot } from "@superset/local-db";
 import { Button } from "@superset/ui/button";
 import {
@@ -13,6 +12,7 @@ import { toast } from "@superset/ui/sonner";
 import { useEffect, useState } from "react";
 import { LuCheck } from "react-icons/lu";
 import { TbCopy, TbFolderOpen } from "react-icons/tb";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
 
@@ -25,8 +25,6 @@ export function ScreenshotsDialog({
 	open,
 	onOpenChange,
 }: ScreenshotsDialogProps) {
-	const { formatDateTime } = useFormat();
-
 	const { t } = useLingui();
 	const [rows, setRows] = useState<SelectScreenshot[]>([]);
 	const { copyToClipboard } = useCopyToClipboard();
@@ -113,8 +111,8 @@ export function ScreenshotsDialog({
 													{row.filename}
 												</div>
 												<div className="truncate text-xs text-muted-foreground">
-													{formatDateTime(new Date(row.capturedAt), undefined)}{" "}
-													· {row.width}×{row.height}
+													<TimeAgo at={row.capturedAt} /> · {row.width}×
+													{row.height}
 												</div>
 											</div>
 										</div>
