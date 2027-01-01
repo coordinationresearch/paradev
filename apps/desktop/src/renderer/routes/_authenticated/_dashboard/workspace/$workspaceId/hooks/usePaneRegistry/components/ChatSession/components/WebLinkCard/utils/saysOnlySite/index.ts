@@ -1,0 +1,1 @@
+export { saysOnlySite } from "./saysOnlySite";

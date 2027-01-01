@@ -25,6 +25,7 @@ import {
 	HiOutlineTrash,
 } from "react-icons/hi2";
 import { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
+import { useNow } from "renderer/hooks/useNow";
 import { apiTrpcClient } from "renderer/lib/api-trpc-client";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { HighlightText } from "renderer/routes/_authenticated/settings/components/HighlightText";
@@ -40,7 +41,8 @@ interface ApiKeysSettingsProps {
 }
 
 export function ApiKeysSettings({ visibleItems }: ApiKeysSettingsProps) {
-	const { formatDate: formatLocaleDate } = useFormat();
+	const { formatDateTime, formatRelativeOrDate } = useFormat();
+	const now = useNow(60_000);
 
 	const { t } = useLingui();
 	const searchQuery = useSettingsSearchQuery();
@@ -155,16 +157,6 @@ export function ApiKeysSettings({ visibleItems }: ApiKeysSettingsProps) {
 		copyToClipboard(newKeyValue);
 	};
 
-	const formatDate = (date: Date | string | null) => {
-		if (!date) return t({ message: "Never" });
-		const d = date instanceof Date ? date : new Date(date);
-		return formatLocaleDate(d, {
-			month: "short",
-			day: "numeric",
-			year: "numeric",
-		});
-	};
-
 	return (
 		<div className="p-6 max-w-4xl w-full">
 			<div className="mb-8 flex items-start justify-between gap-4">
@@ -255,10 +247,21 @@ export function ApiKeysSettings({ visibleItems }: ApiKeysSettingsProps) {
 									</div>
 								</div>
 								<div className="flex items-center gap-4 shrink-0">
-									<div className="text-xs text-muted-foreground tabular-nums hidden @xl:block">
+									<div
+										className="text-xs text-muted-foreground tabular-nums hidden @xl:block"
+										title={
+											key.lastRequest
+												? formatDateTime(new Date(key.lastRequest))
+												: undefined
+										}
+									>
 										<Trans>
-											Created {formatDate(key.createdAt)} · Last used{" "}
-											{formatDate(key.lastRequest)}
+											Created{" "}
+											{formatRelativeOrDate(new Date(key.createdAt), now)} ·
+											Last used{" "}
+											{key.lastRequest
+												? formatRelativeOrDate(new Date(key.lastRequest), now)
+												: t({ message: "Never" })}
 										</Trans>
 									</div>
 									<Button

@@ -81,7 +81,6 @@ export function PriorityCell({ info }: PriorityCellProps) {
 					<DropdownMenuItem
 						key={priority}
 						onSelect={() => handleSelectPriority(priority)}
-						className="flex items-center gap-3 px-3 py-2"
 					>
 						<PriorityIcon priority={priority} statusType={statusType} />
 						<span className="text-sm flex-1">{priorityLabels[priority]}</span>

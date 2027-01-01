@@ -30,7 +30,7 @@ export function useWorkspaceRightSidebarOpen(): {
 	);
 	const workspaceOpen =
 		rows.find((row) => row.workspaceId === workspace.id)?.rightSidebarOpen ??
-		false;
+		true;
 
 	const setWorkspaceOpen = useCallback<
 		UserPreferencesApi["setRightSidebarOpen"]
@@ -40,7 +40,7 @@ export function useWorkspaceRightSidebarOpen(): {
 				ensureWorkspaceInSidebar(workspace.id, workspace.projectId);
 			}
 			collections.workspaceLocalState.update(workspace.id, (draft) => {
-				const prev = draft.rightSidebarOpen ?? false;
+				const prev = draft.rightSidebarOpen ?? true;
 				draft.rightSidebarOpen = typeof next === "function" ? next(prev) : next;
 			});
 		},

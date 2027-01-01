@@ -136,13 +136,13 @@ function PullRequestsLayout() {
 					onDoubleClickHandle={() =>
 						setListWidth(DEFAULT_PULL_REQUESTS_LIST_WIDTH)
 					}
-					className="flex min-h-0 flex-col bg-background"
+					className="flex min-h-0 flex-col bg-[var(--fleet-inner-ground)]"
 				>
 					{listContent}
 				</ResizablePanel>
 			)}
 			{!isDetailCollapsed && (
-				<div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+				<div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--fleet-inner-ground)]">
 					<WindowChromeScope enabled={isListCollapsed}>
 						{params.prNumber === undefined && (
 							<PageHeader end={<PullRequestListToggle />} />

@@ -18,7 +18,7 @@ export function MobilePane({ workspaceId }: MobilePaneProps) {
 
 	if (backend === "eas") {
 		return (
-			<div className="size-full bg-background">
+			<div className="size-full bg-[var(--fleet-inner-ground)]">
 				<CloudSimulator workspaceId={workspaceId} />
 			</div>
 		);
@@ -26,14 +26,14 @@ export function MobilePane({ workspaceId }: MobilePaneProps) {
 
 	if (backend === "local-ios" || backend === "local-android") {
 		return (
-			<div className="size-full bg-background">
+			<div className="size-full bg-[var(--fleet-inner-ground)]">
 				<LocalDevices workspaceId={workspaceId} />
 			</div>
 		);
 	}
 
 	return (
-		<div className="size-full bg-background">
+		<div className="size-full bg-[var(--fleet-inner-ground)]">
 			<PaneMessage>
 				{statusQuery.isError ? (
 					<>

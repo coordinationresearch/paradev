@@ -19,7 +19,7 @@ import log from "electron-log/main";
 import { env as sharedEnv } from "shared/env.shared";
 import { getProcessEnvWithShellPath } from "../../lib/trpc/routers/utils/shell-env";
 import { env as mainEnv } from "../env.main";
-import { SUPERSET_HOME_DIR } from "./app-environment";
+import { HOST_HOME_DIR, SUPERSET_HOME_DIR } from "./app-environment";
 import { getBrowserBridgeInfo } from "./browser/browser-bridge-info";
 import { acquireSpawnLock } from "./host-service-lock";
 import {
@@ -42,6 +42,12 @@ import {
 	redactCrashTail,
 } from "./host-service-utils";
 import { localDb } from "./local-db";
+import {
+	AdoptedHostWatch,
+	mayReapHost,
+	type WatchedHost,
+} from "./named-install/adopted-host-watch";
+import { IS_TEST_COPY } from "./named-install/this-install";
 
 export type HostServiceStatus = "starting" | "running" | "stopped";
 
@@ -149,6 +155,8 @@ const REAP_EXIT_POLL_MS = 25;
 interface ProcessIdentity {
 	elapsedMs: number;
 	command: string;
+	/** Fleet: the parent pid, which says whether a live app still owns a host. */
+	ppid?: number;
 }
 
 /**
@@ -203,18 +211,18 @@ async function inspectProcessWithPs(
 	const stdout = await new Promise<string | null>((resolve) => {
 		childProcess.execFile(
 			"ps",
-			["-o", "etime=,command=", "-p", String(pid)],
+			["-o", "ppid=,etime=,command=", "-p", String(pid)],
 			{ encoding: "utf8", timeout: 2_000 },
 			(error, out) => resolve(error ? null : out),
 		);
 	});
 	if (stdout == null) return null;
 	const line = stdout.trim().split("\n")[0]?.trim();
-	const match = line ? /^(\S+)\s+(.*)$/.exec(line) : null;
+	const match = line ? /^(\d+)\s+(\S+)\s+(.*)$/.exec(line) : null;
 	if (!match) return null;
-	const elapsedMs = parseEtime(match[1] ?? "");
+	const elapsedMs = parseEtime(match[2] ?? "");
 	if (elapsedMs == null) return null;
-	return { elapsedMs, command: match[2] ?? "" };
+	return { elapsedMs, command: match[3] ?? "", ppid: Number(match[1]) };
 }
 
 /** Parse ps's `[[dd-]hh:]mm:ss` elapsed-time column into milliseconds. */
@@ -293,7 +301,12 @@ export interface HostServiceCoordinatorDeps {
 	showMessageBox: (
 		options: Electron.MessageBoxOptions,
 	) => Promise<Electron.MessageBoxReturnValue>;
+	onlyAdopts: boolean;
 }
+
+// Fleet: a named build serves the official app's host, which runs through the relay as that app runs it. The
+// named profile's relay setting is off by default, and with it the host never registers.
+const servesOfficialHost = HOST_HOME_DIR !== SUPERSET_HOME_DIR;
 
 const defaultDeps: HostServiceCoordinatorDeps = {
 	isProcessAlive,
@@ -306,6 +319,8 @@ const defaultDeps: HostServiceCoordinatorDeps = {
 	pollHealthCheck,
 	getHostId,
 	showMessageBox: (options) => dialog.showMessageBox(options),
+	// Fleet: a test copy's own host would outlive it, holding the installed app's database.
+	onlyAdopts: IS_TEST_COPY && servesOfficialHost,
 };
 
 /**
@@ -350,11 +365,38 @@ export class HostServiceCoordinator extends EventEmitter {
 	private inspectProcess: (pid: number) => Promise<ProcessIdentity | null> =
 		inspectProcessWithPs;
 	private readonly deps: HostServiceCoordinatorDeps;
+	private readonly adoptedWatch: AdoptedHostWatch;
 
 	constructor(deps: Partial<HostServiceCoordinatorDeps> = {}) {
 		super();
 		this.deps = { ...defaultDeps, ...deps };
 		this.machineId = this.deps.getHostId();
+		this.adoptedWatch = new AdoptedHostWatch({
+			hosts: () => this.instances.entries(),
+			readManifest: (id) => this.deps.readManifest(id),
+			isAlive: (pid) => this.deps.isProcessAlive(pid),
+			identify: (pid) => this.inspectProcess(pid),
+			scriptName: path.basename(this.scriptPath),
+			onLost: (id, host, reason) => this.dropLostAdoptedHost(id, host, reason),
+		});
+	}
+
+	// Fleet: an adopted host died or was replaced; start or adopt another, as a crash of our own child does.
+	private dropLostAdoptedHost(
+		organizationId: string,
+		host: WatchedHost,
+		reason: string,
+	): void {
+		if (this.instances.get(organizationId) !== host) return;
+		log.warn(
+			`[host-service:${organizationId}] ${reason}; starting or adopting another`,
+		);
+		this.rememberPort(organizationId, host.port);
+		this.instances.delete(organizationId);
+		this.emitStatus(organizationId, "stopped", "running");
+		if (this.desiredOrganizationIds.has(organizationId)) {
+			this.scheduleRespawn(organizationId, reason);
+		}
 	}
 
 	/**
@@ -586,6 +628,7 @@ export class HostServiceCoordinator extends EventEmitter {
 		this.reconciliationGeneration++;
 		this.reconciledToken = null;
 		this.desiredOrganizationIds.clear();
+		this.adoptedWatch.stop();
 		for (const pending of this.pendingStarts.values()) {
 			pending.controller.abort();
 		}
@@ -628,6 +671,9 @@ export class HostServiceCoordinator extends EventEmitter {
 	): Promise<Connection> {
 		assertSafeOrganizationId(organizationId);
 		this.assertCurrentSession(organizationId, config);
+		if (this.deps.onlyAdopts) {
+			throw new Error("A test copy cannot reset the installed app's host");
+		}
 		// Capture the manifest pid *before* stop() — stop() removes the manifest
 		// for tracked instances and only sends SIGTERM, which a wedged process
 		// can ignore. We escalate to SIGKILL on whatever pid the manifest named.
@@ -882,11 +928,13 @@ export class HostServiceCoordinator extends EventEmitter {
 		const deadline = Date.now() + START_OR_ADOPT_DEADLINE_MS;
 		for (;;) {
 			if (!isStartAllowed()) throw new Error("Host service start cancelled");
-			const lock = acquireSpawnLock(
-				organizationId,
-				{ staleMs: SPAWN_LOCK_STALE_MS },
-				this.deps,
-			);
+			const lock = this.deps.onlyAdopts
+				? null
+				: acquireSpawnLock(
+						organizationId,
+						{ staleMs: SPAWN_LOCK_STALE_MS },
+						this.deps,
+					);
 			if (lock) {
 				try {
 					// A peer may have finished spawning between our first adopt
@@ -947,8 +995,9 @@ export class HostServiceCoordinator extends EventEmitter {
 			() => !isStartAllowed() || !this.deps.isProcessAlive(manifest.pid),
 			manifest.pid,
 		);
-		if (!healthy) return null;
+		// Fleet: a probe cut short by a stop reads as unhealthy; checked first, so the caller never reaps on it.
 		if (!isStartAllowed()) throw new Error("Host service start cancelled");
+		if (!healthy) return null;
 
 		const previous = this.instances.get(organizationId);
 		this.instances.set(organizationId, {
@@ -968,6 +1017,7 @@ export class HostServiceCoordinator extends EventEmitter {
 		// the adopted instance.
 		this.stableSecrets.set(organizationId, manifest.authToken);
 		this.emitStatus(organizationId, "running", previous?.status ?? null);
+		this.adoptedWatch.start();
 
 		log.info(
 			`[host-service:${organizationId}] adopted existing host on port ${port} (pid ${manifest.pid})`,
@@ -1146,7 +1196,8 @@ export class HostServiceCoordinator extends EventEmitter {
 	): Promise<Record<string, string>> {
 		const organizationDir = this.deps.manifestDir(organizationId);
 		const row = localDb.select().from(settings).get();
-		const exposeViaRelay = row?.exposeHostServiceViaRelay ?? false;
+		const exposeViaRelay =
+			servesOfficialHost || (row?.exposeHostServiceViaRelay ?? false);
 		const browserBridge = getBrowserBridgeInfo();
 
 		const childEnv = await getProcessEnvWithShellPath({
@@ -1185,13 +1236,15 @@ export class HostServiceCoordinator extends EventEmitter {
 				? { SUPERSET_CHAT_V3_CLAUDE_BIN: chatV3ClaudeBin() as string }
 				: {}),
 			DESKTOP_VITE_PORT: String(sharedEnv.DESKTOP_VITE_PORT),
-			...publicEnvPair("HOME_DIR", SUPERSET_HOME_DIR),
+			...publicEnvPair("HOME_DIR", HOST_HOME_DIR),
 			SUPERSET_LEGACY_WORKTREE_BASE_DIR: row?.worktreeBaseDir ?? "",
 			// BROWSER_BRIDGE_URL/SECRET are set (or stripped) after the shell-env
 			// merge below, alongside RELAY_URL, so an inherited value can't leak
 			// into a standalone host.
 			AUTH_TOKEN: config.authToken,
-			SUPERSET_AUTH_CONFIG_PATH: path.join(SUPERSET_HOME_DIR, "config.json"),
+			SUPERSET_AUTH_CONFIG_PATH: path.join(HOST_HOME_DIR, "config.json"),
+			// Fleet: a named build's host lives in the official app's home, but signs in with this app's token.
+			HOST_AUTH_TOKEN_PATH: path.join(SUPERSET_HOME_DIR, "auth-token.enc"),
 			SUPERSET_API_URL: config.cloudApiUrl,
 			// Namespaced so terminals/agents spawned by the host service don't
 			// inherit a generic SENTRY_DSN — third-party tools with a Sentry SDK
@@ -1550,6 +1603,17 @@ export class HostServiceCoordinator extends EventEmitter {
 			return;
 		}
 
+		if (
+			!mayReapHost({
+				sharedHost: servesOfficialHost,
+				ppid: identity.ppid,
+				ownPid: process.pid,
+			})
+		) {
+			throw new Error(
+				`host pid=${manifest.pid} belongs to a running app (parent ${identity.ppid}) and is not answering; retrying`,
+			);
+		}
 		log.warn(
 			`[host-service:${organizationId}] manifest pid=${manifest.pid} at ${manifest.endpoint} is alive but unhealthy; SIGKILLing it before spawning`,
 		);

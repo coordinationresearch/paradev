@@ -17,8 +17,6 @@ import type { TerminalAgentBinding } from "renderer/hooks/host-service/useTermin
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { useSetDefaultUsageAccount } from "renderer/routes/_authenticated/components/AgentAccounts/hooks/useSetDefaultUsageAccount";
 import {
-	MENU_PANEL_CLASS,
-	MENU_ROW_CLASS,
 	PILL_CHEVRON_CLASS,
 	PILL_TRIGGER_CLASS,
 } from "renderer/routes/_authenticated/components/AgentComposer/constants";
@@ -141,11 +139,7 @@ export function UsageAccountMenu({
 					</button>
 				)}
 			</DropdownMenuTrigger>
-			<DropdownMenuContent
-				align={align}
-				className={cn(MENU_PANEL_CLASS, "w-[280px] p-1")}
-				side="top"
-			>
+			<DropdownMenuContent align={align} className="w-[280px]" side="top">
 				{accounts.length > 1 && (
 					<DropdownMenuLabel className="px-2 py-1.5 font-normal text-[11px] text-muted-foreground">
 						<Trans>Continue this chat on another login</Trans>
@@ -157,7 +151,7 @@ export function UsageAccountMenu({
 					const window = tightest(account);
 					return (
 						<DropdownMenuItem
-							className={cn(MENU_ROW_CLASS, "h-auto items-center py-1.5")}
+							className="items-center"
 							disabled={
 								isCurrent || signedOut || setDefault.isPending || !onSwitch
 							}
@@ -193,10 +187,7 @@ export function UsageAccountMenu({
 					);
 				})}
 				{accounts.length > 0 && <DropdownMenuSeparator />}
-				<DropdownMenuItem
-					className={MENU_ROW_CLASS}
-					onSelect={openAccountSettings}
-				>
+				<DropdownMenuItem onSelect={openAccountSettings}>
 					<ArrowUpRight className="size-3.5" />
 					{accounts.length > 1 ? (
 						<Trans>Manage accounts</Trans>

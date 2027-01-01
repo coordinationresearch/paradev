@@ -5,6 +5,10 @@ import {
 	type PluginMentionOption,
 	pluginMentionText,
 } from "renderer/components/PluginMention";
+import {
+	FLEET_NAME_NODE,
+	fleetNameText,
+} from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetNameNode";
 
 /**
  * Serializes Tiptap editor content to plain text for submission.
@@ -34,6 +38,11 @@ export function serializeEditorToText(
 				const handle = pluginMentionText(child.attrs.name as string);
 				parts.push(
 					needsSeparatorAfterMention(blockNode, index) ? `${handle} ` : handle,
+				);
+			} else if (child.type.name === FLEET_NAME_NODE) {
+				const name = fleetNameText(child.attrs);
+				parts.push(
+					needsSeparatorAfterMention(blockNode, index) ? `${name} ` : name,
 				);
 			} else if (child.type.name === "slash-command") {
 				const cmdName = child.attrs.name as string;

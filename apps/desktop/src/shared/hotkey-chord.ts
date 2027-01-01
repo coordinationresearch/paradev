@@ -133,6 +133,8 @@ export interface KeyChordInput {
  */
 export interface ForwardedKey extends KeyChordInput {
 	key: string;
+	/** Fleet: the key is held, so a switch such as clean mode flips once. */
+	repeat?: true;
 }
 
 /**

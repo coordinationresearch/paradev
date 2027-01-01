@@ -16,7 +16,7 @@ export function SearchResultsBanner({
 	const hasMatches = matchCount > 0;
 
 	return (
-		<div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background/95 px-6 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+		<div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-6 py-2">
 			<p className="flex-1 truncate text-xs text-muted-foreground">
 				{hasMatches ? (
 					<Plural

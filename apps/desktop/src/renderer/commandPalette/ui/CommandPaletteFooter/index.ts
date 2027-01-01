@@ -1,1 +1,0 @@
-export { CommandPaletteFooter } from "./CommandPaletteFooter";

@@ -1,7 +1,42 @@
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+index a25db7918f195250e345bc25c587b3f4d11f9dcb..c66b46f7a6856caa0884f55954f1463c728d2467 100644
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -103,6 +103,8 @@ interface ToasterProps {
+     richColors?: boolean;
+     expand?: boolean;
+     duration?: number;
++    durationFor?: (toast: ToastT) => number | undefined;
++    isHeld?: (toast: ToastT) => boolean;
+     gap?: number;
+     visibleToasts?: number;
+     closeButton?: boolean;
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index a25db7918f195250e345bc25c587b3f4d11f9dcb..c66b46f7a6856caa0884f55954f1463c728d2467 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -103,6 +103,8 @@ interface ToasterProps {
+     richColors?: boolean;
+     expand?: boolean;
+     duration?: number;
++    durationFor?: (toast: ToastT) => number | undefined;
++    isHeld?: (toast: ToastT) => boolean;
+     gap?: number;
+     visibleToasts?: number;
+     closeButton?: boolean;
 diff --git a/dist/index.js b/dist/index.js
-index 394dbc2272f43b84642b0f9d5cc7eb1eacb0ffb3..1ff45a362ecee5b105cf929ce3f7e65b0d811b25 100644
+index 394dbc2272f43b84642b0f9d5cc7eb1eacb0ffb3..eb9506b6ac1e57728a7a4677df01453589254373 100644
 --- a/dist/index.js
 +++ b/dist/index.js
+@@ -499,7 +499,7 @@ function getDefaultSwipeDirections(position) {
+ }
+ const Toast = (props)=>{
+     var _toast_classNames, _toast_classNames1, _toast_classNames2, _toast_classNames3, _toast_classNames4, _toast_classNames5, _toast_classNames6, _toast_classNames7, _toast_classNames8;
+-    const { invert: ToasterInvert, toast, unstyled, interacting, setHeights, visibleToasts, heights, index, toasts, expanded, removeToast, defaultRichColors, closeButton: closeButtonFromToaster, style, cancelButtonStyle, actionButtonStyle, className = '', descriptionClassName = '', duration: durationFromToaster, position, gap, expandByDefault, classNames, icons, closeButtonAriaLabel = 'Close toast' } = props;
++    const { invert: ToasterInvert, toast, unstyled, interacting, setHeights, visibleToasts, heights, index, toasts, expanded, isHeld, removeToast, defaultRichColors, closeButton: closeButtonFromToaster, style, cancelButtonStyle, actionButtonStyle, className = '', descriptionClassName = '', duration: durationFromToaster, position, gap, expandByDefault, classNames, icons, closeButtonAriaLabel = 'Close toast' } = props;
+     const [swipeDirection, setSwipeDirection] = React__default.default.useState(null);
+     const [swipeOutDirection, setSwipeOutDirection] = React__default.default.useState(null);
+     const [mounted, setMounted] = React__default.default.useState(false);
 @@ -562,7 +562,7 @@ const Toast = (props)=>{
          position
      ]);
@@ -11,7 +46,24 @@ index 394dbc2272f43b84642b0f9d5cc7eb1eacb0ffb3..1ff45a362ecee5b105cf929ce3f7e65b
      offset.current = React__default.default.useMemo(()=>heightIndex * gap + toastsHeightBefore, [
          heightIndex,
          toastsHeightBefore
-@@ -846,7 +846,7 @@ const Toast = (props)=>{
+@@ -671,7 +671,7 @@ const Toast = (props)=>{
+                 deleteToast();
+             }, remainingTime.current);
+         };
+-        if (expanded || interacting || isDocumentHidden) {
++        if (expanded || interacting || isDocumentHidden || isHeld) {
+             pauseTimer();
+         } else {
+             startTimer();
+@@ -683,6 +683,7 @@ const Toast = (props)=>{
+         toast,
+         toastType,
+         isDocumentHidden,
++        isHeld,
+         deleteToast
+     ]);
+     React__default.default.useEffect(()=>{
+@@ -846,7 +847,7 @@ const Toast = (props)=>{
              (_toastRef_current = toastRef.current) == null ? void 0 : _toastRef_current.style.setProperty('--swipe-amount-x', `${swipeAmount.x}px`);
              (_toastRef_current1 = toastRef.current) == null ? void 0 : _toastRef_current1.style.setProperty('--swipe-amount-y', `${swipeAmount.y}px`);
          }
@@ -20,10 +72,29 @@ index 394dbc2272f43b84642b0f9d5cc7eb1eacb0ffb3..1ff45a362ecee5b105cf929ce3f7e65b
          "aria-label": closeButtonAriaLabel,
          "data-disabled": disabled,
          "data-close-button": true,
+@@ -1217,7 +1218,8 @@ const Toaster = /*#__PURE__*/ React__default.default.forwardRef(function Toaster
+                 index: index,
+                 toast: toast,
+                 defaultRichColors: richColors,
+-                duration: (_toastOptions_duration = toastOptions == null ? void 0 : toastOptions.duration) != null ? _toastOptions_duration : duration,
++                duration: (_toastOptions_duration = (props.durationFor == null ? void 0 : props.durationFor.call(props, toast)) ?? (toastOptions == null ? void 0 : toastOptions.duration)) != null ? _toastOptions_duration : duration,
++                isHeld: props.isHeld == null ? void 0 : props.isHeld.call(props, toast),
+                 className: toastOptions == null ? void 0 : toastOptions.className,
+                 descriptionClassName: toastOptions == null ? void 0 : toastOptions.descriptionClassName,
+                 invert: invert,
 diff --git a/dist/index.mjs b/dist/index.mjs
-index c124f821a68f7070647a5a04441d0caa53689662..0ff462f71f4d545b4221da78167ed088ea3e6f33 100644
+index c124f821a68f7070647a5a04441d0caa53689662..e52344c7024a7100877e2fc12ab4a07cfa09f0e7 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
+@@ -492,7 +492,7 @@ function getDefaultSwipeDirections(position) {
+ }
+ const Toast = (props)=>{
+     var _toast_classNames, _toast_classNames1, _toast_classNames2, _toast_classNames3, _toast_classNames4, _toast_classNames5, _toast_classNames6, _toast_classNames7, _toast_classNames8;
+-    const { invert: ToasterInvert, toast, unstyled, interacting, setHeights, visibleToasts, heights, index, toasts, expanded, removeToast, defaultRichColors, closeButton: closeButtonFromToaster, style, cancelButtonStyle, actionButtonStyle, className = '', descriptionClassName = '', duration: durationFromToaster, position, gap, expandByDefault, classNames, icons, closeButtonAriaLabel = 'Close toast' } = props;
++    const { invert: ToasterInvert, toast, unstyled, interacting, setHeights, visibleToasts, heights, index, toasts, expanded, isHeld, removeToast, defaultRichColors, closeButton: closeButtonFromToaster, style, cancelButtonStyle, actionButtonStyle, className = '', descriptionClassName = '', duration: durationFromToaster, position, gap, expandByDefault, classNames, icons, closeButtonAriaLabel = 'Close toast' } = props;
+     const [swipeDirection, setSwipeDirection] = React.useState(null);
+     const [swipeOutDirection, setSwipeOutDirection] = React.useState(null);
+     const [mounted, setMounted] = React.useState(false);
 @@ -555,7 +555,7 @@ const Toast = (props)=>{
          position
      ]);
@@ -33,7 +104,24 @@ index c124f821a68f7070647a5a04441d0caa53689662..0ff462f71f4d545b4221da78167ed088
      offset.current = React.useMemo(()=>heightIndex * gap + toastsHeightBefore, [
          heightIndex,
          toastsHeightBefore
-@@ -839,7 +839,7 @@ const Toast = (props)=>{
+@@ -664,7 +664,7 @@ const Toast = (props)=>{
+                 deleteToast();
+             }, remainingTime.current);
+         };
+-        if (expanded || interacting || isDocumentHidden) {
++        if (expanded || interacting || isDocumentHidden || isHeld) {
+             pauseTimer();
+         } else {
+             startTimer();
+@@ -676,6 +676,7 @@ const Toast = (props)=>{
+         toast,
+         toastType,
+         isDocumentHidden,
++        isHeld,
+         deleteToast
+     ]);
+     React.useEffect(()=>{
+@@ -839,7 +840,7 @@ const Toast = (props)=>{
              (_toastRef_current = toastRef.current) == null ? void 0 : _toastRef_current.style.setProperty('--swipe-amount-x', `${swipeAmount.x}px`);
              (_toastRef_current1 = toastRef.current) == null ? void 0 : _toastRef_current1.style.setProperty('--swipe-amount-y', `${swipeAmount.y}px`);
          }
@@ -42,3 +130,13 @@ index c124f821a68f7070647a5a04441d0caa53689662..0ff462f71f4d545b4221da78167ed088
          "aria-label": closeButtonAriaLabel,
          "data-disabled": disabled,
          "data-close-button": true,
+@@ -1210,7 +1211,8 @@ const Toaster = /*#__PURE__*/ React.forwardRef(function Toaster(props, ref) {
+                 index: index,
+                 toast: toast,
+                 defaultRichColors: richColors,
+-                duration: (_toastOptions_duration = toastOptions == null ? void 0 : toastOptions.duration) != null ? _toastOptions_duration : duration,
++                duration: (_toastOptions_duration = (props.durationFor == null ? void 0 : props.durationFor.call(props, toast)) ?? (toastOptions == null ? void 0 : toastOptions.duration)) != null ? _toastOptions_duration : duration,
++                isHeld: props.isHeld == null ? void 0 : props.isHeld.call(props, toast),
+                 className: toastOptions == null ? void 0 : toastOptions.className,
+                 descriptionClassName: toastOptions == null ? void 0 : toastOptions.descriptionClassName,
+                 invert: invert,

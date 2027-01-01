@@ -1,0 +1,1 @@
+export { tabsThatFit } from "./tabsThatFit";

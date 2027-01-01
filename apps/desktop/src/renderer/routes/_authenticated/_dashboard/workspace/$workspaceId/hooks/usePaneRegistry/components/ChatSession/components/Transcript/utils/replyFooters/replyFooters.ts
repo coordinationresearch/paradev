@@ -25,9 +25,12 @@ export function replyFooters(rows: readonly TranscriptRow[]): TranscriptRow[] {
 	let last: AgentMessage | undefined;
 	let running = false;
 	let partial = false;
+	let changedTurnId: string | undefined;
+	let worked: Extract<TranscriptRow, { kind: "working" }> | undefined;
 
 	function endTurn() {
 		if (last && !running && (partial || last.completedAtMs !== undefined)) {
+			if (worked) placed.splice(placed.lastIndexOf(worked), 1);
 			placed.push({
 				kind: "reply_footer",
 				key: `reply_footer:${last.id}`,
@@ -35,12 +38,16 @@ export function replyFooters(rows: readonly TranscriptRow[]): TranscriptRow[] {
 				item: last,
 				replyIds: [...ids],
 				partial,
+				...(changedTurnId === undefined ? {} : { changedTurnId }),
+				...(worked && { worked }),
 			});
 		}
 		last = undefined;
 		ids.clear();
 		running = false;
 		partial = false;
+		changedTurnId = undefined;
+		worked = undefined;
 	}
 
 	for (const row of rows) {
@@ -52,7 +59,9 @@ export function replyFooters(rows: readonly TranscriptRow[]): TranscriptRow[] {
 		if (row.kind === "working") {
 			running = row.running;
 			partial ||= row.stopped;
+			if (!row.running && !row.groupStart) worked = row;
 		}
+		if (row.kind === "changed_files") changedTurnId = row.turnId;
 		if (row.kind === "turn_status" && !leadingStop) partial = true;
 		if (
 			row.kind === "item" &&

@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
 	type TerminalAgentBindingPersistence,
 	TerminalAgentStore,
@@ -26,6 +29,72 @@ describe("TerminalAgentStore", () => {
 				agentSessionId: "s1",
 				occurredAt: NOW + 100,
 			});
+
+		it("drops a child that was stopped partway on the parent's next event", () => {
+			const dir = mkdtempSync(join(tmpdir(), "stopped-child-"));
+			const line = (type: string, text: string, at = NOW + 300) =>
+				`${JSON.stringify({ type, timestamp: new Date(at).toISOString(), message: { content: [{ type: "text", text }] } })}\n`;
+			const start = (id: string, transcript: string) => {
+				const transcriptPath = join(dir, `${id}.jsonl`);
+				writeFileSync(transcriptPath, transcript);
+				store.recordSubagentEvent({
+					terminalId: "t1",
+					workspaceId: WORKSPACE,
+					eventType: "SubagentStart",
+					subagentId: id,
+					transcriptPath,
+					occurredAt: NOW + 200,
+				});
+			};
+			const live = () =>
+				store.listByWorkspace(WORKSPACE)[0]?.subagents?.map(({ id }) => id);
+			const marker = "[Request interrupted by user for tool use]";
+			const bookkeeping = `${JSON.stringify({ type: "attachment", data: "x".repeat(50_000) })}\n`;
+			try {
+				attach();
+				start("stopped", line("assistant", "Hi") + line("user", marker));
+				start("bookkeeping", line("user", marker) + bookkeeping);
+				start("resumed", line("user", marker) + line("assistant", "Hi"));
+				start("straggler", line("user", marker, NOW + 100));
+				start("resuming", line("user", marker, NOW - 60_000));
+				start("asked", line("user", `${marker} is what I saw. Why?`));
+				expect(live()).toHaveLength(6);
+				attach();
+				expect(live()).toEqual(["resumed", "resuming", "asked"]);
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
+
+		it("names a child whose name was written after its start", () => {
+			const dir = mkdtempSync(join(tmpdir(), "late-name-"));
+			const names = () =>
+				store
+					.listByWorkspace(WORKSPACE)[0]
+					?.subagents?.map(({ description }) => description);
+			try {
+				attach();
+				store.recordSubagentEvent({
+					terminalId: "t1",
+					workspaceId: WORKSPACE,
+					eventType: "SubagentStart",
+					subagentId: "a1",
+					transcriptPath: join(dir, "agent-a1.jsonl"),
+					occurredAt: NOW + 200,
+				});
+				expect(names()).toEqual([undefined]);
+				writeFileSync(
+					join(dir, "agent-a1.meta.json"),
+					JSON.stringify({ description: "Check the narrow chat" }),
+				);
+				expect(store.getSubagent("t1", "a1")?.description).toBe(
+					"Check the narrow chat",
+				);
+				expect(names()).toEqual(["Check the narrow chat"]);
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		});
 
 		it("tracks a subagent from SubagentStart until SubagentStop without touching the parent", () => {
 			attach();
@@ -158,6 +227,36 @@ describe("TerminalAgentStore", () => {
 				occurredAt: NOW - 11 * 60_000,
 			});
 			expect(store.get("t1")?.subagents).toBeUndefined();
+		});
+
+		it("names a subagent once its harness has written the name", () => {
+			attach();
+			const folder = mkdtempSync(join(tmpdir(), "subagent-name-"));
+			const event = (eventType: string, occurredAt: number) =>
+				store.recordSubagentEvent({
+					terminalId: "t1",
+					workspaceId: WORKSPACE,
+					eventType,
+					subagentId: "a1",
+					agentType: "Explore",
+					transcriptPath: join(folder, "agent-a1.jsonl"),
+					occurredAt,
+				});
+			try {
+				event("SubagentStart", NOW + 200);
+				expect(store.get("t1")?.subagents?.[0]?.description).toBeUndefined();
+				writeFileSync(
+					join(folder, "agent-a1.meta.json"),
+					JSON.stringify({ description: "Read the plan" }),
+				);
+				event("PostToolUse", NOW + 300);
+			} finally {
+				rmSync(folder, { recursive: true });
+			}
+			event("PostToolUse", NOW + 400);
+			expect(store.get("t1")?.subagents?.[0]?.description).toBe(
+				"Read the plan",
+			);
 		});
 
 		it("reports a child's permission prompt as the terminal's state until the child moves on", () => {
@@ -434,6 +533,38 @@ describe("TerminalAgentStore", () => {
 
 		expect(store.get("t1")).toBeUndefined();
 		expect(store.listByWorkspace(WORKSPACE)).toHaveLength(0);
+	});
+
+	it("keeps the agent when another session in its terminal says goodbye", () => {
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Attached",
+			agentId: "claude",
+			agentSessionId: "s1",
+			occurredAt: 100,
+		});
+		// `claude mcp list` run by the agent: a SessionEnd with an id of its
+		// own and no SessionStart before it.
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Detached",
+			agentId: "claude",
+			agentSessionId: "other",
+			occurredAt: 200,
+		});
+		expect(store.get("t1")?.agentSessionId).toBe("s1");
+
+		store.recordEvent({
+			terminalId: "t1",
+			workspaceId: WORKSPACE,
+			eventType: "Detached",
+			agentId: "claude",
+			agentSessionId: "s1",
+			occurredAt: 300,
+		});
+		expect(store.get("t1")).toBeUndefined();
 	});
 
 	it("records a Failed event on the binding instead of deleting it", () => {

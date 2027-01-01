@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import type { LayoutNode, WorkspaceState } from "@superset/panes";
+import {
+	createWorkspaceStore,
+	type LayoutNode,
+	type WorkspaceState,
+} from "@superset/panes";
+import { NEW_TAB_PANE } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/components/RightPaneNewTab/constants";
 import type { PaneViewerData } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
 import {
 	applyPaneLayoutOp,
@@ -495,6 +500,22 @@ describe("applyPaneLayoutOp", () => {
 		expect(showSidebar).toBe(false);
 		expect(areas.sidebar.tabs.some((tab) => tab.id === tabId)).toBe(true);
 		expect(areas.sidebar.activeTabId).toBe("side-1");
+	});
+
+	test("open in the background takes the place of a lone New Tab", () => {
+		const tools = createWorkspaceStore<PaneViewerData>();
+		tools.getState().addTab({ panes: [NEW_TAB_PANE] });
+		const { tabs, activeTabId } = tools.getState();
+		const { areas, tabId, showSidebar } = applyPaneLayoutOp(
+			{ ...fixture(), sidebar: { version: 1, tabs, activeTabId } },
+			{ type: "open", tool: "files", background: true },
+			() => "files",
+		);
+		expect(showSidebar).toBe(false);
+		expect(areas.sidebar.activeTabId).toBe(tabId ?? "missing");
+		expect(areas.sidebar.tabs.map((tab) => tab.id)).toEqual([
+			tabId ?? "missing",
+		]);
 	});
 
 	test("open file shows it in the editor at the requested line", () => {

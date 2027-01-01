@@ -69,7 +69,7 @@ export function ChatHistoryPicker({
 				<div className="flex min-w-0 items-center gap-1.5">{children}</div>
 			</PopoverAnchor>
 			<StopHeaderEvents>
-				<PopoverContent align="start" className="w-80 p-2">
+				<PopoverContent pointer={false} align="start" className="w-80 p-2">
 					<div className="pb-2 text-sm font-medium">
 						<Trans>Chat history</Trans>
 					</div>

@@ -1,9 +1,9 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { ChatState, Message } from "@superset/chats-core";
-import { formatClockTime } from "@superset/i18n/format";
 import { useFormat } from "@superset/i18n/react";
 import { useState } from "react";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { DevFace } from "renderer/routes/_authenticated/_dashboard/chats/components/DevFace";
 import { useEventSourceLabel } from "../../hooks/useEventSourceLabel";
 import type { EventStretch } from "../../utils/eventStretches";
@@ -104,8 +104,6 @@ export function EventSummary({
 				}),
 			}),
 	].filter((line): line is string => !!line);
-	const from = formatClockTime(new Date(counts.from));
-	const to = formatClockTime(new Date(counts.to));
 	const shownCards = open ? stretch.events : counts.told;
 
 	return (
@@ -117,9 +115,7 @@ export function EventSummary({
 				<div className="flex w-[min(480px,70%)] min-w-0 flex-col items-start">
 					<div className="mb-0.5 flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
 						<span>{devName}</span>
-						<span className="tabular-nums">
-							{from === to ? from : `${from} – ${to}`}
-						</span>
+						<TimeAgo at={counts.lastAt} className="tabular-nums" />
 					</div>
 					<div className="flex w-full min-w-0 flex-col gap-0.5 rounded-2xl border border-dashed border-border px-3.5 py-2.5 text-sm text-muted-foreground">
 						{lines.map((line) => (

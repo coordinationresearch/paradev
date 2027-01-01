@@ -1,6 +1,7 @@
 "use client";
 
 import { useLingui } from "@lingui/react/macro";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
 import { cn } from "@superset/ui/utils";
 import { useEffect, useRef } from "react";
 import type { MessageEmojiSuggestion } from "../../../../types";
@@ -33,7 +34,11 @@ export function EmojiMenu({
 			ref={listRef}
 			role="listbox"
 			aria-label={t({ message: "Emoji" })}
-			className="relative z-50 max-h-80 w-full overflow-y-auto rounded-xl bg-popover p-1 shadow-xl ring-1 ring-border"
+			data-menu-panel=""
+			className={cn(
+				MENU_PANEL_CLASS,
+				"relative max-h-80 w-full overflow-y-auto p-1",
+			)}
 		>
 			{suggestions.map((suggestion, index) => (
 				// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handled by the editor
@@ -44,7 +49,7 @@ export function EmojiMenu({
 					data-index={index}
 					aria-selected={index === selectedIndex}
 					className={cn(
-						"flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-sm",
+						"flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 py-1 text-sm",
 						index === selectedIndex
 							? "bg-accent text-accent-foreground"
 							: "text-foreground",

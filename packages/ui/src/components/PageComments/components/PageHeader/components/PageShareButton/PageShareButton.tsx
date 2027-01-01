@@ -2,6 +2,7 @@
 
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Share2 } from "lucide-react";
+import { HEADER_PILL_ANCHOR_CLASS } from "../../../../../../lib/header-pill";
 import { Button } from "../../../../../ui/button";
 import type {
 	PageHeaderActions,
@@ -23,6 +24,8 @@ interface PageShareButtonProps {
 	sharing: PageHeaderActions["sharing"];
 	compact?: boolean;
 	labelClassName?: string;
+	/** Another control opens it, and the button only holds the popover's place. */
+	isAnchor?: boolean;
 	now?: Date;
 }
 
@@ -38,6 +41,7 @@ export function PageShareButton({
 	sharing,
 	compact = false,
 	labelClassName,
+	isAnchor = false,
 	now,
 }: PageShareButtonProps) {
 	const { t } = useLingui();
@@ -67,10 +71,13 @@ export function PageShareButton({
 			<Button
 				variant="ghost"
 				size="xs"
+				data-pill-anchor={isAnchor ? "" : undefined}
 				className={
-					compact
-						? "h-6 gap-1 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-						: "gap-1.5"
+					isAnchor
+						? HEADER_PILL_ANCHOR_CLASS
+						: compact
+							? "h-6 gap-1 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+							: "gap-1.5"
 				}
 				aria-label={label}
 				title={label}

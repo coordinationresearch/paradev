@@ -2,17 +2,24 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { FONT_SETTINGS_QUERY_KEY } from "renderer/lib/font-settings";
 import {
+	clearTerminalAppearance,
 	getDefaultTerminalAppearance,
 	resolveTerminalAppearance,
 	type TerminalAppearance,
 } from "renderer/lib/terminal/appearance";
 import { detectInstalledNerdFontFamilies } from "renderer/lib/terminal/appearance/installed-nerd-fonts";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { useMaxGlassTheme } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useMaxGlassTheme";
 import { useTerminalTheme } from "renderer/stores/theme";
 
 const fallbackTheme = getDefaultTerminalAppearance().theme;
 
-export function useTerminalAppearance(): TerminalAppearance {
+/** `clearsOnGlass` when what is around the terminal draws the ground under it. */
+export function useTerminalAppearance({
+	clearsOnGlass = false,
+} = {}): TerminalAppearance {
+	const maxGlassTheme = useMaxGlassTheme();
+	const glassTheme = clearsOnGlass ? maxGlassTheme : null;
 	const terminalTheme = useTerminalTheme();
 	const { data: fontSettings } = useQuery({
 		queryKey: FONT_SETTINGS_QUERY_KEY,
@@ -30,6 +37,13 @@ export function useTerminalAppearance(): TerminalAppearance {
 
 	return useMemo(() => {
 		const theme = terminalTheme ?? fallbackTheme;
-		return resolveTerminalAppearance(theme, fontSettings, installedIconFonts);
-	}, [terminalTheme, fontSettings, installedIconFonts]);
+		const appearance = resolveTerminalAppearance(
+			theme,
+			fontSettings,
+			installedIconFonts,
+		);
+		return glassTheme
+			? clearTerminalAppearance(appearance, glassTheme)
+			: appearance;
+	}, [terminalTheme, fontSettings, installedIconFonts, glassTheme]);
 }

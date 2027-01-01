@@ -44,7 +44,7 @@ export function MachineSizePicker({
 			<DropdownMenuContent align="start" className="w-64">
 				<DropdownMenuItem
 					onSelect={() => onChange(null)}
-					className="items-start gap-2"
+					className="items-start"
 				>
 					<LuCpu className="mt-0.5 size-4 shrink-0" />
 					<span className="flex-1">
@@ -56,7 +56,7 @@ export function MachineSizePicker({
 					<DropdownMenuItem
 						key={option.size}
 						onSelect={() => onChange(option.size)}
-						className="items-start gap-2"
+						className="items-start"
 					>
 						<LuCpu className="mt-0.5 size-4 shrink-0" />
 						<span className="flex min-w-0 flex-1 items-baseline gap-1.5">

@@ -547,10 +547,30 @@ describe("host window key forwarding", () => {
 			expect(forwarded).toEqual([cmdW]);
 			// Not a forwardable chord: the page keeps it.
 			expect(press({ ...cmdW, key: "c", code: "KeyC" })).toBe(false);
-			expect(forwarded).toHaveLength(1);
+			expect(forwarded.slice(1)).toMatchObject([{ key: "Meta", meta: false }]);
 		} finally {
 			browserManager.off(`host-key-forward:${wc.id}`, listener);
 			browserManager.setForwardableChords([]);
+		}
+	});
+
+	test("reports ⌘ going down and up in a subframe, which still gets it", () => {
+		const { wc, press } = makeHostWindow({ parent: {} });
+		const forwarded: { key: string; meta: boolean }[] = [];
+		const listener = (key: { key: string; meta: boolean }) =>
+			forwarded.push(key);
+		browserManager.on(`host-key-forward:${wc.id}`, listener);
+		try {
+			const command = { ...cmdW, key: "Meta", code: "MetaLeft" };
+			expect(press(command)).toBe(false);
+			expect(press({ ...command, isAutoRepeat: true })).toBe(false);
+			expect(press({ ...command, type: "keyUp" })).toBe(false);
+			expect(forwarded.map(({ key, meta }) => [key, meta])).toEqual([
+				["Meta", true],
+				["Meta", false],
+			]);
+		} finally {
+			browserManager.off(`host-key-forward:${wc.id}`, listener);
 		}
 	});
 

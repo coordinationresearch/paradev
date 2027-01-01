@@ -32,11 +32,7 @@ export function SettingSelect({
 			</SelectTrigger>
 			<SelectContent align="end">
 				{options.map((option) => (
-					<SelectItem
-						key={option.value}
-						value={option.value}
-						className="text-xs"
-					>
+					<SelectItem key={option.value} value={option.value}>
 						{option.label}
 					</SelectItem>
 				))}

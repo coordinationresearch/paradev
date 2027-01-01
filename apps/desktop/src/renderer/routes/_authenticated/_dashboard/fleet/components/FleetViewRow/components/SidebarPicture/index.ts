@@ -1,0 +1,1 @@
+export { SidebarPicture } from "./SidebarPicture";

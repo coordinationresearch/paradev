@@ -823,6 +823,7 @@ export function useDashboardSidebarData() {
 								name: repoProject.name,
 								iconUrl: repoProject.iconUrl,
 								color: null,
+								kind: "cloud-repo" as const,
 							},
 						]
 					: [],

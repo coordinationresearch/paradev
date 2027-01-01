@@ -26,7 +26,7 @@ export function ContentError({ error }: ErrorComponentProps) {
 	}, [error]);
 
 	return (
-		<div className="flex h-full min-h-0 min-w-0 w-full overflow-auto bg-background p-4">
+		<div className="flex h-full min-h-0 min-w-0 w-full overflow-auto bg-[var(--fleet-inner-ground)] p-4">
 			<div className="m-auto flex w-full min-w-0 max-w-md shrink-0 flex-col items-center gap-4">
 				<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-destructive/10">
 					<HiExclamationTriangle className="h-6 w-6 text-destructive" />

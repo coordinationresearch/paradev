@@ -120,7 +120,10 @@ export function DeviceView({
 	}, [expanded]);
 
 	return (
-		<div ref={rootRef} className="flex size-full flex-col bg-background">
+		<div
+			ref={rootRef}
+			className="flex size-full flex-col bg-[var(--fleet-inner-ground)]"
+		>
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				{!expanded && picker}
 				<DeviceActions

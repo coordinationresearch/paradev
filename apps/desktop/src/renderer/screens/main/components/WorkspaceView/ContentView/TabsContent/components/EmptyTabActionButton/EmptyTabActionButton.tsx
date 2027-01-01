@@ -6,6 +6,8 @@ import type { IconType } from "react-icons";
 interface EmptyTabActionButtonProps {
 	label: string;
 	display: string[];
+	/** Fleet: quiet words where the other rows have their keys. */
+	note?: string;
 	icon: IconType;
 	onClick: () => void;
 	className?: string;
@@ -14,6 +16,7 @@ interface EmptyTabActionButtonProps {
 export function EmptyTabActionButton({
 	label,
 	display,
+	note,
 	icon: Icon,
 	onClick,
 	className,
@@ -34,7 +37,12 @@ export function EmptyTabActionButton({
 				</span>
 				<span>{label}</span>
 			</span>
-			<KbdGroup className="ml-2 shrink-0">
+			{note && (
+				<span className="ml-2 shrink-0 font-normal text-muted-foreground text-xs">
+					{note}
+				</span>
+			)}
+			<KbdGroup className={cn("ml-2 shrink-0", note && "hidden")}>
 				{display.map((key) => (
 					<Kbd
 						key={`${label}-${key}`}

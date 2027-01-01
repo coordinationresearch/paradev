@@ -24,6 +24,9 @@ import {
 	LuX,
 } from "react-icons/lu";
 import { useUserPreferences } from "renderer/hooks/useUserPreferences";
+import { FleetTierMenuItems } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetTierMenuItems";
+import { useAfterMenu } from "renderer/routes/_authenticated/_dashboard/fleet/hooks/useAfterMenu";
+import { FLEET_HIDDEN } from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectTiers";
 import { useDashboardSidebarProjectGroups } from "../../../../providers/DashboardSidebarProjectGroupsProvider";
 import type { DashboardSidebarProject } from "../../../../types";
 
@@ -32,6 +35,7 @@ interface DashboardSidebarProjectContextMenuProps {
 	/** A `cloud-repo` stand-in has no checkout, settings or name of its own. */
 	kind?: DashboardSidebarProject["kind"];
 	groupId: string | null;
+	onNewWorkspace: () => void; // Fleet
 	onCreateSection: () => void;
 	onImportWorktrees: () => void;
 	onOpenInFinder: () => void;
@@ -47,6 +51,7 @@ export function DashboardSidebarProjectContextMenu({
 	projectId,
 	kind,
 	groupId,
+	onNewWorkspace,
 	onCreateSection,
 	onImportWorktrees,
 	onOpenInFinder,
@@ -63,10 +68,27 @@ export function DashboardSidebarProjectContextMenu({
 		useDashboardSidebarProjectGroups();
 	const currentGroup = groups.find((group) => group.id === groupId) ?? null;
 	const currentGroupName = currentGroup?.name;
+	const newWorkspace = useAfterMenu(onNewWorkspace); // Fleet
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-			<ContextMenuContent onCloseAutoFocus={(event) => event.preventDefault()}>
+			<ContextMenuTrigger
+				asChild
+				// Fleet: a right press leaves the keyboard where the user was typing.
+				onMouseDown={(event) => event.button === 2 && event.preventDefault()}
+			>
+				{children}
+			</ContextMenuTrigger>
+			<ContextMenuContent
+				onCloseAutoFocus={(event) => {
+					if (!newWorkspace.onCloseAutoFocus()) event.preventDefault();
+				}}
+			>
+				{/* Fleet: a right click starts a session in the project. */}
+				<ContextMenuItem onSelect={newWorkspace.onSelect}>
+					<LuPlus className="size-4 mr-2" />
+					<Trans>New workspace</Trans>
+				</ContextMenuItem>
+				<ContextMenuSeparator />
 				{hasCheckout && (
 					<>
 						<ContextMenuItem onSelect={onRename}>
@@ -112,7 +134,7 @@ export function DashboardSidebarProjectContextMenu({
 					</>
 				)}
 				<ContextMenuSub>
-					<ContextMenuSubTrigger>
+					<ContextMenuSubTrigger disabled={groupId === FLEET_HIDDEN}>
 						<LuList className="size-4 mr-2" />
 						<Trans>Section</Trans>
 					</ContextMenuSubTrigger>
@@ -145,10 +167,13 @@ export function DashboardSidebarProjectContextMenu({
 					</ContextMenuSubContent>
 				</ContextMenuSub>
 				<ContextMenuSeparator />
-				<ContextMenuItem onSelect={onHide}>
-					<LuEyeOff className="size-4 mr-2" />
-					<Trans>Hide from Sidebar</Trans>
-				</ContextMenuItem>
+				<FleetTierMenuItems projectId={projectId} groupId={groupId} />
+				{groupId !== FLEET_HIDDEN && (
+					<ContextMenuItem onSelect={onHide}>
+						<LuEyeOff className="size-4 mr-2" />
+						<Trans>Hide from Sidebar</Trans>
+					</ContextMenuItem>
+				)}
 				{onDelete ? (
 					<ContextMenuItem variant="destructive" onSelect={onDelete}>
 						<LuTrash2 className="size-4 mr-2" />

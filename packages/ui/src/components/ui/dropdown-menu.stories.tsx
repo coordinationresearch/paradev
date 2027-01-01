@@ -94,6 +94,106 @@ export const Default: Story = {
 	),
 };
 
+export const Scrolled: Story = {
+	args: { defaultOpen: true },
+	render: (args) => (
+		<DropdownMenu {...args}>
+			<DropdownMenuTrigger asChild>
+				<Button variant="outline">Base branch</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start" className="max-h-40 w-60">
+				{["main", "develop", "release/2.4", "fix/terminal-resize"].map(
+					(branch) => (
+						<DropdownMenuItem key={branch}>{branch}</DropdownMenuItem>
+					),
+				)}
+				<DropdownMenuSeparator />
+				<DropdownMenuItem>Browse all branches</DropdownMenuItem>
+				<DropdownMenuItem>Fetch from origin</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	),
+	play: async () => {
+		const menu = await within(document.body).findByRole("menu");
+		await waitFor(() => {
+			menu.scrollTop = menu.scrollHeight;
+			expect(menu.scrollTop).toBeGreaterThan(0);
+			const pointer = menu.querySelector("[data-menu-pointer]");
+			const box = pointer?.getBoundingClientRect();
+			if (!box) throw new Error("The menu has no pointer");
+			expect(box.bottom).toBeLessThanOrEqual(
+				menu.getBoundingClientRect().top + 1,
+			);
+			expect(
+				pointer?.contains(
+					document.elementFromPoint(
+						box.left + box.width / 2,
+						box.top + box.height / 2,
+					),
+				),
+			).toBe(true);
+		});
+	},
+};
+
+/** A header's small ⋯ over a menu as wide as its words, which is rarely a whole number of pixels. */
+export const PointsAtASmallButton: Story = {
+	args: { defaultOpen: true },
+	render: (args) => (
+		<div className="fixed top-2 right-60">
+			<DropdownMenu {...args}>
+				<DropdownMenuTrigger aria-label="More actions" className="size-7">
+					…
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="end">
+					<DropdownMenuItem style={{ width: 180.34375 }}>
+						Split Right
+					</DropdownMenuItem>
+					<DropdownMenuItem>Hide Panel</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const menu = await within(document.body).findByRole("menu");
+		const pointer = menu.querySelector("[data-menu-pointer]");
+		const button = canvasElement.querySelector('[aria-label="More actions"]');
+		if (!pointer || !button) throw new Error("No pointer or button");
+		await waitFor(() => {
+			expect(getComputedStyle(pointer).visibility).toBe("visible");
+			const point = pointer.getBoundingClientRect();
+			const target = button.getBoundingClientRect();
+			expect(point.left).toBeGreaterThanOrEqual(target.left);
+			expect(point.right).toBeLessThanOrEqual(target.right);
+		});
+	},
+};
+
+export const EndWhileOpening: Story = {
+	render: Scrolled.render,
+	play: async ({ canvasElement }) => {
+		const body = within(document.body);
+		within(canvasElement).getByRole("button", { name: "Base branch" }).focus();
+		await userEvent.keyboard("{Enter}");
+		const menu = await body.findByRole("menu");
+		const opening = menu.getAnimations();
+		expect(opening.length).toBeGreaterThan(0);
+		for (const animation of opening) animation.pause();
+		await waitFor(() =>
+			expect(body.getByRole("menuitem", { name: "main" })).toHaveFocus(),
+		);
+		await userEvent.keyboard("{End}");
+		const last = body.getByRole("menuitem", { name: "Fetch from origin" });
+		await waitFor(() => expect(last).toHaveFocus());
+		for (const animation of opening) animation.finish();
+		await waitFor(() =>
+			expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				menu.getBoundingClientRect().bottom,
+			),
+		);
+	},
+};
+
 export const CheckboxItems: Story = {
 	args: { defaultOpen: true },
 	render: (args) => (

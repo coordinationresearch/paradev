@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { freezeTime } from "renderer/lib/storybook/freezeTime";
 import { StoryCloudTrpcProvider } from "renderer/lib/storybook/StoryCloudTrpcProvider";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ApiKeysSettings } from "./ApiKeysSettings";
@@ -35,6 +36,7 @@ function withKeys(answer: () => unknown) {
 }
 
 const meta = {
+	beforeEach: () => freezeTime(new Date("2026-12-10T12:00:00Z")),
 	component: ApiKeysSettings,
 } satisfies Meta<typeof ApiKeysSettings>;
 
@@ -46,10 +48,10 @@ export const Typical: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(
-			await canvas.findByText("Created Feb 3, 2026 · Last used Dec 10, 2026"),
+			await canvas.findByText("Created Feb 3 · Last used 4h ago"),
 		).toBeVisible();
 		await expect(
-			canvas.getByText("Created Mar 3, 2026 · Last used Never"),
+			canvas.getByText("Created Mar 3 · Last used Never"),
 		).toBeVisible();
 		await expect(canvas.getByText("Unnamed key")).toBeVisible();
 	},

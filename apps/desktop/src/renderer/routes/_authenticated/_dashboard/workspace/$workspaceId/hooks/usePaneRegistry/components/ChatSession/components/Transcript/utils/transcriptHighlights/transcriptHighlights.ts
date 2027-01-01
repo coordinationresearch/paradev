@@ -3,6 +3,8 @@ import type { FindMatch } from "../transcriptFind";
 
 /** Marks the element that renders an item's searchable text; its value is the item id. */
 export const FIND_ITEM_ATTRIBUTE = "data-find-item";
+/** Fleet: the words a card took the place of. A hit in them paints the card's first words. */
+export const FIND_TEXT_ATTRIBUTE = "data-find-text";
 
 const MATCH_HIGHLIGHT = "chat-search-matches";
 const CURRENT_HIGHLIGHT = "chat-search-active";
@@ -30,6 +32,7 @@ type TextRun = {
 	text: string;
 	nodes: { node: Text; start: number }[];
 	block: Node;
+	isStandIn?: boolean;
 };
 
 export type HighlightPlan = {
@@ -72,6 +75,17 @@ function textRuns(root: Element): TextRun[] {
 		if (parent.closest("[hidden], [aria-hidden='true'], [data-find-skip]")) {
 			continue;
 		}
+		const card = parent.closest(`[${FIND_TEXT_ATTRIBUTE}]`);
+		if (card) {
+			if (runs.at(-1)?.block === card) continue;
+			runs.push({
+				text: card.getAttribute(FIND_TEXT_ATTRIBUTE) ?? "",
+				nodes: [{ node: text, start: 0 }],
+				block: card,
+				isStandIn: true,
+			});
+			continue;
+		}
 		const block = blockOf(parent, root);
 		let run = runs.at(-1);
 		if (!run || run.block !== block) {
@@ -93,6 +107,10 @@ function rangeIn(run: TextRun, from: number, to: number): Range | null {
 	const end = nodeAt(run, to - 1);
 	if (!start || !end) return null;
 	const range = start.node.ownerDocument.createRange();
+	if (run.isStandIn) {
+		range.selectNodeContents(start.node);
+		return range;
+	}
 	range.setStart(start.node, from - start.start);
 	range.setEnd(end.node, to - end.start);
 	return range;

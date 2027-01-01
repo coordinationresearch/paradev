@@ -44,7 +44,7 @@ export function LinearAssigneeMenu({
 							<Trans>No people found.</Trans>
 						</CommandEmpty>
 						<CommandGroup>
-							<CommandItem onSelect={() => select(null)} className="gap-2">
+							<CommandItem onSelect={() => select(null)}>
 								<HiOutlineUserCircle className="size-5 text-muted-foreground" />
 								<span className="flex-1 text-sm">
 									<Trans>No assignee</Trans>
@@ -56,7 +56,6 @@ export function LinearAssigneeMenu({
 									key={user.id}
 									value={`${user.displayName} ${user.name} ${user.email ?? ""}`}
 									onSelect={() => select(user.id)}
-									className="gap-2"
 								>
 									<Avatar
 										size="xs"

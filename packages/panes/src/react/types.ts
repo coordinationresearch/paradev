@@ -90,6 +90,20 @@ export interface PaneDefinition<TData> {
 	renderTitle?(context: RendererContext<TData>): ReactNode;
 	/** Skip the pane's header row; its actions stay in the context menu. */
 	hideHeader?(context: RendererContext<TData>): boolean;
+	/**
+	 * With `cards`, a pane alone in its tab draws its header at the end of the
+	 * tab bar, when it fits there, instead of in a row of its own. It has no
+	 * close button there, since its tab has one. The slot has
+	 * `data-tab-bar-header`, for a title to hide what the tab already says.
+	 * `"small"` is a header of a few icons, which fits in a narrower bar.
+	 */
+	headerInTabBar?: boolean | "small";
+	/**
+	 * With `tabBarStyle: "pills"`, a pane alone in its tab fills the space under
+	 * the bar too, and keeps its own content clear with
+	 * `var(--pane-top-inset, 0px)`. Other panes start below the bar.
+	 */
+	runsUnderTabBar?: boolean;
 	renderHeaderExtras?(context: RendererContext<TData>): ReactNode;
 	renderToolbar?(context: RendererContext<TData>): ReactNode;
 	onHeaderClick?(context: RendererContext<TData>): void;
@@ -100,9 +114,10 @@ export interface PaneDefinition<TData> {
 	 * Keep this pane mounted, hidden, after its tab is left, so returning to it
 	 * does not rebuild it (`WorkspaceProps.keepAliveTabs`). A tab is kept only
 	 * when every pane in it opts in. Opt in only when the pane is idle while
-	 * hidden: pause its polling with `useIsTabVisible()`.
+	 * hidden: pause its polling with `useIsTabVisible()`. A function decides by
+	 * what the pane holds.
 	 */
-	keepAlive?: boolean;
+	keepAlive?: boolean | ((pane: Pane<TData>) => boolean);
 	/**
 	 * The pane keeps its body full width under the aside and makes room itself
 	 * with `var(--pane-aside-inset)`, so its scrollbars stay at the pane edge.
@@ -141,6 +156,14 @@ export interface AddTabMenuActions {
 /** `cards` draws each pane as its own rounded card with gaps between them, and the tabs as pills. */
 export type PaneAppearance = "default" | "cards";
 
+/** `pills` draws no row: each group of the bar floats over the panes in a pill of its own. */
+export type TabBarStyle = "row" | "pills";
+
+export interface TabClick {
+	/** Whether the tab was the open one before the click. */
+	wasActive: boolean;
+}
+
 export interface WorkspaceProps<TData> {
 	appearance?: PaneAppearance;
 	/** With `cards`, panes sit edge to edge with a hairline between them, for a host that draws one card around the whole area. */
@@ -162,7 +185,7 @@ export interface WorkspaceProps<TData> {
 	/** Runs after the user renames a tab. `tab` is the tab as it was before. */
 	onTabRenamed?: (tab: Tab<TData>, title: string | undefined) => void;
 	/** Runs when a tab is clicked, after it is selected. */
-	onTabClick?: (tab: Tab<TData>) => void;
+	onTabClick?: (tab: Tab<TData>, click: TabClick) => void;
 	renderEmptyState?: () => ReactNode;
 	renderAddTabMenu?: (actions: AddTabMenuActions) => ReactNode;
 	/** Runs when the add-tab button is clicked. Ignored when `renderAddTabMenu` is set. */
@@ -174,6 +197,20 @@ export interface WorkspaceProps<TData> {
 	renderBelowTabBar?: () => ReactNode;
 	/** Classes for the tab bar row, merged over its defaults. */
 	tabBarClassName?: string;
+	/**
+	 * Defaults to `row`. With `pills` there is no add button, and the host sets
+	 * `--tab-bar-inset` to the height the bar covers.
+	 */
+	tabBarStyle?: TabBarStyle;
+	/** With `pills`, drawn after a tab's title. */
+	renderTabDetail?: (
+		tab: Tab<TData>,
+		state: { isActive: boolean },
+	) => ReactNode;
+	/** With `pills`, true leaves the tabs out of the bar. */
+	hidesTabs?: (tabs: Tab<TData>[]) => boolean;
+	/** With `pills`, the tabs that don't fit go in a menu instead of scrolling. */
+	foldsTabs?: boolean;
 	/** Keeps a window-drag gap after the tabs, for a bar in a window title bar. */
 	tabBarDragGutter?: boolean;
 	/**
@@ -205,4 +242,9 @@ export interface WorkspaceProps<TData> {
 	 * one. The least recently shown is unmounted past this. Defaults to 0.
 	 */
 	keepAliveTabs?: number;
+	/**
+	 * Tabs to mount hidden before they're first shown, so the first click finds
+	 * them loaded. They only take the `keepAliveTabs` slots shown tabs leave.
+	 */
+	preloadTabIds?: readonly string[];
 }

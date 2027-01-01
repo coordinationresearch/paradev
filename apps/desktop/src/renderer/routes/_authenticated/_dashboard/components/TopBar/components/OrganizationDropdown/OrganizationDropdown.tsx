@@ -150,7 +150,7 @@ export function OrganizationDropdown({
 					</DropdownMenuItem>
 					{organizations && organizations.length > 0 && (
 						<DropdownMenuSub>
-							<DropdownMenuSubTrigger className="gap-2">
+							<DropdownMenuSubTrigger>
 								<HiOutlineArrowsRightLeft className="h-4 w-4" />
 								<span>
 									<Trans>Switch organization</Trans>
@@ -168,7 +168,6 @@ export function OrganizationDropdown({
 										onSelect={() =>
 											collections.switchOrganization(organization.id)
 										}
-										className="gap-2"
 									>
 										<Avatar
 											size="xs"
@@ -207,7 +206,7 @@ export function OrganizationDropdown({
 					<DropdownMenuSeparator />
 
 					{/* Account */}
-					<DropdownMenuItem onSelect={handleSignOut} className="gap-2">
+					<DropdownMenuItem onSelect={handleSignOut}>
 						<HiOutlineArrowRightOnRectangle className="h-4 w-4" />
 						<span>
 							<Trans>Log out</Trans>

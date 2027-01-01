@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { AvatarStack } from "@superset/ui/atoms/AvatarStack";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
 import { cn } from "@superset/ui/utils";
 import type {
 	SuggestionKeyDownProps,
@@ -112,7 +113,7 @@ export const RecordMentionList = forwardRef<
 
 	if (items.length === 0) {
 		return (
-			<div className="rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
+			<div data-menu-panel="" className={cn(MENU_PANEL_CLASS, "p-1")}>
 				<div className="px-2 py-1.5 text-xs text-muted-foreground">
 					<Trans>No matches</Trans>
 				</div>
@@ -123,7 +124,8 @@ export const RecordMentionList = forwardRef<
 	return (
 		<div
 			ref={containerRef}
-			className="max-h-96 w-[26rem] overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+			data-menu-panel=""
+			className={cn(MENU_PANEL_CLASS, "max-h-96 w-[26rem] overflow-y-auto p-1")}
 		>
 			{GROUPS.map((group) => {
 				const rows = items.flatMap((item, index) =>
@@ -146,7 +148,7 @@ export const RecordMentionList = forwardRef<
 								onMouseEnter={() => setSelectedIndex(index)}
 								onClick={() => command(item)}
 								className={cn(
-									"flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-hidden select-none",
+									"flex w-full cursor-default items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-left text-[13px]/[18px] outline-hidden select-none",
 									index === selectedIndex && "bg-accent text-accent-foreground",
 								)}
 							>

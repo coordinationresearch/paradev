@@ -59,7 +59,7 @@ export function InvitationActions({ invitation }: InvitationActionsProps) {
 				<DropdownMenuItem
 					onSelect={handleCancel}
 					disabled={isCanceling}
-					className="text-destructive gap-2"
+					className="text-destructive"
 				>
 					<HiOutlineXMark className="h-4 w-4" />
 					<Trans>Cancel</Trans>

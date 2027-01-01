@@ -1,6 +1,7 @@
 "use client";
 
 import { useLingui } from "@lingui/react/macro";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
 import { cn } from "@superset/ui/utils";
 import { SlashSquareIcon } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
@@ -54,9 +55,10 @@ export function CommandMenu({
 			id={listboxId}
 			role="listbox"
 			aria-label={t({ message: "Commands" })}
-			className="relative z-50 w-full overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_6px_24px_-10px_rgba(0,0,0,0.3)]"
+			data-menu-panel=""
+			className={cn(MENU_PANEL_CLASS, "relative w-full overflow-hidden")}
 		>
-			<div ref={listRef} className="scroll-fade max-h-96 overflow-y-auto p-1.5">
+			<div ref={listRef} className="scroll-fade max-h-96 overflow-y-auto p-1">
 				{runs.map((run, runIndex) => {
 					const headingId = `${listboxId}-group-${runIndex}`;
 					return (
@@ -91,7 +93,7 @@ export function CommandMenu({
 											data-index={index}
 											aria-selected={selected}
 											className={cn(
-												"flex cursor-pointer select-none items-center gap-2.5 rounded-[10px] px-3 py-[5px] text-[15px] leading-[21px] transition-colors",
+												"flex cursor-pointer select-none items-center gap-2.5 rounded-[12px] px-2.5 py-[5px] text-[15px] leading-[21px] transition-colors",
 												offset === 0 && run.group && "scroll-mt-9",
 												selected
 													? "bg-accent text-accent-foreground"

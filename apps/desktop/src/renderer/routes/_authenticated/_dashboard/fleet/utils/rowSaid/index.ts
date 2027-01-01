@@ -1,0 +1,1 @@
+export { rowSaid } from "./rowSaid";

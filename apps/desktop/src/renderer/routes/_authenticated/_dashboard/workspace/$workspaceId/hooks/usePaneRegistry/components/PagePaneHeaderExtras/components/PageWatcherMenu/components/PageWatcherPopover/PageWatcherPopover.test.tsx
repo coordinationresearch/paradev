@@ -41,6 +41,16 @@ const PAGE_ID = "5d3f2a1e-0c7b-4a2d-9f11-6b8c0d4e7a52";
 const WORKSPACE_ID = "ws-local";
 const HOST_URL = "http://host-local";
 
+function OpenablePopover(
+	props: Omit<
+		React.ComponentProps<typeof PageWatcherPopover>,
+		"open" | "onOpenChange"
+	>,
+) {
+	const [open, setOpen] = useState(false);
+	return <PageWatcherPopover {...props} open={open} onOpenChange={setOpen} />;
+}
+
 type Row = PageWatcherRow;
 type CloudWatch = { watching: boolean; agentId: string | null };
 
@@ -197,7 +207,7 @@ async function renderMenu(canManage = true) {
 					client={cloudTrpc.createClient({ links: [pageLink] })}
 					queryClient={queryClient}
 				>
-					<PageWatcherPopover
+					<OpenablePopover
 						workspaceId={WORKSPACE_ID}
 						pageId={PAGE_ID}
 						canManage={canManage}
@@ -211,6 +221,7 @@ async function renderMenu(canManage = true) {
 							navigated.push({ workspaceId, terminalId })
 						}
 						renderAgentPicker={(picker) => <AgentPicker {...picker} />}
+						isAnchor={false}
 					/>
 				</cloudTrpc.Provider>
 			</QueryClientProvider>,

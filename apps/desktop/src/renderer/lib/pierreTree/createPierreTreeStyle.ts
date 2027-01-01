@@ -21,6 +21,16 @@ const MIDDLE_TRUNCATE_ZOOM_CSS = `
 	}
 `;
 
+/** Fleet: a clear tree still covers what is under its stuck folders and its `…`. */
+const COVER_CSS = `
+	[data-file-tree-sticky-overlay-content="true"] {
+		background-color: var(--fleet-cover-ground);
+	}
+	[data-type="item"] {
+		--truncate-marker-background-color: var(--fleet-cover-ground);
+	}
+`;
+
 /**
  * `unsafeCSS` for the file trees. Pierre keeps an empty decoration lane
  * (`flex: 1 1 0`) on every row whenever the git lane is active but the row has
@@ -41,6 +51,7 @@ export const PIERRE_TREE_UNSAFE_CSS = `
 		white-space: nowrap;
 	}
 	${MIDDLE_TRUNCATE_ZOOM_CSS}
+	${COVER_CSS}
 `;
 
 interface PierreTreeStyleOptions {
@@ -82,7 +93,7 @@ export function createPierreTreeStyle({
 		"--trees-border-radius-override": "0",
 
 		// Surface
-		"--trees-bg-override": "var(--background)",
+		"--trees-bg-override": "var(--fleet-inner-ground)",
 		"--trees-fg-override": "var(--foreground)",
 		"--trees-fg-muted-override": "var(--muted-foreground)",
 		// Match v2 FileRow's `hover:bg-accent/50` — translucent accent, not solid muted.

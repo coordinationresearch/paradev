@@ -10,6 +10,7 @@ import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { workspaces } from "../../../db/schema";
+import { launchPrompts } from "../../../fleet-launch-prompts";
 import { primeLaunchCatalogs } from "../../../model-catalog/catalog";
 import { getProjectIncludingDeleted } from "../../../projects/local-project-store";
 import { createGitEnvResolver } from "../../../runtime/git";
@@ -1411,6 +1412,12 @@ export const workspacesRouter = router({
 					});
 				}
 				if (chained && chainAgent && terminal) {
+					// Fleet
+					launchPrompts.keep(
+						terminal.id,
+						workspaceRow.id,
+						chainAgent.firstPrompt,
+					);
 					chainedAgentResult = {
 						ok: true,
 						kind: "terminal",

@@ -20,6 +20,7 @@ function secondsBetween(startMs: number, endMs: number) {
  */
 export function WorkingFor({
 	background = false,
+	className,
 	completedAtMs,
 	expanded,
 	label: labelOverride,
@@ -29,6 +30,7 @@ export function WorkingFor({
 	thinkingSinceMs,
 	inputState,
 }: {
+	className?: string;
 	startedAtMs: number;
 	completedAtMs?: number | undefined;
 	expanded?: boolean | undefined;
@@ -122,7 +124,12 @@ export function WorkingFor({
 	);
 
 	return (
-		<div className="flex min-w-0 items-center gap-1.5 py-1 font-sans text-foreground/50 text-sm">
+		<div
+			className={cn(
+				"flex min-w-0 items-center gap-1.5 py-1 font-sans text-foreground/50 text-sm",
+				className,
+			)}
+		>
 			<output className="sr-only">
 				{requested ??
 					(background ? t({ message: "Waiting on background work" }) : "")}

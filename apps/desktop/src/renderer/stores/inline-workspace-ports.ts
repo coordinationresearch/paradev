@@ -44,7 +44,9 @@ export const useInlineWorkspacePortsStore = create<InlineWorkspacePortsState>()(
 	devtools(
 		persist(
 			(set) => ({
-				mode: "inline",
+				// Fleet: no ports on the sidebar's rows until the user asks for them
+				//. Upstream starts "inline".
+				mode: "topbar",
 				setMode: (mode) => set({ mode }),
 			}),
 			{

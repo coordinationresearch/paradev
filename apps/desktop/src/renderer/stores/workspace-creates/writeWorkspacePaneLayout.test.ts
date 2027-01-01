@@ -151,13 +151,14 @@ describe("writeWorkspacePaneLayout", () => {
 		expect(projectOrder(PROJECT_ID)).toEqual(["zeta", "alpha"]);
 	});
 
-	it("starts a new workspace with the right sidebar closed", () => {
+	// Fleet: the right panel stays open until the user hides it.
+	it("starts a new workspace with the right sidebar open", () => {
 		const { collections } = makeCollections([]);
 
 		create(collections, "beta");
 
 		expect(collections.workspaceLocalState.get("beta")?.rightSidebarOpen).toBe(
-			false,
+			true,
 		);
 	});
 

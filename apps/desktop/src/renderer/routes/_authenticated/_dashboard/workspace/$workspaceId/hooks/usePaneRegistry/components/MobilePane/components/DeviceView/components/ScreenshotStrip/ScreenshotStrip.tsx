@@ -33,7 +33,7 @@ export function ScreenshotStrip({
 	return (
 		<div
 			className={cn(
-				"absolute right-3 bottom-3 z-10 flex gap-1.5 rounded-lg border bg-popover/90 p-1.5 shadow-md backdrop-blur transition-[opacity,visibility] duration-500",
+				"absolute right-3 bottom-3 z-10 flex gap-1.5 rounded-lg border bg-popover p-1.5 shadow-md transition-[opacity,visibility] duration-500",
 				shown ? "visible opacity-100" : "invisible opacity-0",
 			)}
 		>

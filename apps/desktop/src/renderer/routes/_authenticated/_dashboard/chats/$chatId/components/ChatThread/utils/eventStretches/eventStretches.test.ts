@@ -138,8 +138,7 @@ describe("eventCounts", () => {
 			skipped: 2,
 			failed: 1,
 			working: 1,
-			from: at(1),
-			to: at(6),
+			lastAt: at(6),
 		});
 	});
 });

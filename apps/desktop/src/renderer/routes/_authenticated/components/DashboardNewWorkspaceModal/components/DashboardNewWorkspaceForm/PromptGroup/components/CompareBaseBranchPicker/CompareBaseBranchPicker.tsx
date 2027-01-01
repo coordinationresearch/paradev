@@ -225,7 +225,7 @@ export function CompareBaseBranchPicker({
 										);
 										handleOpenChange(false);
 									}}
-									className="group items-start gap-3 rounded-md px-2.5 py-2"
+									className="group items-start py-2"
 								>
 									{isWorktree ? (
 										<LuFolderOpen className="mt-0.5 size-4 shrink-0 text-primary/80" />

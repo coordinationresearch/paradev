@@ -1,6 +1,8 @@
 import type { AvailableCommand, Decision, Item } from "@superset/chat/protocol";
 import { isKnownItem } from "@superset/chat/protocol";
 import { memo } from "react";
+import { LinkCardRow } from "renderer/routes/_authenticated/_dashboard/fleet/components/FleetChatView/components/FleetChatTranscript/components/LinkCardRow";
+import { FLEET_LINK } from "renderer/routes/_authenticated/_dashboard/fleet/utils/sessionLinks";
 import { pluginConnectCall } from "../../../../utils/pluginConnectCall";
 import { rowKindForItem } from "../../../../utils/rowKind";
 import { isNestedTool, subagentLines } from "../../../../utils/subagentLines";
@@ -30,6 +32,8 @@ export type ItemRowProps = {
 	onRespond: (approvalId: string, decision: Decision) => void;
 	latest?: boolean | undefined;
 	pagesShownEarlier?: string | undefined;
+	isJoined?: boolean | undefined;
+	isFollowed?: boolean | undefined;
 };
 
 export const ItemRow = memo(function ItemRow({
@@ -40,12 +44,15 @@ export const ItemRow = memo(function ItemRow({
 	commands,
 	latest = false,
 	harness,
+	isFollowed,
+	isJoined,
 	item,
 	onRespond,
 	pagesShownEarlier,
 	pending,
 	text,
 }: ItemRowProps) {
+	if (item.kind === FLEET_LINK) return <LinkCardRow id={item.id} />;
 	if (rowKindForItem(item) === "unknown" || !isKnownItem(item)) {
 		return <UnknownItemRow item={item} />;
 	}
@@ -55,6 +62,8 @@ export const ItemRow = memo(function ItemRow({
 				<UserMessageRow
 					commands={commands}
 					harness={harness}
+					isFollowed={isFollowed}
+					isJoined={isJoined}
 					item={item}
 					pending={pending}
 				/>

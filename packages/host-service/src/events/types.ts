@@ -266,6 +266,13 @@ export interface ChatSessionsChangedMessage {
 	occurredAt: number;
 }
 
+/** Fleet: the agent in this terminal wrote more of the chat that a client reads with `watch`. */
+export interface TerminalChatWrittenMessage {
+	type: "terminal-chat:written";
+	workspaceId: string;
+	terminalId: string;
+}
+
 export type ServerMessage =
 	| FsEventsMessage
 	| GitChangedMessage
@@ -281,6 +288,7 @@ export type ServerMessage =
 	| TagFoldersChangedMessage
 	| PageWatchChangedMessage
 	| ChatSessionsChangedMessage
+	| TerminalChatWrittenMessage
 	| EventBusErrorMessage
 	| EventBusPongMessage;
 

@@ -27,9 +27,11 @@ function countedStats(diff: DiffToolContent): DiffStats | null {
 	return statsByDiff.get(diff) ?? null;
 }
 
+/** One with `isAside` isn't the turn's work: a file git ignores, or a scratch file. */
 function diffsOf(call: ToolCall): DiffToolContent[] {
 	return call.content.filter(
-		(content): content is DiffToolContent => content.type === "diff",
+		(content): content is DiffToolContent =>
+			content.type === "diff" && content.isAside !== true,
 	);
 }
 
@@ -165,7 +167,8 @@ function touches(call: ToolCall): TurnFileChange[] {
 /**
  * The files a turn's tool calls changed, once each, in the order the agent
  * first touched them. Stats add up every call's hunks, so a file edited twice
- * can count a line twice; edits made through a shell never show here.
+ * can count a line twice. Edits made through a shell show only when the call
+ * carries their diffs, as Fleet's session file reader gives them.
  */
 export function turnChangedFiles(calls: readonly ToolCall[]): TurnFileChange[] {
 	const tallies = new Map<string, Tally>();

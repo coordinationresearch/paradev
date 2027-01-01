@@ -370,7 +370,8 @@ export function BrowserPane({
 						{!state.hasCommittedPage && !state.error && (
 							<div
 								data-pointer-passthrough-target
-								className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center bg-background"
+								data-no-website
+								className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center bg-[var(--fleet-inner-ground)]"
 							>
 								{isBlankPage && !state.isLoading && (
 									<div className="flex w-full max-w-sm flex-col items-center gap-5 px-6">

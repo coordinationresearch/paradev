@@ -121,7 +121,7 @@ export function SignedInSitesSubmenu() {
 										e.preventDefault();
 										handleForget(domain);
 									}}
-									className="justify-between gap-2"
+									className="justify-between"
 								>
 									<span className="min-w-0 truncate">{domain}</span>
 									<button

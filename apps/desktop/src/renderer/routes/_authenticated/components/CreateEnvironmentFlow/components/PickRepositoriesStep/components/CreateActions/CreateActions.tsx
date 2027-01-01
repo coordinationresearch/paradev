@@ -45,10 +45,7 @@ export function CreateActions({
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end" className="w-64" sideOffset={6}>
-					<DropdownMenuItem
-						className="items-start gap-2.5 p-2.5"
-						onSelect={onSave}
-					>
+					<DropdownMenuItem className="items-start p-2.5" onSelect={onSave}>
 						<LuSave className="mt-0.5 size-4" />
 						<span className="flex min-w-0 flex-col gap-0.5">
 							<Trans>Save without setup</Trans>

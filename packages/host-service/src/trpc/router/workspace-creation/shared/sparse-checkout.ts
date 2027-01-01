@@ -16,6 +16,14 @@ import type { GitClient } from "./types";
 /** Keeps a runaway paste from bloating the row and the `git` argv. */
 const MAX_SPARSE_CHECKOUT_PATHS = 200;
 
+/** Fleet: git writes a new worktree's files one at a time unless told otherwise. */
+async function parallelCheckoutArgs(git: GitClient): Promise<string[]> {
+	const configured = await git
+		.raw(["config", "--get", "checkout.workers"])
+		.catch(() => "");
+	return configured.trim() ? [] : ["-c", "checkout.workers=8"];
+}
+
 type NormalizeResult =
 	| { kind: "ok"; path: string }
 	| { kind: "empty" }
@@ -155,7 +163,8 @@ export async function addWorktreeWithSparseCheckout(args: {
 		hookTolerance,
 	} = args;
 
-	const runCheckoutish = async (argv: string[]): Promise<void> => {
+	const runCheckoutish = async (checkoutArgv: string[]): Promise<void> => {
+		const argv = [...(await parallelCheckoutArgs(git)), ...checkoutArgv];
 		if (!hookTolerance) {
 			await git.raw(argv);
 			return;

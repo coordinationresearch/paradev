@@ -3,13 +3,21 @@ import { useCallback, useSyncExternalStore } from "react";
 interface PagePaneUiState {
 	commentsEnabled: boolean;
 	shareOpen: boolean;
+	/** Its versions, Rename and Delete. */
+	menuOpen: boolean;
+	agentsOpen: boolean;
 	previewVersion: number | null;
+	/** The version a newer one took the place of by itself. */
+	replacedVersion: number | null;
 }
 
 const EMPTY: PagePaneUiState = {
 	commentsEnabled: false,
 	shareOpen: false,
+	menuOpen: false,
+	agentsOpen: false,
 	previewVersion: null,
+	replacedVersion: null,
 };
 
 const states = new Map<string, PagePaneUiState>();
@@ -46,7 +54,10 @@ export function usePagePaneUi(paneId: string) {
 	return {
 		commentsEnabled: state.commentsEnabled,
 		shareOpen: state.shareOpen,
+		menuOpen: state.menuOpen,
+		agentsOpen: state.agentsOpen,
 		previewVersion: state.previewVersion,
+		replacedVersion: state.replacedVersion,
 		setCommentsEnabled: useCallback(
 			(commentsEnabled: boolean) => patch(paneId, { commentsEnabled }),
 			[paneId],
@@ -55,8 +66,21 @@ export function usePagePaneUi(paneId: string) {
 			(shareOpen: boolean) => patch(paneId, { shareOpen }),
 			[paneId],
 		),
+		setMenuOpen: useCallback(
+			(menuOpen: boolean) => patch(paneId, { menuOpen }),
+			[paneId],
+		),
+		setAgentsOpen: useCallback(
+			(agentsOpen: boolean) => patch(paneId, { agentsOpen }),
+			[paneId],
+		),
 		setPreviewVersion: useCallback(
-			(previewVersion: number | null) => patch(paneId, { previewVersion }),
+			(previewVersion: number | null) =>
+				patch(paneId, { previewVersion, replacedVersion: null }),
+			[paneId],
+		),
+		setReplacedVersion: useCallback(
+			(replacedVersion: number) => patch(paneId, { replacedVersion }),
 			[paneId],
 		),
 	};

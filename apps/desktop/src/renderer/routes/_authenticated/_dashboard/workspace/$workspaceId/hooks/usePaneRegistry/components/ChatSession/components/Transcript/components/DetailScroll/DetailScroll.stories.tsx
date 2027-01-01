@@ -36,12 +36,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Short: Story = {};
 
-/** Taller than the cap: the bottom edge fades. */
+/** Taller than the cap: the box keeps its lower edge. */
 export const Overflowing: Story = {
 	args: { contentKey: "long", children: <Lines count={60} /> },
 };
 
-/** While streaming, the box follows the bottom: the top edge fades. */
+/** While streaming, the box follows the bottom. */
 export const StreamingFollowsBottom: Story = {
 	args: { contentKey: "long", streaming: true, children: <Lines count={60} /> },
 };

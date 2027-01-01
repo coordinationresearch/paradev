@@ -41,7 +41,7 @@ export function DeviceToolbar({
 				</SelectTrigger>
 				<SelectContent>
 					{DEVICE_PRESETS.map((preset) => (
-						<SelectItem key={preset.id} value={preset.id} className="text-xs">
+						<SelectItem key={preset.id} value={preset.id}>
 							{preset.label}
 						</SelectItem>
 					))}

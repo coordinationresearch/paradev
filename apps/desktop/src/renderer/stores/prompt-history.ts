@@ -9,8 +9,8 @@ interface PromptHistoryEntry {
 
 const MAX_ENTRIES = 50;
 // Prompts can be many KB of markdown; cap per-entry size so the persisted
-// store stays far below the synchronous-localStorage-load failure mode
-// documented in renderer/lib/terminal/terminal-buffer-gc.ts.
+// store stays far below the size at which loading localStorage, which is
+// synchronous, freezes the renderer.
 const MAX_PROMPT_CHARS = 5000;
 
 interface PromptHistoryState {

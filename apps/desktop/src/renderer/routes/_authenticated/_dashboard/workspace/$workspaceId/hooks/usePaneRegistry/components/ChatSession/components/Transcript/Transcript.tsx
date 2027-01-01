@@ -22,6 +22,7 @@ import {
 	type CSSProperties,
 	type KeyboardEvent,
 	type PointerEvent,
+	type ReactNode,
 	type Ref,
 	useCallback,
 	useDeferredValue,
@@ -43,6 +44,7 @@ import { TranscriptFindBar } from "./components/TranscriptFindBar";
 import { TranscriptRowItem } from "./components/TranscriptRowItem";
 import { useCarriedReaderPosition } from "./hooks/useCarriedReaderPosition";
 import { useLoadOlderOnReach } from "./hooks/useLoadOlderOnReach";
+import { useMessageWalk } from "./hooks/useMessageWalk";
 import { useNearRows } from "./hooks/useNearRows";
 import { usePluginPermissionFailures } from "./hooks/usePluginPermissionFailures";
 import { useReplySelection } from "./hooks/useReplySelection";
@@ -51,12 +53,15 @@ import { useScrollbarGutter } from "./hooks/useScrollbarGutter";
 import { useTranscriptFind } from "./hooks/useTranscriptFind";
 import { useTranscriptWindow } from "./hooks/useTranscriptWindow";
 import { ChatImageGalleryProvider } from "./providers/ChatImageGalleryProvider";
+import { useHeldBackId } from "./providers/HeldBackProvider";
 import { useNestedItems } from "./providers/NestedItemsProvider";
 import { PluginPermissionFailuresProvider } from "./providers/PluginPermissionFailuresProvider";
 import { TranscriptHarnessProvider } from "./providers/TranscriptHarnessProvider";
 import { useTranscriptPlugins } from "./providers/TranscriptPluginsProvider";
+import { useTurnFiles } from "./providers/TurnFilesProvider";
 import { copySourceText } from "./utils/copySourceText";
 import { galleryImages } from "./utils/galleryImages";
+import { messageRuns } from "./utils/messageRuns";
 import { pluginConnectCall } from "./utils/pluginConnectCall";
 import { replyFooters } from "./utils/replyFooters";
 import { subagentLines } from "./utils/subagentLines";
@@ -65,6 +70,7 @@ import {
 	type TranscriptRow,
 	transcriptRows,
 } from "./utils/transcriptRows";
+import { walkStops } from "./utils/walkStops";
 import "./Transcript.css";
 
 const findPageLinks = pageLinkFinder(env.NEXT_PUBLIC_WEB_URL);
@@ -101,10 +107,23 @@ export type TranscriptProps = {
 	onCloseFind?: (() => void) | undefined;
 	/** Puts text picked from a reply in this chat's composer. */
 	onQuote?: ((text: string) => void) | undefined;
+	/**
+	 * Fleet: the arrows go from message to message, and this puts the keyboard
+	 * back in the box, with a message's words when the reader takes them along.
+	 */
+	onLeaveMessages?: ((words?: string) => void) | undefined;
+	/** Fleet: drawn after the last row. */
+	end?: ReactNode;
+	/** Fleet: the look of the button that goes to the end. */
+	toEndClassName?: string;
 	ref?: Ref<TranscriptHandle>;
 };
 
-export type TranscriptHandle = { openFind: () => void };
+export type TranscriptHandle = {
+	openFind: () => void;
+	/** Fleet: moves the keyboard to the newest message, or the newest one of the user's. False when there is none. */
+	enterMessages: (options?: { byOwn?: boolean }) => boolean;
+};
 
 function isWork(row: TranscriptRow | undefined): boolean {
 	if (!row) return false;
@@ -127,7 +146,7 @@ function proseTopPadding(
 	row: TranscriptRow,
 	previous: TranscriptRow | undefined,
 ): string | false {
-	if (row.kind === "working")
+	if (row.kind === "working" || (row.kind === "reply_footer" && row.worked))
 		return previous?.kind === "changed_files" ||
 			(previous?.kind === "item" && previous.item.kind === "agent_message")
 			? "pt-2"
@@ -139,6 +158,8 @@ function proseTopPadding(
 export function Transcript({
 	approvals,
 	canForkToWorktree,
+	end,
+	toEndClassName,
 	groups,
 	hasOlder,
 	isActive = false,
@@ -149,6 +170,7 @@ export function Transcript({
 	onRespond,
 	onMessageRevealed,
 	onQuote,
+	onLeaveMessages,
 	outbox,
 	ref,
 	revealMessageId = null,
@@ -177,12 +199,6 @@ export function Transcript({
 	const markReaderScroll = useCallback(() => {
 		readerScrolledAway.current = true;
 	}, []);
-	const onViewportKeyDown = useCallback(
-		(event: KeyboardEvent<HTMLDivElement>) => {
-			if (SCROLL_KEYS.has(event.key)) readerScrolledAway.current = true;
-		},
-		[],
-	);
 	const onViewportPointerDown = useCallback(
 		(event: PointerEvent<HTMLDivElement>) => {
 			if (event.target !== event.currentTarget) return;
@@ -260,6 +276,22 @@ export function Transcript({
 		],
 	);
 
+	const harness = snapshot.session?.harness;
+	const heldBackId = useHeldBackId();
+	const shownAt = useRef(new Map<string, number>());
+	const joinedKeys = useMemo(
+		() =>
+			messageRuns(rows, harness, {
+				heldBackId,
+				shownAtMs: (clientId) => {
+					const at = shownAt.current.get(clientId) ?? Date.now();
+					shownAt.current.set(clientId, at);
+					return at;
+				},
+			}),
+		[rows, harness, heldBackId],
+	);
+
 	useEffect(() => {
 		const opened = rows.filter(
 			(row) =>
@@ -316,7 +348,6 @@ export function Transcript({
 		scrollToMessage: scroller.scrollToMessage,
 		onClose: onCloseFind,
 	});
-	useImperativeHandle(ref, () => ({ openFind: find.show }), [find.show]);
 	// A search covers the whole conversation, so it pages every turn in.
 	const olderPages = useLoadOlderOnReach({
 		hasOlder,
@@ -333,6 +364,36 @@ export function Transcript({
 		[rows, revealMessageId],
 	);
 	const findMountsAll = useDeferredValue(find.isOpen);
+	const turnFiles = useTurnFiles();
+	const stops = useMemo(
+		() =>
+			walkStops(rows, snapshot, (turnId) => turnFiles?.isOpen(turnId) ?? true),
+		[rows, snapshot, turnFiles],
+	);
+	const walk = useMessageWalk({
+		stops,
+		viewport,
+		awayFromEnd: () => awayFromEndRef.current,
+		onLeave: onLeaveMessages,
+		scrollToEnd: () => {
+			readerScrolledAway.current = false;
+			scrollerRef.current.scrollToEnd({ behavior: "smooth" });
+		},
+	});
+	const enterWalk = useRef(walk.enter);
+	enterWalk.current = walk.enter;
+	useImperativeHandle(
+		ref,
+		() => ({
+			openFind: find.show,
+			enterMessages: (options) => enterWalk.current(options),
+		}),
+		[find.show],
+	);
+	const onViewportKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		if (SCROLL_KEYS.has(event.key)) readerScrolledAway.current = true;
+		walk.onKeyDown(event);
+	};
 	const transcriptWindow = useTranscriptWindow({
 		rows,
 		viewport,
@@ -343,6 +404,7 @@ export function Transcript({
 			find.currentRowKey,
 			revealRowKey,
 			carriedRowKey,
+			walk.walkedKey,
 		],
 		observeRow,
 		awayFromEnd: scrollable.end,
@@ -380,16 +442,19 @@ export function Transcript({
 					className={cn(
 						REMEMBER_SIZE_CLASSNAME,
 						row.groupStart && "chat-turn-start",
+						row.kind === "reply_footer" && "chat-reply-footer",
 						row.kind === "reply_footer" &&
 							index !== latestFooter &&
 							"chat-previous-footer",
-						!recent && OFFSCREEN_CLASSNAME,
+						!recent && row.key !== walk.walkedKey && OFFSCREEN_CLASSNAME,
 						row.kind === "changed_files" ? "px-4" : "px-4 pb-1",
 						proseTopPadding(row, rows[index - 1]),
 					)}
 					commands={commands}
 					childrenByParent={childrenByParent}
 					isEntryCollapsed={isEntryCollapsed}
+					isFollowed={joinedKeys.has(rows[index + 1]?.key ?? "")}
+					isJoined={joinedKeys.has(row.key)}
 					key={row.key}
 					messageId={rowMessageId(row)}
 					onFork={onFork}
@@ -401,7 +466,9 @@ export function Transcript({
 						seenRowKeys.has(row.key) ||
 						row.key === find.currentRowKey ||
 						row.key === revealRowKey ||
-						row.key === carriedRowKey
+						row.key === carriedRowKey ||
+						row.key === walk.walkedKey ||
+						rowMessageId(row) === walk.copyId
 					}
 					row={row}
 					registerRow={transcriptWindow.registerRow}
@@ -434,9 +501,10 @@ export function Transcript({
 					data-chat-viewport=""
 					aria-label={t({ message: "Messages" })}
 					className={cn(
-						"ph-mask min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]",
+						"ph-mask min-h-0 flex-1 scroll-pt-[var(--chat-top-inset,0px)] overflow-y-auto [mask-image:var(--chat-top-mask,none)] [mask-composite:intersect] [scrollbar-gutter:stable_both-edges]",
 						CHAT_SCROLLER_GUTTER_CLASSNAME,
 					)}
+					onBlur={walk.onBlur}
 					onCopy={copySourceText}
 					onKeyDown={onViewportKeyDown}
 					onMouseUp={replySelection.onMouseUp}
@@ -452,7 +520,7 @@ export function Transcript({
 						<div
 							className={cn(
 								CHAT_COLUMN_CLASSNAME,
-								"flex h-10 items-center justify-center",
+								"relative z-1 mt-[var(--chat-top-inset,var(--pane-top-inset,0px))] mb-[calc(-1*var(--chat-top-inset,var(--pane-top-inset,0px)))] flex h-10 items-center justify-center",
 							)}
 							ref={olderPages.sentinelRef}
 						>
@@ -475,18 +543,20 @@ export function Transcript({
 					<MessageScroller.Content
 						className={cn(
 							CHAT_COLUMN_CLASSNAME,
-							"flex select-text flex-col pt-4 pb-8",
+							// The scroller follows what the content grows by, and padding isn't content.
+							"flex select-text flex-col pt-[calc(1rem+var(--chat-top-inset,var(--pane-top-inset,0px)))] pb-8 after:h-[var(--chat-box,0px)] after:shrink-0 after:content-['']",
 						)}
 					>
-						<TranscriptHarnessProvider value={snapshot.session?.harness}>
+						<TranscriptHarnessProvider value={harness}>
 							<PluginPermissionFailuresProvider value={permissionFailures}>
 								{contentChildren}
+								{end}
 							</PluginPermissionFailuresProvider>
 						</TranscriptHarnessProvider>
 					</MessageScroller.Content>
 				</MessageScroller.Viewport>
-				<div className="pointer-events-none absolute inset-x-0 bottom-9 flex justify-center">
-					<ScrollToBottomButton />
+				<div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--chat-box,0px)+2.25rem)] flex justify-center">
+					<ScrollToBottomButton className={toEndClassName} />
 				</div>
 				{replySelection.selection && onQuote && viewport && (
 					<ReplySelectionToolbar

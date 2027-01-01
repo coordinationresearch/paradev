@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ArchiveIcon } from "lucide-react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "./button";
 import { Toaster, toast } from "./sonner";
@@ -105,6 +106,42 @@ export const WithAction: Story = toastStory(
 			title.getBoundingClientRect().right,
 		);
 	},
+);
+
+export const TruncatedDescription: Story = toastStory(
+	"Start workspace",
+	"Workspace started",
+	() =>
+		toast.success("Workspace started", {
+			description:
+				"Keep the scroll position when the terminal resizes, and check it with two panes open",
+			classNames: { description: "truncate" },
+			action: { label: "Open", onClick: fn() },
+		}),
+	(title) => {
+		const body = within(document.body);
+		const open = body.getByRole("button", { name: "Open" });
+		const description = body.getByText(/Keep the scroll position/);
+		const card = title.closest("[data-sonner-toast]") as HTMLElement;
+		expect(description.scrollWidth).toBeGreaterThan(description.clientWidth);
+		expect(open.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+			description.getBoundingClientRect().right,
+		);
+		expect(
+			card.getBoundingClientRect().right - open.getBoundingClientRect().right,
+		).toBeLessThan(16);
+	},
+);
+
+export const TwoActions: Story = toastStory(
+	"Archive and show",
+	"Workspace archived",
+	() =>
+		toast("Workspace archived", {
+			icon: <ArchiveIcon className="size-4" />,
+			cancel: { label: "View", onClick: fn() },
+			action: { label: "Undo", onClick: fn() },
+		}),
 );
 
 export const LongAction: Story = toastStory(

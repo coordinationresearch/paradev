@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { errorMessage } from "@superset/i18n/errors";
-import { formatDate } from "@superset/i18n/format";
+import { useFormat } from "@superset/i18n/react";
 import { isReservedKey } from "@superset/shared/environment-secrets";
 import {
 	AlertDialog,
@@ -32,6 +32,7 @@ import {
 	HiOutlineCodeBracket,
 } from "react-icons/hi2";
 import { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
+import { useNow } from "renderer/hooks/useNow";
 import { apiTrpcClient } from "renderer/lib/api-trpc-client";
 
 interface SecretRowProps {
@@ -56,6 +57,8 @@ export function SecretRow({
 	onDeleted,
 }: SecretRowProps) {
 	const { t } = useLingui();
+	const { formatDateTime, formatRelativeOrDate } = useFormat();
+	const now = useNow(60_000);
 	const [isRevealed, setIsRevealed] = useState(false);
 	const [isDeleting, setIsDeleting] = useState(false);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -89,10 +92,7 @@ export function SecretRow({
 	}, [secret.value, copyToClipboard]);
 
 	const isEmpty = !secret.sensitive && !secret.value;
-	const addedOn = formatDate(secret.createdAt, {
-		month: "short",
-		day: "numeric",
-	});
+	const addedOn = formatRelativeOrDate(secret.createdAt, now);
 
 	return (
 		<div
@@ -192,7 +192,7 @@ export function SecretRow({
 			</div>
 
 			<div className="flex items-center justify-end gap-2 flex-1 basis-0 text-xs text-muted-foreground">
-				<span>
+				<span title={formatDateTime(secret.createdAt)}>
 					<Trans>Added {addedOn}</Trans>
 				</span>
 				{secret.createdBy && (

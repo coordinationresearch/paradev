@@ -7,7 +7,7 @@ import { freezeTime } from "renderer/lib/storybook/freezeTime";
 import { StoryCloudTrpcProvider } from "renderer/lib/storybook/StoryCloudTrpcProvider";
 import { offlineHost } from "renderer/lib/storybook/storyOfflineHost";
 import { withPierreWorkerPool } from "renderer/lib/storybook/withPierreWorkerPool";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { WorkspaceContext } from "../../../providers/WorkspaceProvider/WorkspaceProvider";
 import { NEW_DIFF_PANE } from "../../utils/openChangesPaneInStore";
 import { NEW_TAB_PANE } from "../RightPaneNewTab";
@@ -44,6 +44,54 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NewTab: Story = { args: { panes: [NEW_TAB_PANE] } };
+export const ArrowsWalkTheTools: Story = {
+	args: { panes: [NEW_TAB_PANE], onLeave: fn(() => true) },
+	play: async ({ args, canvas }) => {
+		const tool = (name: RegExp) => canvas.getByRole("button", { name });
+		tool(/^Terminal/).focus();
+		await userEvent.keyboard("{ArrowRight}");
+		await expect(tool(/^Browser/)).toHaveFocus();
+		await userEvent.keyboard("{ArrowDown}");
+		await expect(tool(/^Files/)).toHaveFocus();
+		await userEvent.keyboard("{ArrowLeft}");
+		await expect(tool(/^Changes/)).toHaveFocus();
+		await expect(args.onLeave).not.toHaveBeenCalled();
+		await userEvent.keyboard("{ArrowLeft}");
+		await expect(args.onLeave).toHaveBeenCalledTimes(1);
+	},
+};
+export const KeyboardOnAnOpenTab: Story = {
+	args: {
+		panes: [NEW_TAB_PANE, { kind: "pages-list", data: { kind: "pages-list" } }],
+	},
+	play: async ({ canvasElement }) => {
+		const area = canvasElement.querySelector('[data-pane-area="right"]');
+		const pane = canvasElement.querySelector<HTMLElement>(
+			'[data-pane-kind="pages-list"]',
+		);
+		pane?.focus();
+		await waitFor(() =>
+			expect(area).toHaveAttribute("data-keyboard-on-pane", "true"),
+		);
+		pane?.querySelector<HTMLElement>("input")?.focus();
+		await waitFor(() =>
+			expect(area).not.toHaveAttribute("data-keyboard-on-pane"),
+		);
+		pane?.focus();
+		await waitFor(() =>
+			expect(area).toHaveAttribute("data-keyboard-on-pane", "true"),
+		);
+		within(canvasElement)
+			.getByRole("button", {
+				name: i18n._("Close {title}", {
+					title: i18n._(msg({ message: "Pages" })),
+				}),
+			})
+			.click();
+		await waitFor(() => expect(pane).not.toBeInTheDocument());
+		await expect(area).not.toHaveAttribute("data-keyboard-on-pane");
+	},
+};
 export const Files: Story = {
 	args: { panes: [{ kind: "files", data: { kind: "files" } }] },
 };
@@ -225,5 +273,20 @@ export const PagePreview: Story = {
 			name: i18n._("Close {title}", { title: "Keyboard shortcuts" }),
 		});
 		await canvas.findByRole("cell", { name: "Open the command menu" });
+		await userEvent.click(
+			canvas.getByRole("button", {
+				name: i18n._(msg({ message: "Panel actions" })),
+			}),
+		);
+		const menu = within(await within(document.body).findByRole("menu"));
+		for (const name of [
+			msg({ message: "Comment" }),
+			msg({ message: "Listening Agents" }),
+			msg({ message: "Share" }),
+			msg({ message: "Refresh" }),
+			msg({ message: "Page Options" }),
+		]) {
+			await waitFor(() => expect(menu.getByText(i18n._(name))).toBeVisible());
+		}
 	},
 };

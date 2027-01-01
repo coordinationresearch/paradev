@@ -61,7 +61,8 @@ export async function expectNoSqueezedText(root: Element, minWidth = 40) {
 			.trim();
 		if (ownText.length < 12) return false;
 		const rect = element.getBoundingClientRect();
-		return rect.width > 0 && rect.width < minWidth;
+		// sr-only text is 1px wide on purpose.
+		return rect.width > 1 && rect.width < minWidth;
 	});
 	await expect(
 		squeezed.map((element) => element.textContent?.slice(0, 60)),
@@ -73,7 +74,7 @@ export async function expectNoPageScroll() {
 	await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
 }
 
-async function finishAnimations(root: Element) {
+export async function finishAnimations(root: Element) {
 	await Promise.all(
 		root
 			.getAnimations({ subtree: true })

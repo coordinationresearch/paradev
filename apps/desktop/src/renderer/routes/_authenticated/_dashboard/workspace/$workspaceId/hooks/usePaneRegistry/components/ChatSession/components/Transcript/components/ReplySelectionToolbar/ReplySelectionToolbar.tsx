@@ -37,8 +37,9 @@ export function ReplySelectionToolbar({
 		<Popover open>
 			<PopoverAnchor virtualRef={anchorRef} />
 			<PopoverContent
+				pointer={false}
 				aria-label={t({ message: "Selection actions" })}
-				className="flex w-auto items-stretch divide-x divide-border overflow-hidden rounded-lg p-0"
+				className="flex w-auto items-stretch divide-x divide-border overflow-hidden p-0"
 				collisionBoundary={boundary}
 				collisionPadding={EDGE_PX}
 				onCloseAutoFocus={(event) => event.preventDefault()}

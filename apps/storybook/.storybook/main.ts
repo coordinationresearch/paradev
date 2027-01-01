@@ -103,11 +103,14 @@ const config: StorybookConfig = {
 					if (
 						source ===
 							"renderer/routes/_authenticated/_dashboard/hooks/usePageHeaderData" &&
-						importer?.endsWith("/PagePaneTitle/PagePaneTitle.tsx")
+						importer &&
+						/\/(PagePaneTitle|PagePaneHeaderExtras|CloudPageItems)\.tsx$/.test(
+							importer,
+						)
 					) {
-						return path.resolve(
-							path.dirname(importer),
-							"../../../../components/RightPaneArea/storybook/usePageHeaderData.ts",
+						return path.join(
+							importer.split("/$workspaceId/")[0] ?? "",
+							"$workspaceId/components/RightPaneArea/storybook/usePageHeaderData.ts",
 						);
 					}
 					if (

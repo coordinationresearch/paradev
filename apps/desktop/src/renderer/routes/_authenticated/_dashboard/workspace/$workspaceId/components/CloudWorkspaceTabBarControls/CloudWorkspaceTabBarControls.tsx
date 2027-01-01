@@ -1,5 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
+import { HEADER_PILL_CLASS } from "@superset/ui/lib/header-pill";
 import { PresenceStack } from "@superset/ui/presence";
+import { cn } from "@superset/ui/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { useCloudWorkspaces } from "renderer/hooks/useCloudWorkspaces";
 import { useNow } from "renderer/hooks/useNow";
@@ -30,7 +32,7 @@ export function CloudWorkspaceTabBarControls({
 
 	if (!workspace) return null;
 	return (
-		<div className="flex items-center gap-1">
+		<div className={cn(HEADER_PILL_CLASS, "gap-1")}>
 			<WorkspacePortsButton workspaceId={workspace.id} />
 			<CloudWorkspaceShareButton
 				workspaceId={workspace.id}

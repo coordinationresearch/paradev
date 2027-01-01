@@ -1,4 +1,8 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import {
+	decodeStartedBy,
+	FLEET_STARTED_BY_HEADER,
+} from "@superset/shared/fleet-agent-lineage";
 import type { ApiClient } from "../api-client";
 import { resolveHostTarget } from "./resolveHostTarget";
 
@@ -65,6 +69,50 @@ describe("resolveHostTarget", () => {
 		} finally {
 			host.stop(true);
 		}
+	});
+
+	describe("run by an agent", () => {
+		const agentEnv = {
+			SUPERSET_AGENT_ID: "claude",
+			SUPERSET_AGENT_LAUNCH_ID: "launch",
+			SUPERSET_TERMINAL_ID: "terminal",
+			SUPERSET_WORKSPACE_ID: "workspace",
+		};
+		const before = Object.keys(agentEnv).map(
+			(name) => [name, process.env[name]] as const,
+		);
+		afterEach(() => {
+			for (const [name, value] of before) {
+				if (value === undefined) delete process.env[name];
+				else process.env[name] = value;
+			}
+		});
+
+		test("a launch on another host names the agent beside the usual headers", async () => {
+			Object.assign(process.env, agentEnv);
+			const target = await resolveHostTarget({
+				requestedHostId: "some-other-host",
+				organizationId: crypto.randomUUID(),
+				userJwt: "user-jwt",
+				api,
+			});
+
+			await target.client.agents.run.mutate({
+				workspaceId: "11111111-1111-4111-8111-111111111111",
+				agent: "claude",
+				prompt: "Build slice 2",
+			});
+
+			const headers = seen.at(-1);
+			expect(
+				decodeStartedBy(headers?.get(FLEET_STARTED_BY_HEADER) ?? undefined),
+			).toMatchObject({ terminalId: "terminal", launchId: "launch" });
+			expect(headers?.get("authorization")).toBe("Bearer user-jwt");
+			expect(headers?.get("x-superset-client-machine-id")).toBeTruthy();
+
+			await target.client.workspace.list.query();
+			expect(seen.at(-1)?.get(FLEET_STARTED_BY_HEADER)).toBeNull();
+		});
 	});
 
 	test("a cloud workspace calls the relay with no bearer, so its firewall-added credential is what counts", async () => {

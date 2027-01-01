@@ -86,10 +86,12 @@ import {
 // Provider Context & Types
 // ============================================================================
 
+export type PromptInputFile = FileUIPart & { id?: string };
+
 export type AttachmentsContext = {
 	files: (FileUIPart & { id: string })[];
 	add: (files: File[] | FileList) => void;
-	setFiles: (files: FileUIPart[]) => void;
+	setFiles: (files: PromptInputFile[]) => void;
 	takeFiles: () => (FileUIPart & { id: string })[];
 	remove: (id: string) => void;
 	clear: () => void;
@@ -107,6 +109,8 @@ export type TextInputContext = {
 export type PromptInputControllerProps = {
 	textInput: TextInputContext;
 	attachments: AttachmentsContext;
+	/** INTERNAL: Puts a message that wasn't sent in front of what was added since */
+	__putBack: (text: string, files: PromptInputFile[]) => void;
 	/** INTERNAL: Allows PromptInput to register its file textInput + "open" callback */
 	__registerFileInput: (
 		ref: RefObject<HTMLInputElement | null>,
@@ -213,12 +217,40 @@ export function createPromptInputAttachmentsStore(): PromptInputAttachmentsStore
 	};
 }
 
+export interface PromptInputTextStore {
+	get: () => string;
+	set: (text: string) => void;
+	subscribe: (listener: () => void) => () => void;
+}
+
+/** Module-scoped text for PromptInputProvider, as the attachments store above. */
+export function createPromptInputTextStore(): PromptInputTextStore {
+	let text = "";
+	const listeners = new Set<() => void>();
+	return {
+		get: () => text,
+		set: (next) => {
+			text = next;
+			for (const listener of listeners) listener();
+		},
+		subscribe: (listener) => {
+			listeners.add(listener);
+			return () => {
+				listeners.delete(listener);
+			};
+		},
+	};
+}
+
+const getEmptyText = () => "";
 const EMPTY_ATTACHMENTS: PromptInputAttachmentItem[] = [];
 const emptyAttachmentsSubscribe = () => () => {};
 const getEmptyAttachments = () => EMPTY_ATTACHMENTS;
 
 export type PromptInputProviderProps = PropsWithChildren<{
 	initialInput?: string;
+	/** Takes the place of `initialInput` and outlives the provider. */
+	textStore?: PromptInputTextStore;
 	attachmentsStore?: PromptInputAttachmentsStore;
 }>;
 
@@ -228,12 +260,19 @@ export type PromptInputProviderProps = PropsWithChildren<{
  */
 export function PromptInputProvider({
 	initialInput: initialTextInput = "",
+	textStore,
 	attachmentsStore,
 	children,
 }: PromptInputProviderProps) {
 	// ----- textInput state
-	const [textInput, setTextInput] = useState(initialTextInput);
-	const clearInput = useCallback(() => setTextInput(""), []);
+	const [localText, setLocalText] = useState(initialTextInput);
+	const storeText = useSyncExternalStore(
+		textStore?.subscribe ?? emptyAttachmentsSubscribe,
+		textStore?.get ?? getEmptyText,
+	);
+	const textInput = textStore ? storeText : localText;
+	const setTextInput = textStore?.set ?? setLocalText;
+	const clearInput = useCallback(() => setTextInput(""), [setTextInput]);
 	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 	const focusCallbackRef = useRef<(() => void) | null>(null);
 	const focus = useCallback(() => {
@@ -368,7 +407,7 @@ export function PromptInputProvider({
 	}, [setAttachmentFiles]);
 
 	const setFiles = useCallback(
-		(files: FileUIPart[]) => {
+		(files: PromptInputFile[]) => {
 			setAttachmentFiles((prev) => {
 				for (const f of prev) {
 					if (f.url) {
@@ -377,7 +416,7 @@ export function PromptInputProvider({
 				}
 				return files.map((file) => ({
 					...file,
-					id: nanoid(),
+					id: file.id ?? nanoid(),
 				}));
 			});
 		},
@@ -435,6 +474,20 @@ export function PromptInputProvider({
 		[],
 	);
 
+	const __putBack = useCallback(
+		(text: string, files: PromptInputFile[]) => {
+			const before = (since: string) =>
+				[text, since].filter(Boolean).join("\n");
+			if (textStore) textStore.set(before(textStore.get()));
+			else setLocalText(before);
+			setAttachmentFiles((since) => [
+				...files.map((file) => ({ ...file, id: file.id ?? nanoid() })),
+				...since,
+			]);
+		},
+		[textStore, setAttachmentFiles],
+	);
+
 	const controller = useMemo<PromptInputControllerProps>(
 		() => ({
 			textInput: {
@@ -444,6 +497,7 @@ export function PromptInputProvider({
 				focus,
 			},
 			attachments,
+			__putBack,
 			__registerFileInput,
 			__registerTextarea,
 			__registerFocusCallback,
@@ -451,9 +505,11 @@ export function PromptInputProvider({
 		}),
 		[
 			textInput,
+			setTextInput,
 			clearInput,
 			focus,
 			attachments,
+			__putBack,
 			__registerFileInput,
 			__registerTextarea,
 			__registerFocusCallback,
@@ -676,7 +732,8 @@ export const PromptInputActionAddAttachments = ({
 
 export type PromptInputMessage = {
 	text: string;
-	files: FileUIPart[];
+	/** Fleet: each keeps its id from the composer, also when a failed send puts it back. */
+	files: PromptInputFile[];
 };
 
 export type PromptInputProps = Omit<
@@ -996,16 +1053,15 @@ export const PromptInput = ({
 
 		const restoreComposer = (
 			restoreText: string,
-			restoreFiles: FileUIPart[],
+			restoreFiles: PromptInputFile[],
 		) => {
 			if (!usingProvider) return;
-			controller.textInput.setInput(restoreText);
-			setFiles(restoreFiles);
+			controller.__putBack(restoreText, restoreFiles);
 		};
 
 		// Convert blob URLs to data URLs asynchronously
 		Promise.all(
-			files.map(async ({ id, ...item }) => {
+			files.map(async (item) => {
 				if (item.url?.startsWith("blob:")) {
 					const dataUrl = await convertBlobUrlToDataUrl(item.url);
 					// If conversion failed, keep the original blob URL
@@ -1017,7 +1073,7 @@ export const PromptInput = ({
 				return item;
 			}),
 		)
-			.then((convertedFiles: FileUIPart[]) => {
+			.then((convertedFiles: PromptInputFile[]) => {
 				if (usingProvider) {
 					// Clear immediately on submit; restore if send fails.
 					clearComposer();

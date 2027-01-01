@@ -71,12 +71,22 @@ function supersetHomeDir(): string {
 	return resolveAppHomeDir();
 }
 
-export function ptyDaemonManifestDir(organizationId: string): string {
-	return join(supersetHomeDir(), "host", organizationId);
+// Fleet: `homeDir` lets an app whose own home differs from its host's (a named build) read the host's record.
+export function ptyDaemonManifestDir(
+	organizationId: string,
+	homeDir = supersetHomeDir(),
+): string {
+	return join(homeDir, "host", organizationId);
 }
 
-function ptyDaemonManifestPath(organizationId: string): string {
-	return join(ptyDaemonManifestDir(organizationId), "pty-daemon-manifest.json");
+function ptyDaemonManifestPath(
+	organizationId: string,
+	homeDir?: string,
+): string {
+	return join(
+		ptyDaemonManifestDir(organizationId, homeDir),
+		"pty-daemon-manifest.json",
+	);
 }
 
 export function writePtyDaemonManifest(manifest: PtyDaemonManifest): void {
@@ -93,8 +103,9 @@ export function writePtyDaemonManifest(manifest: PtyDaemonManifest): void {
 
 export function readPtyDaemonManifest(
 	organizationId: string,
+	homeDir?: string,
 ): PtyDaemonManifest | null {
-	const filePath = ptyDaemonManifestPath(organizationId);
+	const filePath = ptyDaemonManifestPath(organizationId, homeDir);
 	if (!existsSync(filePath)) return null;
 
 	try {
@@ -135,14 +146,16 @@ export function readPtyDaemonManifest(
 	}
 }
 
-export function listPtyDaemonManifests(): PtyDaemonManifest[] {
-	const hostDir = join(supersetHomeDir(), "host");
+export function listPtyDaemonManifests(
+	homeDir = supersetHomeDir(),
+): PtyDaemonManifest[] {
+	const hostDir = join(homeDir, "host");
 	if (!existsSync(hostDir)) return [];
 	const manifests: PtyDaemonManifest[] = [];
 	try {
 		for (const entry of readdirSync(hostDir, { withFileTypes: true })) {
 			if (!entry.isDirectory()) continue;
-			const manifest = readPtyDaemonManifest(entry.name);
+			const manifest = readPtyDaemonManifest(entry.name, homeDir);
 			if (manifest) manifests.push(manifest);
 		}
 	} catch {

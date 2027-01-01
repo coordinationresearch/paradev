@@ -8,6 +8,7 @@ import {
 	DropdownMenuTrigger,
 } from "@superset/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
+import { cn } from "@superset/ui/utils";
 import { type ReactNode, useEffect, useMemo } from "react";
 import {
 	LuArchive,
@@ -38,6 +39,8 @@ interface DashboardSidebarBulkActionsProps {
 	projects: DashboardSidebarProject[];
 	sessionChildren: DashboardSidebarProjectChild[];
 	children: ReactNode;
+	/** Fleet: with no header to replace, the toolbar covers the row above, so no row moves under the pointer. */
+	fleetOverlay?: boolean;
 }
 
 export function DashboardSidebarBulkActions({
@@ -45,6 +48,7 @@ export function DashboardSidebarBulkActions({
 	projects,
 	sessionChildren,
 	children,
+	fleetOverlay = false,
 }: DashboardSidebarBulkActionsProps) {
 	const { t } = useLingui();
 	const { clearSelection, selectedProjectId, selectWorkspaces } =
@@ -139,14 +143,17 @@ export function DashboardSidebarBulkActions({
 					// scrolled far out of view when selecting rows at the bottom of a
 					// long sidebar — pin it to the scroller top so the selection always
 					// has visible actions.
-					className="sticky top-0 z-10 flex h-7 w-full shrink-0 items-center gap-0.5 bg-background/85 pl-2 pr-2 backdrop-blur-sm"
+					className={cn(
+						"sticky top-0 z-10 flex h-7 w-full shrink-0 items-center gap-0.5 bg-[var(--fleet-cover-ground)] pl-2 pr-2",
+						fleetOverlay && "-mt-7",
+					)}
 				>
 					<Tooltip delayDuration={300}>
 						<TooltipTrigger asChild>
 							<button
 								type="button"
 								onClick={clearSelection}
-								className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
+								className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
 								aria-label={t({
 									message: "Clear workspace selection",
 								})}
@@ -179,7 +186,7 @@ export function DashboardSidebarBulkActions({
 							<button
 								type="button"
 								onClick={pinSelection}
-								className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
+								className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
 								aria-label={t({
 									message: "Pin selected workspaces",
 								})}
@@ -198,7 +205,7 @@ export function DashboardSidebarBulkActions({
 								<DropdownMenuTrigger asChild>
 									<button
 										type="button"
-										className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
+										className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
 										aria-label={t({
 											message: plural(selectedWorkspaces.length, {
 												one: "Move # selected workspace to a group",
@@ -254,7 +261,7 @@ export function DashboardSidebarBulkActions({
 								type="button"
 								disabled={groupedWorkspaceIds.length === 0}
 								onClick={ungroupSelection}
-								className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+								className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
 								aria-label={t({
 									message: "Ungroup selected workspaces",
 								})}
@@ -273,7 +280,7 @@ export function DashboardSidebarBulkActions({
 								<button
 									type="button"
 									onClick={archiveSelection}
-									className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
+									className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
 									aria-label={t({
 										message: "Archive selected workspaces",
 									})}

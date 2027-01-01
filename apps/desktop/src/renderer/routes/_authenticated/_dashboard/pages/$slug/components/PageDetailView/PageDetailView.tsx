@@ -11,6 +11,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "renderer/routes/_authenticated/_dashboard/components/PageHeader";
 import { PageViewer } from "renderer/routes/_authenticated/_dashboard/components/PageViewer";
+import { PreviousVersionButton } from "renderer/routes/_authenticated/_dashboard/components/PreviousVersionButton";
 import { usePageHeaderData } from "renderer/routes/_authenticated/_dashboard/hooks/usePageHeaderData";
 
 interface PageDetailViewProps {
@@ -28,6 +29,11 @@ export function PageDetailView({
 	const navigate = useNavigate();
 	const [commentsEnabled, setCommentsEnabled] = useState(false);
 	const [previewVersion, setPreviewVersion] = useState<number | null>(null);
+	const [replacedVersion, setReplacedVersion] = useState<number | null>(null);
+	const preview = (version: number | null) => {
+		setPreviewVersion(version);
+		setReplacedVersion(null);
+	};
 	const {
 		page,
 		versions,
@@ -74,6 +80,14 @@ export function PageDetailView({
 						versions={versions}
 						currentUserId={currentUserId}
 						leading={backButton}
+						afterTitle={
+							replacedVersion !== null ? (
+								<PreviousVersionButton
+									version={replacedVersion}
+									onBack={() => preview(replacedVersion)}
+								/>
+							) : null
+						}
 						trailing={
 							<>
 								<PagePresenceStack pageId={page.id} viewerId={currentUserId} />
@@ -94,7 +108,7 @@ export function PageDetailView({
 						onRename={onRename}
 						onRefresh={onRefresh}
 						onPreviewVersion={(next) =>
-							setPreviewVersion(next === page.servedVersion ? null : next)
+							preview(next === page.servedVersion ? null : next)
 						}
 						previewVersion={
 							previewVersion === page.servedVersion ? null : previewVersion
@@ -131,6 +145,7 @@ export function PageDetailView({
 					key={slug}
 					slug={slug}
 					version={previewVersion}
+					onReplaced={setReplacedVersion}
 					commentsEnabled={commentsEnabled && canComment}
 					onCommentsEnabledChange={setCommentsEnabled}
 					initialThreadId={initialThreadId}

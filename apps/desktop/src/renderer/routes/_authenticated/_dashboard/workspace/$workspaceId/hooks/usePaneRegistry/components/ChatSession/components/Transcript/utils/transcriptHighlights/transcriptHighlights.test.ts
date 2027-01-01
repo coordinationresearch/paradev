@@ -71,3 +71,18 @@ test("case folding preserves highlight offsets after and within a dotted capital
 		"İ",
 	]);
 });
+
+test("a hit in the words a card replaced paints the card once, in its place", () => {
+	const root = mount(
+		'<div data-find-item="a"><p>see acme</p>' +
+			'<div data-find-text="https://acme.dev/x"><b>Title</b><i>acme inside</i></div>' +
+			"<p>acme again</p></div>",
+	);
+	const plan = collectHighlights(root, "acme", {
+		rowKey: "a",
+		itemId: "a",
+		occurrence: 1,
+	});
+	expect(plan.ranges.map(String)).toEqual(["acme", "Title", "acme"]);
+	expect(plan.current?.toString()).toBe("Title");
+});

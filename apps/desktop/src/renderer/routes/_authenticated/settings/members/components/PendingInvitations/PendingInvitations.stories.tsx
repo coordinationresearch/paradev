@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { freezeTime } from "renderer/lib/storybook/freezeTime";
 import { StoryCloudTrpcProvider } from "renderer/lib/storybook/StoryCloudTrpcProvider";
 import { expect, within } from "storybook/test";
 import { SETTING_ITEM_ID } from "../../../utils/settings-search";
@@ -48,6 +49,7 @@ async function expectNotCut(element: HTMLElement) {
 
 const meta = {
 	component: PendingInvitations,
+	beforeEach: () => freezeTime(new Date("2026-12-10T12:00:00Z")),
 	args: {
 		visibleItems: [SETTING_ITEM_ID.ORGANIZATION_MEMBERS_PENDING_INVITATIONS],
 	},
@@ -61,7 +63,7 @@ export const Typical: Story = {
 	decorators: [withInvitations(() => TYPICAL)],
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(await canvas.findByText("Dec 2, 2026")).toBeVisible();
+		await expect(await canvas.findByText("Dec 2")).toBeVisible();
 	},
 };
 

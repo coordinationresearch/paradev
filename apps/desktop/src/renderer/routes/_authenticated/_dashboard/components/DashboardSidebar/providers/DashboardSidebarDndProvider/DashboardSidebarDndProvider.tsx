@@ -19,6 +19,12 @@ import type {
 } from "../../types";
 import { useDashboardSidebarHoverActions } from "../DashboardSidebarHoverProvider";
 
+/** Fleet: folded projects are short, so the default edge scroll ran past several at once. */
+const PROJECT_AUTO_SCROLL = {
+	threshold: { x: 0, y: 0.08 },
+	acceleration: 3,
+};
+
 interface DashboardSidebarDndProviderProps {
 	/** Projects in their current display order. */
 	projects: DashboardSidebarProject[];
@@ -129,6 +135,7 @@ export function DashboardSidebarDndProvider({
 				sensors={sensors}
 				collisionDetection={collisionDetection}
 				measuring={measuring}
+				autoScroll={activeItem?.type === "project" ? PROJECT_AUTO_SCROLL : true}
 				onDragStart={handleDragStart}
 				onDragOver={handlers.onDragOver}
 				onDragEnd={handleDragEnd}
@@ -151,7 +158,7 @@ export function DashboardSidebarDndProvider({
 									<DashboardSidebarProjectSection
 										project={activeItem.project}
 										isSidebarCollapsed={isSidebarCollapsed}
-										isDraggingProject
+										isDragOverlay
 										workspaceShortcutLabels={workspaceShortcutLabels}
 										onWorkspaceHover={() => {}}
 										onToggleCollapse={() => {}}

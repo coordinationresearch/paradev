@@ -9,9 +9,11 @@ import {
 	formatDate,
 	formatElapsed,
 	formatGbHours,
+	formatHours,
 	formatNumber,
 	formatPercent,
 	formatPrice,
+	formatRelativeOrDate,
 	formatRelativePeriod,
 	formatRelativeTime,
 	getActiveLocale,
@@ -64,6 +66,20 @@ describe("format helpers (en)", () => {
 
 	test("formatDate default matches the settings-page shape", () => {
 		expect(formatDate(new Date(2026, 0, 15))).toBe("Jan 15, 2026");
+	});
+});
+
+describe("formatRelativeOrDate", () => {
+	const NOW = new Date(2026, 7, 28, 12);
+
+	test("counts within a week and is a date past it", () => {
+		const at = (day: number, month = 7, year = 2026) =>
+			formatRelativeOrDate(new Date(year, month, day, 9), NOW);
+		expect(at(28)).toBe("3h ago");
+		expect(at(29)).toBe("in 21h");
+		expect(at(24)).toBe("4d ago");
+		expect(at(14)).toBe("Aug 14");
+		expect(at(14, 11, 2025)).toBe("Dec 14, 2025");
 	});
 });
 
@@ -201,5 +217,27 @@ describe("formatRelativePeriod", () => {
 		expect(formatRelativePeriod({ unit: "week", count: 1 }, "en")).toBe(
 			"Last week",
 		);
+	});
+});
+
+describe("formatHours", () => {
+	test("an hour or more is one number", () => {
+		const down = [60, 65, 75, 90, 599, 600, 810];
+		expect(down.map((minutes) => formatHours(minutes))).toEqual([
+			"1h",
+			"1h",
+			"1.2h",
+			"1.5h",
+			"9.9h",
+			"10h",
+			"13h",
+		]);
+		const up = [61, 75, 595, 610];
+		expect(up.map((minutes) => formatHours(minutes, "up"))).toEqual([
+			"1.1h",
+			"1.3h",
+			"10h",
+			"11h",
+		]);
 	});
 });

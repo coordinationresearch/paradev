@@ -1,4 +1,5 @@
 import type { WorkspaceState } from "@superset/panes";
+import { leaveInactive } from "renderer/routes/_authenticated/_dashboard/fleet/utils/projectTiers";
 import type { PaneViewerData } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
 import type {
 	AppCollections,
@@ -47,6 +48,7 @@ export function writeWorkspacePaneLayout(
 	}
 
 	const projectId = workspace.projectId;
+	leaveInactive(collections, projectId);
 	const topLevelItems = [
 		...Array.from(collections.workspaceLocalState.state.values())
 			.filter(
@@ -72,7 +74,7 @@ export function writeWorkspacePaneLayout(
 			isHidden: false,
 		},
 		paneLayout,
-		rightSidebarOpen: false,
+		rightSidebarOpen: true,
 		viewedFiles: [],
 		recentlyViewedFiles: [],
 	});

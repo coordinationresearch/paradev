@@ -1,3 +1,5 @@
+import type { MessageSnippet } from "main/lib/fleet-messages/find-messages";
+import { splitTag } from "renderer/routes/_authenticated/_dashboard/fleet/utils/rowName";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
 import { compareWorkspaces } from "renderer/routes/_authenticated/_dashboard/workspaces/utils/sortWorkspaces";
 import { scoreText } from "../../../../core/rankCommands";
@@ -11,7 +13,7 @@ export const BUCKET_ORDER: SwitcherBucket[] = [
 	"recent",
 ];
 
-type BucketInputs = Pick<
+export type BucketInputs = Pick<
 	AccessibleV2Workspace,
 	| "id"
 	| "name"
@@ -27,6 +29,8 @@ export interface SwitcherRow<T extends BucketInputs> {
 	workspace: T;
 	bucket: SwitcherBucket;
 	isCurrent: boolean;
+	/** Fleet: where the typed words were said, when the name lacks them. */
+	said?: MessageSnippet;
 }
 
 export interface SwitcherGroup<T extends BucketInputs> {
@@ -76,10 +80,18 @@ export function bucketWorkspaces<T extends BucketInputs>(
 	});
 }
 
-function searchable(workspace: BucketInputs) {
+const LEADING_EMOJI =
+	/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\u200d|\ufe0f|\s)+/u;
+
+export function searchable(workspace: BucketInputs) {
+	const { label } = splitTag(workspace.name);
 	return {
-		title: workspace.name,
+		label,
+		// Fleet: "done" finds a session called that, not each one "done ~7:15".
+		// Without the emoji that lead it, so a name typed in full is an exact match.
+		title: label.replace(LEADING_EMOJI, "") || label,
 		keywords: [
+			label,
 			workspace.branch,
 			workspace.projectName ?? "",
 			workspace.hostName,

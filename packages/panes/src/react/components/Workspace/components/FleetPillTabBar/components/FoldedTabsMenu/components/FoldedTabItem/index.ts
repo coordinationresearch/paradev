@@ -1,0 +1,1 @@
+export { FoldedTabItem } from "./FoldedTabItem";

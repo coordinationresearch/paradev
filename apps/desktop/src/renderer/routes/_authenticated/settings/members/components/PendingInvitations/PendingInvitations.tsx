@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useFormat } from "@superset/i18n/react";
 import { Badge } from "@superset/ui/badge";
 import { Button } from "@superset/ui/button";
 import { Skeleton } from "@superset/ui/skeleton";
@@ -11,6 +10,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@superset/ui/table";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { HighlightText } from "renderer/routes/_authenticated/settings/components/HighlightText";
 import { useSettingsSearchQuery } from "renderer/stores/settings-state";
@@ -27,8 +27,6 @@ interface PendingInvitationsProps {
 }
 
 export function PendingInvitations({ visibleItems }: PendingInvitationsProps) {
-	const { formatDate: formatLocaleDate } = useFormat();
-
 	const { t } = useLingui();
 	const searchQuery = useSettingsSearchQuery();
 
@@ -49,15 +47,6 @@ export function PendingInvitations({ visibleItems }: PendingInvitationsProps) {
 	if (!shouldShowSection) {
 		return null;
 	}
-
-	const formatDate = (date: Date | string) => {
-		const d = date instanceof Date ? date : new Date(date);
-		return formatLocaleDate(d, {
-			month: "short",
-			day: "numeric",
-			year: "numeric",
-		});
-	};
 
 	const showInvite = isItemVisible(
 		SETTING_ITEM_ID.ORGANIZATION_MEMBERS_INVITE,
@@ -157,7 +146,7 @@ export function PendingInvitations({ visibleItems }: PendingInvitationsProps) {
 										</Badge>
 									</TableCell>
 									<TableCell className="text-muted-foreground">
-										{formatDate(invitation.createdAt)}
+										<TimeAgo at={invitation.createdAt} />
 									</TableCell>
 									<TableCell>
 										<InvitationActions invitation={invitation} />

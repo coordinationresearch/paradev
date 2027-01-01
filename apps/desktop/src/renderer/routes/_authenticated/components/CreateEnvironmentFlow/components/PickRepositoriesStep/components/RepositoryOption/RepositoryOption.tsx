@@ -21,12 +21,7 @@ export function RepositoryOption({
 	onMakePrimary,
 }: RepositoryOptionProps) {
 	return (
-		<CommandItem
-			aria-checked={checked}
-			className="rounded-md"
-			onSelect={onToggle}
-			value={fullName}
-		>
+		<CommandItem aria-checked={checked} onSelect={onToggle} value={fullName}>
 			<span
 				aria-hidden
 				className={cn(

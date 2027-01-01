@@ -1,0 +1,1 @@
+export { scrollPage } from "./scrollPage";

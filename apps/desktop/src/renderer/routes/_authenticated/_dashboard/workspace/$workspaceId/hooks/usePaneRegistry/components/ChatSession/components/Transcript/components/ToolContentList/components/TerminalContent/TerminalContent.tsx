@@ -34,7 +34,7 @@ export function TerminalContent({
 		<DetailScroll
 			className="mt-1"
 			contentKey={contentKey}
-			scrollClassName="rounded-lg border border-border/60 bg-background"
+			scrollClassName="rounded-chat border border-border/60 bg-background"
 			streaming={streaming}
 		>
 			<div className="flex flex-col gap-1.5 px-3 py-2 font-mono text-foreground/80 text-xs leading-relaxed">

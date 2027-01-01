@@ -20,7 +20,7 @@ export function WorkspaceArchivedState({
 	const { formatCompactRelativeTime } = useFormat();
 	return (
 		<div className="flex h-full w-full items-center justify-center p-6">
-			<div className="flex w-full max-w-sm flex-col items-start gap-5">
+			<div className="flex w-full max-w-sm flex-col items-center gap-5 text-center">
 				<LuArchive
 					className="size-5 text-muted-foreground"
 					aria-hidden="true"

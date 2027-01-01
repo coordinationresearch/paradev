@@ -14,10 +14,13 @@ import type { ReactNode } from "react";
 import type { PageLink } from "../../../../../../utils/pageLinks";
 import type { ChatForkTarget } from "../../../../types";
 import { PageLinkCard } from "../../../PageLinkCard";
+import { useReplyEnding } from "../../providers/ReplyEndingProvider";
+import { useTurnFiles } from "../../providers/TurnFilesProvider";
 import { responseMarkdown } from "../../utils/replyFooters";
 import type { TranscriptRow } from "../../utils/transcriptRows";
 import { AttachmentRail, type RailImage } from "../AttachmentRail";
 import { ReplyFooter } from "../ReplyFooter";
+import { TurnFilesButton } from "../TurnFilesButton";
 import { ItemRow } from "./components/ItemRow";
 import { ToolRunRow } from "./components/ToolRunRow";
 import { TurnChangesCard } from "./components/TurnChangesCard";
@@ -79,6 +82,10 @@ export type TurnGroupSectionProps = {
 	onFork?: ((target: ChatForkTarget) => void) | undefined;
 	canForkToWorktree?: boolean;
 	commands?: ReadonlyMap<string, AvailableCommand> | undefined;
+	/** The user's message sits close under the one before it. */
+	isJoined?: boolean;
+	/** The user's next message sits close under this one. */
+	isFollowed?: boolean;
 };
 
 /**
@@ -92,6 +99,8 @@ export function TurnGroupSection({
 	childrenByParent,
 	commands,
 	isEntryCollapsed,
+	isFollowed,
+	isJoined,
 	onFork,
 	onRespond,
 	onToggleEntry,
@@ -99,6 +108,10 @@ export function TurnGroupSection({
 	snapshot,
 }: TurnGroupSectionProps) {
 	const { t } = useLingui();
+	const turnFiles = useTurnFiles();
+	const ending = useReplyEnding(
+		row.kind === "reply_footer" ? row.item.id : null,
+	);
 	const harness = snapshot.session?.harness;
 	switch (row.kind) {
 		case "working":
@@ -127,6 +140,8 @@ export function TurnGroupSection({
 						childItems={childrenByParent.get(row.item.id)}
 						commands={commands}
 						harness={harness}
+						isFollowed={isFollowed}
+						isJoined={isJoined}
 						item={row.item}
 						latest={row.latest}
 						onRespond={onRespond}
@@ -143,6 +158,8 @@ export function TurnGroupSection({
 				<ItemRow
 					commands={commands}
 					harness={harness}
+					isFollowed={isFollowed}
+					isJoined={isJoined}
 					item={outboxMessage(row.entry)}
 					onRespond={onRespond}
 					pending
@@ -179,15 +196,18 @@ export function TurnGroupSection({
 				/>
 			);
 		case "changed_files":
+			if (turnFiles && !turnFiles.isOpen(row.turnId)) return null;
 			return (
 				<TurnChangesCard
 					files={row.files}
+					isUnderCount={turnFiles !== null}
 					newest={row.newest}
 					toolCallIds={row.toolCallIds}
 					turnId={row.turnId}
 				/>
 			);
 		case "reply_footer":
+			if (ending) return null;
 			return (
 				<ReplyFooter
 					canForkToWorktree={canForkToWorktree}
@@ -195,7 +215,23 @@ export function TurnGroupSection({
 					item={row.item}
 					onFork={onFork}
 					text={responseMarkdown(snapshot, row.replyIds)}
-				/>
+					worked={
+						row.worked && (
+							<WorkingFor
+								completedAtMs={row.worked.completedAtMs}
+								startedAtMs={row.worked.startedAtMs}
+								stopped={row.worked.stopped}
+							/>
+						)
+					}
+				>
+					{row.changedTurnId && (
+						<TurnFilesButton
+							className="text-inherit text-sm"
+							turnId={row.changedTurnId}
+						/>
+					)}
+				</ReplyFooter>
 			);
 	}
 }

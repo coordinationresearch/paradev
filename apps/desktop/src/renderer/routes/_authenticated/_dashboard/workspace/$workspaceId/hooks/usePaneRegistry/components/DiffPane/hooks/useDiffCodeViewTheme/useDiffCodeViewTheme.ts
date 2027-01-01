@@ -125,16 +125,15 @@ export function useDiffCodeViewTheme() {
 				[data-diffs-header='default'] [data-change-icon] {
 					display: none;
 				}
-				/* bg-muted/40 flattened over the pane background. The
+				/* bg-muted/40 over the pane background, and solid even where
+				 * --muted is see-through: rows scroll under it. The
 				 * [data-sticky] selector out-ranks Pierre's own two-attribute
 				 * sticky rule. */
 				[data-diffs-header='default'],
 				[data-diffs-header='default'][data-sticky] {
-					background-color: color-mix(
-						in srgb,
-						var(--muted) 40%,
-						var(--background)
-					);
+					background: linear-gradient(
+						color-mix(in srgb, var(--muted) 40%, transparent) 0 100%
+					) var(--background);
 				}
 				/* Pierre sets --diffs-light-bg/--diffs-dark-bg
 				 * inline on <pre data-diff> from the theme;

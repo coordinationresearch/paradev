@@ -200,7 +200,7 @@ export function BrowserOverflowMenu({
 								handleZoomReset();
 							}
 						}}
-						className="justify-between gap-2"
+						className="justify-between"
 					>
 						<span>
 							<Trans>Zoom</Trans>

@@ -1,0 +1,1 @@
+export { paneArea } from "./paneArea";

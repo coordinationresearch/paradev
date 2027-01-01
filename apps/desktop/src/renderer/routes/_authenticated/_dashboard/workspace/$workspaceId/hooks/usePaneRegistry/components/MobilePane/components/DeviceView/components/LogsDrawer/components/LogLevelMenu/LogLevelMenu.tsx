@@ -51,7 +51,6 @@ export function LogLevelMenu({ hidden, onToggle }: LogLevelMenuProps) {
 						checked={!hidden.has(level)}
 						onCheckedChange={() => onToggle(level)}
 						onSelect={(event) => event.preventDefault()}
-						className="text-xs"
 					>
 						{i18n._(label)}
 					</DropdownMenuCheckboxItem>

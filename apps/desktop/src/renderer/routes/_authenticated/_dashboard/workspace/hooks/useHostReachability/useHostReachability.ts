@@ -23,6 +23,8 @@ interface HostReachability {
 	isDegraded: boolean;
 	/** The relay definitively rejected access; report this without a grace period. */
 	isAccessDenied: boolean;
+	/** The relay says the host isn't connected to it. */
+	isHostOffline: boolean;
 	/** A dial is in flight right now (auto-backoff or a manual retry). */
 	isReconnecting: boolean;
 	/**
@@ -30,6 +32,8 @@ interface HostReachability {
 	 * reconnect rather than a first connection that hasn't landed yet.
 	 */
 	hasConnected: boolean;
+	/** When the connection was lost or first dialed; null while it is up. */
+	downSince: number | null;
 	/** What the relay preflight says is wrong. Shown on demand in connection details. */
 	detail: string;
 	/** Dial now instead of waiting out the backoff. */
@@ -102,7 +106,7 @@ function describeFailure(
 export function useHostReachability(hostUrl: string): HostReachability {
 	const bus = useMemo(() => getHostEventBus(hostUrl), [hostUrl]);
 	// Keep observing recovery even when no pane subscribes to host events.
-	useEffect(() => bus.retain(), [bus]);
+	useEffect(() => bus.watchHost(), [bus]);
 
 	const status = useSyncExternalStore(
 		useCallback((onChange) => bus.subscribeConnectionStatus(onChange), [bus]),
@@ -123,8 +127,10 @@ export function useHostReachability(hostUrl: string): HostReachability {
 	return {
 		isDegraded,
 		isAccessDenied,
+		isHostOffline: isDown && status.probe?.status === 503,
 		isReconnecting: isDown && status.state !== "closed",
 		hasConnected,
+		downSince: status.downSince,
 		detail: describeFailure(status, isRelayHost),
 		retry: () => bus.reconnect(),
 	};

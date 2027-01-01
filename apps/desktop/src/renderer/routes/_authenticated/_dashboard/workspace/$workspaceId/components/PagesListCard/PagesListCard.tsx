@@ -34,7 +34,7 @@ export function PagesListCard({ page, isActive, onOpen }: PagesListCardProps) {
 			onClick={(event) => onOpen(page, event)}
 			title={page.title}
 			className={cn(
-				"group flex flex-col overflow-hidden rounded-md border border-border/60 text-left outline-none transition-colors hover:border-border focus-visible:ring-1 focus-visible:ring-ring",
+				"group flex flex-col overflow-hidden rounded-md border border-border/60 text-left outline-none transition-colors hover:border-border focus-visible:keyboard-glow",
 				isActive && "bg-accent/50",
 			)}
 		>

@@ -1,32 +1,169 @@
-.toaster
-	[data-sonner-toast][data-styled="true"]:has(> [data-action]):not(
-		:has(> [data-cancel])
-	) {
-	flex-wrap: wrap;
-	row-gap: 12px;
+.toaster[data-sonner-toaster][data-sonner-theme]
+	[data-sonner-toast][data-styled="true"],
+.toast-card {
+	border-radius: calc(var(--radius) + 6px);
+	border-color: color-mix(in oklab, var(--popover-foreground) 13%, transparent);
+	box-shadow:
+		0 10px 28px -10px rgb(0 0 0 / 0.24),
+		0 2px 6px rgb(0 0 0 / 0.08);
+}
+
+.toast-card {
+	max-height: var(--toast-max-height, 80dvh);
 	overflow-y: auto;
+}
 
-	&:has(> [data-icon]) {
-		padding-inline-start: 40px;
+/* Sonner injects its own styles at runtime, so every rule here outranks them. */
+.toaster[data-sonner-toaster][data-sonner-theme] {
+	[data-sonner-toast][data-styled="true"] {
+		gap: 10px;
+		padding: 10px 10px 10px 12px;
+		font-family: inherit;
+
+		> [data-icon] {
+			align-self: flex-start;
+			margin: 2px 0 0;
+			color: var(--muted-foreground);
+
+			svg {
+				margin: 0;
+			}
+		}
+
+		&:not(
+				:has([data-description]),
+				:has(> [data-action]):not(:has(> [data-cancel]))
+			)
+			> [data-icon] {
+			align-self: center;
+			margin: 0;
+		}
+
+		&[data-type="success"] > [data-icon] {
+			color: var(--success);
+		}
+
+		&[data-type="warning"] > [data-icon] {
+			color: var(--warning);
+		}
+
+		&[data-type="error"] > [data-icon] {
+			color: var(--destructive);
+		}
+
+		> [data-content] {
+			gap: 1px;
+			max-height: calc(var(--toast-max-height) - 24px);
+			overflow-y: auto;
+		}
+
+		[data-title] {
+			line-height: 20px;
+		}
+
+		[data-description] {
+			color: var(--muted-foreground);
+			font-size: 12px;
+			line-height: 17px;
+			overflow-y: auto;
+		}
+
+		> [data-button] {
+			justify-content: center;
+			height: 28px;
+			margin: 0;
+			padding-inline: 10px;
+			border-radius: calc(var(--radius) - 4px);
+			background: color-mix(
+				in oklab,
+				var(--popover-foreground) 10%,
+				transparent
+			);
+			color: var(--popover-foreground);
+			transition: background-color 150ms;
+
+			&:hover {
+				background: color-mix(
+					in oklab,
+					var(--popover-foreground) 17%,
+					transparent
+				);
+			}
+
+			&:focus-visible {
+				box-shadow: 0 0 0 2px var(--ring);
+			}
+		}
+
+		> [data-cancel] {
+			background: transparent;
+			color: var(--muted-foreground);
+
+			&:hover {
+				color: var(--popover-foreground);
+			}
+
+			+ [data-action] {
+				margin-inline-start: -6px;
+			}
+		}
+
+		> [data-close-button] {
+			inset-inline: auto -7px;
+			top: -7px;
+			transform: none;
+			border-color: color-mix(
+				in oklab,
+				var(--popover-foreground) 18%,
+				var(--popover)
+			);
+			color: var(--muted-foreground);
+
+			&:hover {
+				border-color: color-mix(
+					in oklab,
+					var(--popover-foreground) 30%,
+					var(--popover)
+				);
+				background: var(--popover);
+				color: var(--popover-foreground);
+			}
+		}
+
+		@media (hover: hover) {
+			&:not(:hover, :focus-within) > [data-close-button] {
+				opacity: 0;
+			}
+		}
 	}
 
-	> [data-icon] {
-		position: absolute;
-		inset-inline-start: 16px;
-		top: 18px;
-	}
+	/* A lone action sits beside the message while it fits, then takes its own row. */
+	[data-sonner-toast][data-styled="true"]:has(> [data-action]):not(
+			:has(> [data-cancel])
+		) {
+		flex-wrap: wrap;
 
-	> [data-content] {
-		flex: 1 1 70%;
-		/* Leave room for the toast padding, row gap and a two-line action. */
-		max-height: calc(var(--toast-max-height) - 6rem);
-		overflow-y: auto;
-	}
+		&:has(> [data-icon]) {
+			padding-inline-start: 38px;
+		}
 
-	> [data-action] {
-		flex: 1 1 auto;
-		justify-content: center;
-		height: auto;
-		padding-block: 4px;
+		> [data-icon] {
+			position: absolute;
+			inset-inline-start: 12px;
+			top: 10px;
+		}
+
+		> [data-content] {
+			flex: 9999 1 60%;
+			/* Leave room for the toast padding, row gap and a two-line action. */
+			max-height: calc(var(--toast-max-height) - 6rem);
+		}
+
+		> [data-action] {
+			flex: 1 1 auto;
+			height: auto;
+			min-height: 28px;
+			padding-block: 4px;
+		}
 	}
 }

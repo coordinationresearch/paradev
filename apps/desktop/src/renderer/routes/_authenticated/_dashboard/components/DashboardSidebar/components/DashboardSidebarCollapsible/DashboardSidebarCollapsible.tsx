@@ -23,7 +23,12 @@ export function DashboardSidebarCollapsible({
 					animate={{ height: "auto", opacity: 1 }}
 					exit={{ height: 0, opacity: 0 }}
 					transition={{ duration: reducedMotion ? 0 : 0.15, ease: "easeOut" }}
-					className={cn("overflow-hidden", className)}
+					className={cn(
+						"overflow-hidden",
+						// Fleet: only fully open, when its height is auto, so one that folds still clips.
+						"group-data-fleet-gliding/glide:[&[style*='height:_auto']]:overflow-visible",
+						className,
+					)}
 				>
 					{children}
 				</motion.div>

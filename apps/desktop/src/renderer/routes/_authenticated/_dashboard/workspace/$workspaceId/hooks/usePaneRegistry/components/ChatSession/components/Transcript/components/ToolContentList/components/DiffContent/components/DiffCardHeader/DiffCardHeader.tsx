@@ -24,7 +24,7 @@ export function DiffCardHeader({
 	const directory = directoryOf(path, name);
 	const nameClassName = "min-w-0 font-medium font-mono text-foreground";
 	return (
-		<div className="sticky top-0 z-10 flex items-center gap-2 border-border/60 border-b bg-background/95 py-1.5 pr-2 pl-3 text-xs backdrop-blur-sm">
+		<div className="sticky top-0 z-10 flex items-center gap-2 border-border/60 border-b bg-background py-1.5 pr-2 pl-3 text-xs">
 			<span className="flex min-w-0 flex-1 items-center gap-1.5">
 				{openFile ? (
 					<button

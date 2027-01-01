@@ -1,0 +1,66 @@
+/* the app's menus: a solid frost, one hairline, 12px rows inside a 16px panel, and a
+   pointer at the button. A host sets --menu-fill when its window is glass. */
+:root {
+	--menu-fill: var(--popover);
+	--menu-line: color-mix(in srgb, var(--foreground) 8%, transparent);
+	--menu-rule: color-mix(in srgb, var(--foreground) 8%, transparent);
+	--menu-hover: color-mix(in srgb, var(--foreground) 10%, transparent);
+	--menu-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+:root.dark {
+	--menu-line: color-mix(in srgb, var(--foreground) 10%, transparent);
+	--menu-rule: color-mix(in srgb, var(--foreground) 13%, transparent);
+	--menu-hover: color-mix(in srgb, var(--foreground) 14%, transparent);
+	--menu-shadow: 0 8px 28px rgb(0 0 0 / 0.55);
+}
+
+[data-menu-panel] {
+	--popover: var(--menu-fill);
+	--accent: var(--menu-hover);
+	--border: var(--menu-rule);
+	--input: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+/* A list that follows typing has no data-state, so it is there at once. */
+@media (prefers-reduced-motion: no-preference) {
+	@layer components {
+		[data-menu-panel][data-state] {
+			animation: menu-in 150ms cubic-bezier(0.45, 0, 0.55, 1);
+		}
+		[data-menu-panel][data-state]:has([data-menu-pointer]) {
+			overflow-clip-margin: 8px;
+			animation-name: menu-in, menu-unclip;
+		}
+		[data-menu-panel][data-state="closed"][data-state] {
+			animation: menu-out 110ms ease-in forwards;
+		}
+	}
+}
+
+/* The library's box around the pointer, which a panel's own spacing would move. */
+[data-menu-panel] > span:has(> [data-menu-pointer]) {
+	margin: 0;
+	border: 0;
+}
+
+@keyframes menu-in {
+	from {
+		opacity: 0;
+		scale: 0.96;
+	}
+}
+
+/* A scaled panel clips its pointer unless its overflow is `clip` with room around it.
+   Nothing scrolls meanwhile, so revealFocusedRow runs when this ends. */
+@keyframes menu-unclip {
+	from,
+	to {
+		overflow: clip;
+	}
+}
+
+@keyframes menu-out {
+	to {
+		opacity: 0;
+	}
+}

@@ -75,7 +75,7 @@ export function UsageRingsMenu({
 			<PopoverContent
 				align="end"
 				aria-labelledby={titleId}
-				className="w-80 max-w-[calc(100vw-1rem)] max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-lg p-1"
+				className="w-80 max-w-[calc(100vw-1rem)] max-h-(--radix-popover-content-available-height) overflow-y-auto p-1"
 			>
 				<h3
 					id={titleId}

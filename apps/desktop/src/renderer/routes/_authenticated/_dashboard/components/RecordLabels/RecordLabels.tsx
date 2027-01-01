@@ -52,7 +52,7 @@ export function RecordLabels({
 					)}
 				</div>
 			</PopoverAnchor>
-			<PopoverContent align="start" className="w-64 p-0">
+			<PopoverContent pointer={false} align="start" className="w-64 p-0">
 				<LabelCommand
 					labels={labels}
 					knownLabels={knownLabels}

@@ -343,6 +343,57 @@ describe("resumeTerminalAgentSession", () => {
 		expect(runCalls).toEqual([]);
 	});
 
+	it("never starts a second copy of a conversation that runs in another terminal or chat", async () => {
+		for (const live of ["terminal", "chat"] as const) {
+			const db = createTestDb();
+			seedResumableBinding(db);
+			const { deps, runCalls } = createDeps(db);
+			const event = {
+				workspaceId: "ws-2",
+				terminalId: "t2",
+				agentId: "claude" as const,
+				agentSessionId: "sess-t1",
+				eventType: "Start" as const,
+				occurredAt: 5,
+			};
+			if (live === "chat") {
+				deps.terminalAgentStore.recordChatEvent({
+					...event,
+					chatSessionId: "c",
+				});
+			} else {
+				db.insert(terminalSessions)
+					.values({
+						id: "t2",
+						status: "active",
+						originWorkspaceId: "ws-2",
+						createdAt: 4,
+					})
+					.run();
+				db.insert(terminalAgentBindings)
+					.values({
+						terminalId: "t2",
+						workspaceId: "ws-2",
+						agentId: "claude",
+						agentSessionId: "sess-t1",
+						startedAt: 4,
+						lastEventAt: 5,
+						lastEventType: "Start",
+					})
+					.run();
+			}
+
+			const result = await resumeTerminalAgentSession(deps, {
+				workspaceId: "ws-1",
+				terminalId: "t1",
+			});
+
+			expect(result).toEqual({ resumed: false });
+			expect(runCalls).toEqual([]);
+			expect(findResumeCandidateBinding(db, "ws-1", "t1")).toBeDefined();
+		}
+	});
+
 	it("keeps the candidate when the agent config does not support resume", async () => {
 		const db = createTestDb();
 		seedResumableBinding(db, { resumeArgs: [] });

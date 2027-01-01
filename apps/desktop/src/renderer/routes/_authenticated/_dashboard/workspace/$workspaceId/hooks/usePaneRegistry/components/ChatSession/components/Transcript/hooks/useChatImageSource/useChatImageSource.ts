@@ -14,13 +14,23 @@ export type ChatImageSource =
 	| { status: "too-large" }
 	| { status: "ready"; src: string };
 
+type ImageRead = {
+	workspaceId: string;
+	absolutePath: string;
+	maxBytes: number;
+};
+
+export function chatImageKey(input: ImageRead, mimeType: string) {
+	return ["chat-image", input, mimeType] as const;
+}
+
 function useImageBlob(
-	input: { workspaceId: string; absolutePath: string; maxBytes: number },
+	input: ImageRead,
 	{ mimeType, enabled }: { mimeType: string; enabled: boolean },
 ) {
 	const { client } = workspaceTrpc.useUtils();
 	return useQuery({
-		queryKey: ["chat-image", input, mimeType],
+		queryKey: chatImageKey(input, mimeType),
 		queryFn: async ({ signal }) => {
 			const file = await client.filesystem.readFile.query(input, { signal });
 			if (file.kind !== "bytes") throw new Error("Expected image bytes");

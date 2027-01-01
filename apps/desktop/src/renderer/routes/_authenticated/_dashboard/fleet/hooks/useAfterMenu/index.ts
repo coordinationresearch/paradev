@@ -1,0 +1,1 @@
+export { useAfterMenu } from "./useAfterMenu";

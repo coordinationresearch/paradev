@@ -362,7 +362,7 @@ export function MemberActions({
 
 				{isCurrentUser ? (
 					<DropdownMenuItem
-						className="text-destructive gap-2"
+						className="text-destructive"
 						onSelect={handleRemoveClick}
 					>
 						<HiOutlineTrash className="h-4 w-4 text-destructive" />
@@ -372,7 +372,7 @@ export function MemberActions({
 					</DropdownMenuItem>
 				) : canRemove ? (
 					<DropdownMenuItem
-						className="text-destructive gap-2"
+						className="text-destructive"
 						onSelect={handleRemoveClick}
 					>
 						<HiOutlineTrash className="h-4 w-4 text-destructive" />

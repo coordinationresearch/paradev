@@ -31,6 +31,8 @@ import { trackAgentLaunched } from "../../../agent-launch-analytics";
 import { acpHarnessForPreset } from "../../../chat-v3/acpCatalogue";
 import type { HostDb } from "../../../db";
 import { workspaces } from "../../../db/schema";
+import { recordStartedBy } from "../../../fleet-agent-lineage";
+import { launchPrompts } from "../../../fleet-launch-prompts";
 import {
 	discoverAgentModels,
 	primeLaunchCatalog,
@@ -414,7 +416,13 @@ function terminalEffort(
 export function buildTerminalAgentLaunch(
 	db: HostDb,
 	input: AgentRunInput,
-): { fullCommand: string; label: string; config: ResolvedHostAgentConfig } {
+): {
+	fullCommand: string;
+	label: string;
+	config: ResolvedHostAgentConfig;
+	/** Fleet: what a new conversation starts with. */
+	firstPrompt: string | null;
+} {
 	const config = resolveHostAgentConfig(db, input.agent);
 	if (!config) {
 		// Worded for end users (automation run errors show this verbatim), but
@@ -484,6 +492,10 @@ export function buildTerminalAgentLaunch(
 		fullCommand: `${envOverlayPrefix({ ...agentLaunchEnv(db, config), ...modelEnv })}${command}`,
 		label: config.label,
 		config,
+		firstPrompt:
+			input.resumeSessionId || input.forkSessionId
+				? null
+				: sanitizePromptForPty(prompt).trim() || null,
 	};
 }
 
@@ -544,9 +556,16 @@ async function runTerminalAgent(
 	input: AgentRunInput,
 	terminalId: string = crypto.randomUUID(),
 ): Promise<AgentRunResult> {
-	const { fullCommand, label, config } = buildTerminalAgentLaunch(
+	const { fullCommand, label, config, firstPrompt } = buildTerminalAgentLaunch(
 		ctx.db,
 		input,
+	);
+	// Fleet
+	launchPrompts.keep(
+		terminalId,
+		input.workspaceId,
+		firstPrompt,
+		launchIdentity(config),
 	);
 
 	const result = await createTerminalSessionInternal({
@@ -555,11 +574,16 @@ async function runTerminalAgent(
 		db: ctx.db,
 		eventBus: ctx.eventBus,
 		initialCommand: fullCommand,
+		stageInitialCommand: true,
 		colors: input.colors,
 		createdByRemoteUser: isRemoteUser(ctx.isLocalCaller),
+	}).catch((error: unknown) => {
+		launchPrompts.forget(terminalId);
+		throw error;
 	});
 
 	if ("error" in result) {
+		launchPrompts.forget(terminalId);
 		throw toTerminalSessionError(result);
 	}
 
@@ -947,5 +971,14 @@ export const agentsRouter = router({
 				surface: z.enum(["terminal", "chat"]).optional(),
 			}),
 		)
-		.mutation(async ({ ctx, input }) => runAgentInWorkspace(ctx, input)),
+		.mutation(async ({ ctx, input }) => {
+			const result = await runAgentInWorkspace(ctx, input);
+			if (
+				result.sessionId !== input.continueTerminalId &&
+				!input.resumeSessionId
+			) {
+				recordStartedBy(ctx, input.workspaceId, result);
+			}
+			return result;
+		}),
 });

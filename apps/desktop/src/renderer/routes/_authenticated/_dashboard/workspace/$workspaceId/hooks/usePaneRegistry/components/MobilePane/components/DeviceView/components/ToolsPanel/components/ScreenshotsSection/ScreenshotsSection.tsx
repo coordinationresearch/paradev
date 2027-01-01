@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import { useFormat } from "@superset/i18n/react";
 import type { SelectScreenshot } from "@superset/local-db";
+import { TimeAgo } from "renderer/components/TimeAgo";
 import { ScreenshotThumb } from "../../../ScreenshotThumb";
 import { ToolsSection } from "../ToolsSection";
 
@@ -13,7 +13,6 @@ export function ScreenshotsSection({
 	shots,
 	workspaceId,
 }: ScreenshotsSectionProps) {
-	const { formatDate } = useFormat();
 	return (
 		<ToolsSection
 			title={<Trans>Screenshots</Trans>}
@@ -33,9 +32,10 @@ export function ScreenshotsSection({
 								workspaceId={workspaceId}
 								className="aspect-[9/19.5]"
 							/>
-							<span className="text-center font-mono text-[10px] tabular-nums text-muted-foreground">
-								{formatDate(new Date(shot.capturedAt), { timeStyle: "short" })}
-							</span>
+							<TimeAgo
+								at={shot.capturedAt}
+								className="text-center font-mono text-[10px] tabular-nums text-muted-foreground"
+							/>
 						</div>
 					))}
 				</div>

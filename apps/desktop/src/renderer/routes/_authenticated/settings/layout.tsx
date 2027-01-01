@@ -1,3 +1,4 @@
+import { cn } from "@superset/ui/utils";
 import {
 	createFileRoute,
 	Outlet,
@@ -15,6 +16,8 @@ import {
 	useSettingsSearchQuery,
 } from "renderer/stores/settings-state";
 import { WindowControlsInset } from "../_dashboard/components/WindowControlsInset";
+import { useFleetGlass } from "../_dashboard/fleet/hooks/useFleetGlass";
+import { FLEET_SCREEN_CLASS } from "../_dashboard/fleet/utils/flatShell";
 import { ContentBoundary } from "../components/ContentBoundary";
 import { SearchResultsBanner } from "./components/SearchResultsBanner";
 import { SettingsSidebar } from "./components/SettingsSidebar";
@@ -36,6 +39,7 @@ const SECTION_ORDER: SettingsSection[] = [
 	"mobile",
 	"keyboard",
 	"behavior",
+	"fleet",
 	"git",
 	"agents",
 	"terminal",
@@ -73,6 +77,7 @@ const SECTION_PATHS: Partial<Record<SettingsSection, string>> = {
 	usage: "/settings/usage",
 	keyboard: "/settings/keyboard",
 	behavior: "/settings/behavior",
+	fleet: "/settings/fleet",
 	git: "/settings/git",
 	agents: "/settings/agents",
 	terminal: "/settings/terminal",
@@ -186,18 +191,25 @@ function SettingsLayout() {
 		[navigate, location.pathname, originRoute],
 	);
 
+	useFleetGlass();
 	const usesFullWidthContent = FULL_WIDTH_SECTION_PATHS.some((path) =>
 		location.pathname.startsWith(path),
 	);
 
 	return (
-		<div className="flex h-screen w-screen bg-background">
+		<div className="flex h-screen w-screen">
 			{/* CommandPaletteHost (Cmd/Ctrl+K etc.) only mounts inside the
 			    _dashboard route tree; CHECK_RESOURCES needs its own mount here so
 			    the hotkey and native "Resources" menu item still work in Settings. */}
 			<CheckResourcesHotkeyMount />
 			<SettingsSidebar />
-			<div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+			<div
+				data-fleet-screen=""
+				className={cn(
+					"flex min-w-0 flex-1 flex-col overflow-hidden",
+					FLEET_SCREEN_CLASS,
+				)}
+			>
 				<div className="flex h-12 shrink-0">
 					<div className="drag h-full min-w-0 flex-1" />
 					<WindowControlsInset />

@@ -8,6 +8,7 @@ interface SlashCommandMenuProps {
 	selectedIndex: number;
 	onSelect: (command: SlashCommand) => void;
 	onHover: (index: number) => void;
+	onClose: () => void;
 }
 
 export function SlashCommandMenu({
@@ -15,6 +16,7 @@ export function SlashCommandMenu({
 	selectedIndex,
 	onSelect,
 	onHover,
+	onClose,
 }: SlashCommandMenuProps) {
 	const selectedRef = useRef<HTMLButtonElement>(null);
 
@@ -27,12 +29,18 @@ export function SlashCommandMenu({
 
 	return (
 		<PopoverContent
+			pointer={false}
 			side="top"
 			align="start"
 			sideOffset={4}
 			className="w-[var(--radix-popover-trigger-width)] p-0 text-xs"
 			onOpenAutoFocus={(e) => e.preventDefault()}
 			onCloseAutoFocus={(e) => e.preventDefault()}
+			// The popover hears Escape before the editor, which then ignores it.
+			onEscapeKeyDown={(e) => {
+				e.stopPropagation();
+				onClose();
+			}}
 		>
 			<div className="max-h-[200px] overflow-y-auto p-1">
 				{commands.map((cmd, index) => (
@@ -68,7 +76,7 @@ export function SlashCommandMenu({
 							)}
 						</div>
 						{cmd.description && (
-							<span className="text-muted-foreground pl-4">
+							<span className="w-full truncate pl-4 text-muted-foreground">
 								{cmd.description}
 							</span>
 						)}

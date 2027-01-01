@@ -140,16 +140,15 @@ export function useArchiveWorkspaceFlow(): UseArchiveWorkspaceFlow {
 			const captured = new Map(
 				targets.map(({ row }) => [row.id, toHostWorkspaceRow(row)] as const),
 			);
-			for (const row of captured.values()) {
-				cache.upsertWorkspace({ ...row, archivedAt, archiveReason: "user" });
-			}
+			const releases = [...captured.values()].map((row) =>
+				cache.holdWorkspace(row, { archivedAt, archiveReason: "user" }),
+			);
 
 			const settled = await Promise.allSettled(
-				targets.map(({ row, hostUrl }) =>
-					getHostServiceClientByUrl(hostUrl).workspace.archive.mutate({
-						workspaceId: row.id,
-						source,
-					}),
+				targets.map(({ row, hostUrl }, index) =>
+					getHostServiceClientByUrl(hostUrl)
+						.workspace.archive.mutate({ workspaceId: row.id, source })
+						.finally(releases[index]),
 				),
 			);
 
@@ -233,11 +232,6 @@ export function useArchiveWorkspaceFlow(): UseArchiveWorkspaceFlow {
 					id: toastId,
 					duration: ARCHIVE_TOAST_DURATION_MS,
 					icon: createElement(LuArchive, { className: "size-4" }),
-					classNames: {
-						cancelButton:
-							"bg-secondary! text-secondary-foreground! hover:bg-secondary/80!",
-						actionButton: "ms-1.5!",
-					},
 					cancel: {
 						label: t({ message: "View" }),
 						onClick: () => {
@@ -250,7 +244,7 @@ export function useArchiveWorkspaceFlow(): UseArchiveWorkspaceFlow {
 					onAutoClose: clearUndoable,
 				},
 			);
-			useUndoStack.getState().push({ id: undoEntryId, undo });
+			useUndoStack.getState().push({ id: undoEntryId, undo, at: archivedAt });
 			return archivedIds;
 		},
 		[

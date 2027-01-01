@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
 import { Check, CircleAlert, Copy } from "lucide-react";
 import type { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
@@ -11,6 +12,7 @@ export function CopyControl({
 	label,
 	text,
 	showLabel,
+	tooltip = false,
 	clipboard,
 }: {
 	className?: string;
@@ -18,6 +20,7 @@ export function CopyControl({
 	label: string;
 	text: string;
 	showLabel?: boolean;
+	tooltip?: boolean;
 	clipboard: ReturnType<typeof useCopyToClipboard>;
 }) {
 	const { t } = useLingui();
@@ -28,12 +31,12 @@ export function CopyControl({
 			? t({ message: "Copy failed" })
 			: label;
 	const Icon = copied ? Check : failed ? CircleAlert : Copy;
-	return (
+	const button = (
 		<button
 			aria-label={status}
 			data-chat-copy={copied || failed ? "feedback" : "ready"}
 			aria-live="polite"
-			title={status}
+			title={tooltip ? undefined : status}
 			className={cn(
 				"inline-flex items-center gap-1.5 rounded p-1 text-muted-foreground/60 transition-colors hover:bg-secondary hover:text-foreground",
 				showLabel && "text-xs text-muted-foreground",
@@ -49,7 +52,14 @@ export function CopyControl({
 			type="button"
 		>
 			<Icon className={iconClassName} />
-			{showLabel && status}
+			{showLabel && <span>{status}</span>}
 		</button>
+	);
+	if (!tooltip) return button;
+	return (
+		<Tooltip>
+			<TooltipTrigger asChild>{button}</TooltipTrigger>
+			<TooltipContent>{status}</TooltipContent>
+		</Tooltip>
 	);
 }

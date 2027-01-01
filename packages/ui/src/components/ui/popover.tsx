@@ -3,7 +3,14 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import type * as React from "react";
 
+import {
+	MENU_PANEL_CLASS,
+	MENU_POINTER_PADDING,
+	menuOffset,
+	revealFocusedRow,
+} from "../../lib/menu";
 import { cn } from "../../lib/utils";
+import { MenuPointer } from "../MenuPointer";
 
 function Popover({
 	...props
@@ -21,20 +28,47 @@ function PopoverContent({
 	className,
 	align = "center",
 	sideOffset = 4,
+	pointer: wantsPointer = true,
+	asChild,
+	onAnimationEnd,
+	children,
 	...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & {
+	/** False for a panel that no button opens, or that opens beside its own menu. */
+	pointer?: boolean;
+}) {
+	const pointer = wantsPointer && !asChild;
 	return (
 		<PopoverPrimitive.Portal>
 			<PopoverPrimitive.Content
 				data-slot="popover-content"
+				data-menu-panel=""
 				align={align}
-				sideOffset={sideOffset}
+				sideOffset={menuOffset(pointer, sideOffset)}
+				arrowPadding={MENU_POINTER_PADDING}
 				className={cn(
-					"bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-72 origin-(--radix-popover-content-transform-origin) rounded-md border p-4 shadow-md outline-hidden",
+					MENU_PANEL_CLASS,
+					"w-72 origin-(--radix-popover-content-transform-origin) p-4",
 					className,
 				)}
+				asChild={asChild}
+				onAnimationEnd={(event) => {
+					revealFocusedRow(event);
+					onAnimationEnd?.(event);
+				}}
 				{...props}
-			/>
+			>
+				{pointer ? (
+					<>
+						<PopoverPrimitive.Arrow asChild>
+							<MenuPointer />
+						</PopoverPrimitive.Arrow>
+						{children}
+					</>
+				) : (
+					children
+				)}
+			</PopoverPrimitive.Content>
 		</PopoverPrimitive.Portal>
 	);
 }

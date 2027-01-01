@@ -27,7 +27,7 @@ export function PastedTextBlock({ text }: { text: string }) {
 			/>
 			{open && (
 				<pre
-					className="max-h-80 w-full overflow-auto rounded-lg border-[0.5px] border-border bg-foreground/[0.03] px-3 py-2 font-mono text-foreground text-xs leading-relaxed"
+					className="max-h-80 w-full overflow-auto rounded-chat border-[0.5px] border-border bg-foreground/[0.03] px-3 py-2 font-mono text-foreground text-xs leading-relaxed"
 					id={preId}
 				>
 					{text}

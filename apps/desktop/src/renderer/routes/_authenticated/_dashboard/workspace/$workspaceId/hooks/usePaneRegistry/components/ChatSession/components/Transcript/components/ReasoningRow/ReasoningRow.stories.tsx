@@ -11,6 +11,7 @@ import {
 	storyPane,
 	WIDE_PANE_PX,
 } from "../../utils/messageRowStories";
+import { finishAnimations } from "../ToolCallRow/storyChecks";
 import { ReasoningRow } from "./ReasoningRow";
 
 function reasoning(done: boolean): Reasoning {
@@ -63,10 +64,9 @@ export const Streaming: Story = { args: { item: reasoning(false) } };
 
 export const Collapsed: Story = {
 	play: async ({ canvasElement }) => {
-		await expect(within(canvasElement).getByRole("button")).toHaveAttribute(
-			"aria-expanded",
-			"false",
-		);
+		const row = within(canvasElement).getByRole("button");
+		await expect(row).toHaveAttribute("aria-expanded", "false");
+		await expect(row.parentElement?.offsetHeight).toBe(row.offsetHeight);
 	},
 };
 
@@ -75,6 +75,7 @@ export const Expanded: Story = {
 	play: async ({ canvasElement }) => {
 		within(canvasElement).getByRole("button").focus();
 		await userEvent.keyboard("{Enter}");
+		await finishAnimations(canvasElement);
 		await expect(
 			await within(canvasElement).findByText(/Remove the second check/),
 		).toBeVisible();

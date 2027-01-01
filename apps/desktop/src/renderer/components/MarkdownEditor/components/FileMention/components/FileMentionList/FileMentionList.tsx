@@ -1,4 +1,6 @@
 import { Trans } from "@lingui/react/macro";
+import { MENU_PANEL_CLASS } from "@superset/ui/lib/menu";
+import { cn } from "@superset/ui/utils";
 import type {
 	SuggestionKeyDownProps,
 	SuggestionProps,
@@ -62,7 +64,7 @@ export const FileMentionList = forwardRef<
 
 	if (items.length === 0) {
 		return (
-			<div className="bg-popover text-popover-foreground rounded-md border p-1 shadow-md">
+			<div data-menu-panel="" className={cn(MENU_PANEL_CLASS, "p-1")}>
 				<div className="px-2 py-1.5 text-xs text-muted-foreground">
 					<Trans>No files found</Trans>
 				</div>
@@ -73,7 +75,8 @@ export const FileMentionList = forwardRef<
 	return (
 		<div
 			ref={containerRef}
-			className="bg-popover text-popover-foreground rounded-md border p-1 shadow-md max-h-72 overflow-y-auto w-[28rem]"
+			data-menu-panel=""
+			className={cn(MENU_PANEL_CLASS, "p-1 max-h-72 overflow-y-auto w-[28rem]")}
 		>
 			{items.map((item, index) => {
 				const directory = getDirectory(item.relativePath);
@@ -83,7 +86,7 @@ export const FileMentionList = forwardRef<
 						key={item.id}
 						data-index={index}
 						onClick={() => command(item)}
-						className={`relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-hidden select-none w-full ${
+						className={`relative flex cursor-default items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-[13px]/[18px] outline-hidden select-none w-full ${
 							index === selectedIndex ? "bg-accent text-accent-foreground" : ""
 						}`}
 					>

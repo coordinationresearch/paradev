@@ -135,7 +135,8 @@ export function BrowserErrorOverlay({
 	return (
 		<div
 			data-pointer-passthrough-target
-			className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center bg-background"
+			data-no-website
+			className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center bg-[var(--fleet-inner-ground)]"
 		>
 			<div className="flex flex-col items-start gap-4 w-80">
 				<GlobeIcon className="size-10 text-muted-foreground/30" />

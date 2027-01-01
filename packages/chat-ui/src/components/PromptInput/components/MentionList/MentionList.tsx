@@ -99,7 +99,7 @@ export function MentionList({
 										aria-selected={index === selectedIndex}
 										aria-haspopup={entry.opensSubmenu ? "listbox" : undefined}
 										className={cn(
-											"flex cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-[5px] text-[15px] leading-[21px]",
+											"flex cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 py-[5px] text-[15px] leading-[21px]",
 											index === selectedIndex
 												? "bg-accent text-accent-foreground"
 												: "text-foreground",

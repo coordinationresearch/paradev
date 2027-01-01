@@ -38,7 +38,7 @@ export function HostAttachmentImage({
 		return <AttachmentFileCard name={name} mediaType={type} />;
 	if (source.status === "loading")
 		return (
-			<div className="size-40 animate-pulse rounded-2xl bg-foreground/10" />
+			<div className="size-40 animate-pulse rounded-chat bg-foreground/10" />
 		);
 	if (source.status === "too-large")
 		return (

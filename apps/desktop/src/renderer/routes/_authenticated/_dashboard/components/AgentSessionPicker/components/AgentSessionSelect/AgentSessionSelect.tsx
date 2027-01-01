@@ -76,7 +76,7 @@ export function AgentSessionSelect({
 			<PopoverContent
 				align="start"
 				sideOffset={6}
-				className="w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg p-0 shadow-lg"
+				className="w-72 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
 				onKeyDown={(event) => event.stopPropagation()}
 			>
 				<Command
@@ -113,7 +113,6 @@ export function AgentSessionSelect({
 												titles.get(item.terminalId) ?? "",
 											]}
 											onSelect={() => select(key)}
-											className="gap-3 rounded-md py-2 text-xs"
 										>
 											<ExistingSessionOption
 												binding={item}
@@ -143,7 +142,6 @@ export function AgentSessionSelect({
 											value={key}
 											keywords={[item.label, item.presetId]}
 											onSelect={() => select(key)}
-											className="gap-3 rounded-md py-2 text-xs"
 										>
 											<NewSessionOption
 												label={item.label}
